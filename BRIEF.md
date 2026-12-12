@@ -2,7 +2,7 @@
 
 A city-building game for the Atari 2600. You found a town on empty land and grow it one lot at a time: roads, houses, shops, works, power. The town is too big for one screen, so it is cut into blocks, and each block is a screen. The name is Lot & Block, chosen 2026-12-12.
 
-**Status, 2026-12-13:** this brief, a "coming soon" web page in `site/`, one painting in `art/`, and the look test in `look-test/`: a ROM that draws a block of lots to be judged by eye. There is no game yet.
+**Status, 2026-12-13:** this brief, a "coming soon" web page in `site/`, one painting in `art/`, and two test ROMs: `look-test/`, which draws a block of lots, and `grow-test/`, where marked lots are built on by themselves. There is no money or tax yet, so it is not yet a game.
 
 The name is the surveyor's term for how town land is written down: every parcel is a lot inside a block. It is also the shape of the game.
 
@@ -19,6 +19,10 @@ Michael settled these on 2026-12-12.
 | The tools are in a strip along the bottom, chosen with left and right | His idea. It needs no second button |
 | No ARM chip | The rule for every cartridge here |
 | It is not a copy of any one city builder | See below |
+| A block is 12 lots across by 8 down, each lot 8 by 8 dots, in one colour | He played the look test on 2026-12-13: the lots can be told apart at a glance, and 96 lots is a great size for a screen |
+| Light on a black background | The same day. Ink on paper looked washed out, and its black was not black |
+| The solid picture, which flickers, is the one shown at first. An options menu will offer scanlines | The same day |
+| The tool is chosen with fire held and left or right, or with SELECT | The same day: "tool selection is great" |
 | The manual says it was inspired by the city-building programs of the past, most of all those on the Commodore 64 | His wording, 2026-12-12 |
 
 Everything below this line is a proposal.
@@ -32,7 +36,7 @@ The 2600's video chip has no screen memory. The program rebuilds the picture fro
 
 So a block was first proposed as 6 lots across by 6 down.
 
-**The look test found better (2026-12-13).** The studio's lab kit already draws a picture of 96 dots by 64 with no flicker, by drawing half the strips on one TV line and half on the next. That is 12 lots across by 8 down, **96 lots a screen**, each still 8 by 8 dots. The price is one colour for the whole picture, and a dark line under every row of dots. `look-test/` draws a block this way, with a cursor, tools and nine blocks to walk between. Michael judges it by eye; until he has, 12 by 8 is a proposal like the rest.
+**The look test found better (2026-12-13).** The studio's lab kit already draws a picture of 96 dots by 64. That is 12 lots across by 8 down, **96 lots a screen**, each still 8 by 8 dots. The price is one colour for the whole picture. The kit draws it in two ways: solid, which flickers, or steady, with a dark line under every row of dots. `look-test/` draws a block both ways. Michael played it and settled the size, the colours and the solid picture (see the table above).
 
 The cursor is a frame that blinks round the lot. Roads join up: the picture of a road lot depends on its neighbours.
 
@@ -65,7 +69,9 @@ There is no winning screen in the usual sense. Proposed: the town is ranked by h
 
 The 6507 processor is slow, about a million small steps a second, and most of each frame goes on drawing. The spare time each frame is enough to work out one block. With 64 blocks, the whole town is worked through in about a second, so a month of game time can pass every second or two. Finding which lots have power is the costly sum, and is spread over many frames.
 
-This is reasoning from the hardware references, not a measurement. The second test ROM measures it.
+**Measured (2026-12-13).** The grow test works out one lot at a time in the time left after drawing. A pass over its world of 864 lots takes 31 frames, about half a second. The full world of 64 blocks is seven times that, so a month would take about three and a half seconds. Power there is a count (one station serves so many buildings), not a search along the lines; a search would cost more and is not yet tried.
+
+The rules the grow test uses are in `grow-test/README.md`. They are guesses, there to be played with.
 
 ## Machine
 
@@ -91,14 +97,14 @@ Lot & Block takes a kind of game, the city builder, and nothing from any one pub
 
 ## Open questions
 
-1. Is a block 12 by 8 lots in one colour, as the look test draws it? And scanlines or flicker, light on black or ink on paper?
+1. Settled: see the table at the top.
 2. Is the world 8 by 8 blocks, or smaller for a first game?
 3. Does the 3E cartridge run on the flash carts Michael has?
 4. Where and when is the town? A period and a place would give it a look and a voice.
-5. How does the player choose a tool? The look test has fire held with left or right, and SELECT. Moving the cursor down into the strip would get in the way of leaving a block by its bottom edge.
+5. Settled: fire held with left or right, or SELECT.
 6. Are the numbers (land value, dirt, safety) kept per lot or per block? Per block is far cheaper.
 7. Can a town be saved?
 
 ## Next step
 
-Michael plays the look test (`look-test/README.md` says what to look at). What he says settles the lot's look and the size of a block. Then test ROM 2: a town that grows by itself, to measure how fast the 6507 can work a town out.
+Michael plays the grow test (`grow-test/README.md` says what to look at). Then money: a cost for each thing built, tax once a year, and a way to lose.

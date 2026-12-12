@@ -1,0 +1,42 @@
+# Lot & Block, the grow test: a town that grows by itself.
+# `make` builds it, `make test` checks it in the kit's cycle-exact 6507,
+# `make run` plays it in Stella, `make shot` saves a screenshot in shots/.
+
+NAME     := growtown
+KIT      := ../kit
+ROM      := build/$(NAME).bin
+GEN      := build/gen
+DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
+PY       := python3
+SRC      := $(wildcard src/*.asm src/*.inc src/rooms/*.inc $(KIT)/src/*.inc)
+TABLES   := $(GEN)/font.inc $(GEN)/tiles.inc
+SLICES   := 16
+CHECK    := $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
+
+all: $(ROM)
+
+$(GEN)/font.inc: $(KIT)/tools/make_font.py
+	@mkdir -p $(GEN)
+	$(PY) $(KIT)/tools/make_font.py $@
+$(GEN)/tiles.inc: tools/town.py
+	@mkdir -p $(GEN)
+	$(PY) tools/town.py $(GEN)
+
+# The ROM must be exactly SLICES x 2K.
+$(ROM): $(SRC) $(TABLES)
+	dasm src/main.asm -Isrc -I$(KIT)/src -I$(GEN) -I$(DASM_INC) -f3 -v0 -o$@ -lbuild/$(NAME).lst -sbuild/$(NAME).sym
+	@size=$$(wc -c < $@); want=$$(( $(SLICES) * 2048 )); if [ $$size -ne $$want ]; then echo "FAIL: ROM is $$size bytes, not $$want"; exit 1; fi
+
+test: $(ROM)
+	$(PY) tests/test_grow.py
+
+run: $(ROM)
+	stella -bs 3E $(ROM)
+
+# The solid picture draws half its columns each frame, so a screenshot is
+# two frames laid over each other.
+shot: $(ROM)
+	node $(CHECK) $(ROM) --cart 3E --frames 1500 --shots 1400,1401
+	$(PY) $(KIT)/tools/look.py build/$(NAME)-f1400.png build/$(NAME)-f1401.png shots/town-grown.png
+
+.PHONY: all test run shot
