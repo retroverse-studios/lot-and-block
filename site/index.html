@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lot &amp; Block: a city-building game for the Atari 2600</title>
+<meta name="description" content="Lot & Block: found a town on empty land and grow it one lot at a time, on the Atari 2600. Coming soon.">
+<meta property="og:title" content="Lot & Block: Atari 2600">
+<meta property="og:description" content="Found a town on empty land and grow it one lot at a time. Coming soon.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://lot-and-block.retroverse.studio/assets/hero.jpg">
+<meta property="og:url" content="https://lot-and-block.retroverse.studio/">
+<link rel="canonical" href="https://lot-and-block.retroverse.studio/">
+<meta name="theme-color" content="#f3ead2">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@500;800&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+:root { --paper:#f3ead2; --sheet:#fbf5e3; --ink:#23324a; --soft:#56627a; --line:#c9bd9a;
+        --roof:#c8452f; --field:#3f7d4e; --brass:#b98a2e;
+        --disp:'Rokkitt', Georgia, serif; --body:'Courier Prime', 'Courier New', monospace; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); font:400 1.05rem/1.65 var(--body);
+       background:var(--paper);
+       background-image:linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+       background-size:48px 48px; background-position:center top; }
+a { color:var(--roof); }
+.wrap { max-width:980px; margin:0 auto; padding:0 1.25rem; }
+
+.hero { position:relative; min-height:min(76vh,620px); display:flex; align-items:flex-end;
+        background:#23324a url(assets/hero.jpg) center/cover no-repeat; border-bottom:4px solid var(--ink); }
+.hero::before { content:""; position:absolute; inset:0;
+        background:linear-gradient(180deg, rgba(35,50,74,0) 30%, rgba(35,50,74,.78) 100%); }
+.hero .wrap { position:relative; width:100%; padding-top:6rem; padding-bottom:2.2rem; color:#fff; }
+.stamp { display:inline-block; border:3px solid var(--paper); color:var(--paper); padding:.25rem .8rem;
+         font:700 .9rem/1.2 var(--body); letter-spacing:.18em; text-transform:uppercase; transform:rotate(-2deg);
+         background:rgba(200,69,47,.9); }
+h1 { font:800 clamp(3rem, 10vw, 6.5rem)/.92 var(--disp); margin:.7rem 0 .5rem; color:var(--paper);
+     text-shadow:0 3px 0 var(--ink), 0 0 24px rgba(0,0,0,.45); }
+h1 i { font-style:normal; color:#f0b93f; }
+.lede { max-width:38rem; font-size:1.15rem; font-weight:700; text-shadow:0 1px 6px #000; margin:0; }
+
+section { padding:2.6rem 0 0; }
+.sheet { background:var(--sheet); border:2px solid var(--ink); padding:1.6rem 1.8rem; box-shadow:6px 6px 0 var(--line); }
+h2 { font:800 1.7rem/1.15 var(--disp); margin:0 0 .6rem; }
+h2::before { content:""; display:inline-block; width:.8rem; height:.8rem; background:var(--roof); margin-right:.6rem; }
+.sheet p { margin:.6rem 0; max-width:46rem; }
+.plan { display:grid; grid-template-columns:repeat(3, 1fr); gap:1rem; margin-top:1.2rem; }
+@media (max-width:760px) { .plan { grid-template-columns:1fr; } }
+.plan div { border:1px dashed var(--ink); padding:1rem; background:var(--paper); }
+.plan b { display:block; font:800 1.2rem/1.2 var(--disp); color:var(--field); margin-bottom:.3rem; }
+.note { color:var(--soft); font-size:.95rem; }
+
+footer { margin-top:3rem; padding:1.6rem 0 2.4rem; border-top:2px solid var(--ink); background:var(--sheet); font-size:.92rem; color:var(--soft); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="stamp">Coming soon</div>
+    <h1>Lot <i>&amp;</i> Block</h1>
+    <p class="lede">A city-building game for the Atari 2600. Found a town on empty land and grow it one lot at a time.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <div class="sheet">
+    <h2>The plan</h2>
+    <p>The town is too big for one screen, so it is cut into blocks. Each block is one screen of lots. Move off the edge of the screen and you are in the next block. A cursor picks a lot, and the fire button builds on it.</p>
+    <div class="plan">
+      <div><b>Lay it out</b>Roads, lots for houses, shops and works, a power station and its lines.</div>
+      <div><b>Let it grow</b>People build on the lots you mark if the town gives them a reason, and leave if it stops.</div>
+      <div><b>Keep it going</b>Set the tax, pay for the fire house and the school, and deal with fire and flood.</div>
+    </div>
+    <p class="note">Where it is: a written brief. There is nothing to play yet, and these plans may change. No ARM chip in the cartridge.</p>
+    <p><a href="https://github.com/retroverse-studios/lot-and-block/blob/main/BRIEF.md">Read the brief on GitHub</a></p>
+  </div>
+</section>
+
+<section>
+  <div class="sheet">
+    <h2>How it is made</h2>
+    <p>Lot &amp; Block is made with the help of generative AI models, under the direction of Michael Borck. So far the models drafted the brief and this page, and a generative image model painted the picture at the top. Michael brought the idea and chose what the game is. When there is a game he will check it by playing it; he does not review code line by line, and automated checks will do that job. <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/AI-USE.md">AI-USE.md</a> says which parts the models made and how the work is checked.</p>
+    <p>The game is inspired by the city-building programs of the past, most of all those on the Commodore 64. No code, names, maps or artwork come from them. <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/PRIOR-ART.md">The prior-art list</a> names them and their makers.</p>
+  </div>
+</section>
+
+</div>
+
+<footer><div class="wrap">
+  Lot &amp; Block is a <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> game for the Atari 2600, made with the help of generative AI models: <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/AI-USE.md">how</a>.
+  See also <a href="https://worlds.retroverse.studio/">Cartridge Worlds</a> and the book <a href="https://michael-borck.github.io/design-the-game-direct-ai/"><em>Design the Game, Direct the AI</em></a>.
+  Atari and Atari 2600 are trademarks of their owner, which has no part in this.
+</div></footer>
+
+</body>
+</html>

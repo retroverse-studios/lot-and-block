@@ -1,0 +1,31 @@
+# Lot & Block
+
+A city-building game for the **Atari 2600**. You found a town on empty land and grow it one lot at a time. The town is cut into blocks, each block is one screen of lots, and you move from screen to screen across the edges. No ARM chip in the cartridge.
+
+**The page:** https://lot-and-block.retroverse.studio/
+
+**Status, 2026-12-13:** a brief and a "coming soon" page. Nothing to play yet.
+
+## Read
+
+| File | What |
+| --- | --- |
+| [`BRIEF.md`](BRIEF.md) | The idea, what is settled and why, what the 2600 can draw, and the open questions |
+| [`PRIOR-ART.md`](PRIOR-ART.md) | The games this one learns from, and their makers |
+| [`art/README.md`](art/README.md) | The painting and how it was made |
+| [`site/`](site/) | The web page, published to GitHub Pages |
+| [`AI-USE.md`](AI-USE.md) | Which parts generative AI models made, what Michael did, and how the work is checked |
+
+## Related
+
+- [Dot & Dash](https://github.com/retroverse-studios/dot-and-dash), [Last Spur](https://github.com/retroverse-studios/last-spur) and [Long Haul](https://github.com/retroverse-studios/long-haul): sibling cartridges.
+
+## Who made this, and how
+
+I have followed the Atari 2600 scene for years, mostly from the edges, and I am not an expert on this machine. The people credited in [`PRIOR-ART.md`](PRIOR-ART.md) are.
+
+Working with generative AI models lets me make things I could not make on my own. The brief, the other documents, the web page and the painting here were made by generative AI models under my direction. I chose what the game is, and I will check the work by playing it. I do not review code line by line; automated checks do that job. [`AI-USE.md`](AI-USE.md) says which parts the models made and how the work is checked.
+
+## Licence
+
+Code under the MIT licence ([`LICENSE`](LICENSE)). Documents and pictures under CC BY-NC-SA 4.0 ([`LICENSE-DOCS`](LICENSE-DOCS)).
