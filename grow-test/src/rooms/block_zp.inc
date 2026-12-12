@@ -46,3 +46,5 @@ WANT    ds 3                    ; not 0: the town wants more houses, shops, work
 POWOK   ds 1                    ; not 0: the power stations can serve the town
 SIMZP_END
 DIG     ds 4                    ; a number as characters
+SPEED   ds 1                    ; lots the rules may look at in a frame: the game's pace
+SIMN    ds 1                    ; and how many are left this frame

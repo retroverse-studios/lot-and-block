@@ -69,7 +69,7 @@ There is no winning screen in the usual sense. Proposed: the town is ranked by h
 
 The 6507 processor is slow, about a million small steps a second, and most of each frame goes on drawing. The spare time each frame is enough to work out one block. With 64 blocks, the whole town is worked through in about a second, so a month of game time can pass every second or two. Finding which lots have power is the costly sum, and is spread over many frames.
 
-**Measured (2026-12-13).** The grow test works out one lot at a time in the time left after drawing. A pass over its world of 864 lots takes 31 frames, about half a second. The full world of 64 blocks is seven times that, so a month would take about three and a half seconds. Power there is a count (one station serves so many buildings), not a search along the lines; a search would cost more and is not yet tried.
+**Measured (2026-12-13).** The grow test works out one lot at a time in the time left after drawing. A pass over its world of 864 lots takes 35 frames flat out, a little over half a second. Michael found that too fast to follow, so the test now holds a month to nearly two seconds. The full world of 64 blocks is seven times the size, so flat out a month there would take about four seconds: the pace he liked will need the town worked out a district at a time, or a smaller world. Power there is a count (one station serves so many buildings), not a search along the lines; a search would cost more and is not yet tried.
 
 The rules the grow test uses are in `grow-test/README.md`. They are guesses, there to be played with.
 

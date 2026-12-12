@@ -21,7 +21,7 @@ The controls are the look test's: the stick moves the cursor, fire builds, fire 
 
 ## What happens
 
-The town starts with a road in from the east, a power station, and ten lots marked out: six for houses, two for shops, two for works. Leave it alone and they fill in about twenty seconds.
+The town starts with a road in from the east, a power station, and ten lots marked out: six for houses, two for shops, two for works. Leave it alone and they fill in a little over a minute.
 
 HOUSE, SHOP and WORKS no longer put up a building. They mark a lot, shown by four pegs and a sign, and people build on it if the town wants one. A building has three sizes.
 
@@ -34,18 +34,20 @@ HOUSE, SHOP and WORKS no longer put up a building. They mark a lot, shown by fou
 | A house beside a built works stays at the smallest size | Where things go should matter, not only how many there are |
 | Each lot is looked at about one month in four, by chance | So a street fills a house at a time, not all at once |
 
-The bottom lines show the tool, the people (each size of house counts one), the block's name, what is under the cursor with its size, and what the town needs: H for houses, S for shops, W for works, P for power.
+The bottom lines show the tool, the people (each size of house counts one), the block's name, what is under the cursor with its size, and what the town needs: H for houses, S for shops, W for works, and PWR for power, spelt out because P could be a park.
 
 ## What it measured
 
-One pass over all 864 lots of the test world, which the rules call a month, takes **31 frames: about half a second**, in the time left over from drawing the picture. A step costs 841 cycles at most. The full game's world of 64 blocks is seven times the size, so a month there would take about three and a half seconds at this speed, which suits a game of this kind.
+Flat out, one pass over all 864 lots of the test world, which the rules call a month, takes **35 frames: a little over half a second**, in the time left over from drawing the picture. A step costs 841 cycles at most.
+
+Michael played it at that speed on 2026-12-13 and found it too fast. The rules now look at 8 lots a frame, so **a month takes 108 frames, nearly two seconds**. `B_SPEED` in `src/rooms/block.inc` sets it. The full game's world of 64 blocks is seven times the size: flat out, a month there would take about four seconds, so two seconds is not possible there without a change, such as working the town out a district at a time.
 
 ## What to look at
 
 1. Is marking lots and watching them fill the game you had in mind?
 2. Do the three sizes of each building read as small, middling and large?
-3. Is a month of half a second too fast to follow, about right, or too slow?
-4. Is NEED H S W P enough to tell you what to build next?
+3. Is a month of two seconds about right?
+4. Is NEED HSW PWR clear?
 5. Do the rules feel fair? Each one is a guess and easy to change.
 
 ## How it is made

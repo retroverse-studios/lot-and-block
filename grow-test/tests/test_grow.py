@@ -80,6 +80,13 @@ def main():
         frames(3)
         return x, y
 
+    def months(n):
+        """Frames until n more months have passed."""
+        for _ in range(n):
+            was = lab.z("MONTH")
+            while lab.z("MONTH") == was:
+                frame()
+
     def settle():
         """Frames until nothing waits to be drawn."""
         for _ in range(200):
@@ -99,7 +106,8 @@ def main():
     def text_ok(what):
         settle()
         top, low = lab.text(64, G), lab.text(72, G)
-        need = "NEED" + "".join(" " + (c if on else " ") for c, on in zip("HSWP", t.want + [1 - t.powok]))
+        h, s_, w_ = (c if on else " " for c, on in zip("HSW", t.want))
+        need = f"NEED {h}{s_}{w_} " + ("   " if t.powok else "PWR")
         r.append((top[12:20] == f"POP {t.pop:04d}" and low[12:] == need,
                   f"{what}: the text says {top[12:20]!r} and {low[12:]!r}"))
 
@@ -113,8 +121,13 @@ def main():
     while lab.z("MONTH") < 12 and lab.n < first + 3000:
         frame()
     per_month = (lab.n - first) / 12
-    r.append((lab.z("MONTH") == 12, f"a month, one pass over 864 lots, takes {per_month:.0f} frames: {per_month / 60:.2f} seconds"))
-    frames(1200)
+    r.append((lab.z("MONTH") == 12 and 105 <= per_month <= 110, f"a month, one pass over 864 lots, takes {per_month:.0f} frames: {per_month / 60:.1f} seconds"))
+    r.append((lab.z("SPEED") == 8, f"at {lab.z('SPEED')} lots a frame, the game's pace"))
+    lab.m.ram[lab.sym["SPEED"] & 0x7F] = 255     # from here as fast as the 6507 can, to keep the test short
+    first = lab.n
+    months(12)
+    r.append((True, f"flat out, a month takes {(lab.n - first) / 12:.0f} frames"))
+    months(40)
     r.append((not bad, f"{lab.n} frames in, the cartridge and the model agree after every one"
               + ("" if not bad else f"; NOT: {bad[:3]}")))
     r.append((t.pop == 18 and t.shops == 6 and t.works == 6,
@@ -134,7 +147,7 @@ def main():
     b = build()
     r.append((lab.z("TOOL") == 1 and a == (17, 10) and b == (17, 12) and t.w[10][17] == town.HOUSE,
               f"house lots marked at {a} and {b}"))
-    frames(900)
+    months(30)
     r.append((not bad and t.w[10][17] >> 4 >= 1 and t.w[12][17] >> 4 >= 1,
               f"and both are built on: sizes {t.w[10][17] >> 4} and {t.w[12][17] >> 4}, people {t.pop}"))
     picture_ok("after building")
@@ -149,7 +162,7 @@ def main():
     r.append((town.TOOLS[lab.z("TOOL")][0] == "CLEAR", "SELECT five times: CLEAR"))
     build()
     r.append((t.w[11][17] == town.GRASS, "the road is cleared"))
-    frames(1500)
+    months(48)
     r.append((not bad and t.w[10][17] == town.HOUSE and t.w[12][17] == town.HOUSE,
               f"with no road the two houses shrink back to marked lots: {t.w[10][17]:#x}, {t.w[12][17]:#x}"))
     picture_ok("at the end")

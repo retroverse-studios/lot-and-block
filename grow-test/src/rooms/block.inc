@@ -8,6 +8,7 @@
 B_DRAW_TICKS    = 17            ; drawing one lot: 15 ticks at most, measured by run_rom.py, and 2 to spare
 B_SIM_TICKS     = 16            ; one step of the rules, the month's sums with it: measured the same way
 B_TEXT_TICKS    = TEXT_TICKS+10 ; half a line of text made of several pieces
+B_SPEED         = 8             ; lots a frame: a month, 864 lots, takes 108 frames, nearly two seconds
 
 ; Called once when the room is entered. The picture is already clear.
         SUBROUTINE
@@ -32,6 +33,8 @@ BlockInit
         bpl .zero
         lda #$A5
         sta RND
+        lda #B_SPEED
+        sta SPEED
 ; BlockFlip: draw the whole block again, and its text.
 BlockFlip
         lda #0
@@ -47,6 +50,8 @@ BlockFlip
 BlockWork
         cmp #0
         bne .units
+        lda SPEED
+        sta SIMN
         jsr BlockSwitches
         jsr BlockInput
         jsr BlockTick
@@ -86,8 +91,11 @@ BlockWork
 .sim    lda QN                  ; and what is left goes to the rules, a lot a unit,
         cmp #3                  ; while the queue has room for what they change
         bcs .out
+        lda SIMN                ; and only so many a frame, or the months fly by
+        beq .out
         TIME_LEFT B_SIM_TICKS
         bcc .out
+        dec SIMN
         jsr SimCall
         lda TD
         beq .sim
@@ -505,7 +513,7 @@ BlockDrawLot
 
 ; BlockText: draw one of the half lines asked for in TD.
 ;   > HOUSE     POP 0012  B2
-;   ON HOUSE   2NEED H S W P
+;   ON HOUSE   2NEED HSW PWR
         SUBROUTINE
 BlockText
         lda TD
@@ -609,32 +617,43 @@ BlockText
         lda #12
         sta tcol
         STR BlockNeed, 4
-        ldx #0
-.need   stx MASK
-        lda WANT,x
-        cpx #3
-        bne .w
-        lda POWOK               ; the fourth is power, wanted when it is short
-        eor #1
-.w      tay
-        beq .blank
-        lda NeedChar,x
-        bne .ch
-.blank  lda #" "
-.ch     sta DIG+1
         lda #" "
         sta DIG
-        lda MASK
-        asl
-        clc
-        adc #16
+        ldx #0
+        jsr BlockNeedChar
+        sta DIG+1
+        lda #16
         sta tcol
         lda #2
-        jsr BlockZp
-        ldx MASK
-        inx
-        cpx #4
-        bne .need
+        jsr BlockZp             ; " H"
+        ldx #1
+        jsr BlockNeedChar
+        sta DIG
+        ldx #2
+        jsr BlockNeedChar
+        sta DIG+1
+        lda #18
+        sta tcol
+        lda #2
+        jsr BlockZp             ; "SW"
+        lda #20
+        sta tcol
+        lda POWOK               ; power is spelt out: P could be a park
+        bne .nopwr
+        STR BlockPwr, 4
+        rts
+.nopwr  STR BlockNoPwr, 4
+        rts
+
+; BlockNeedChar: A = the letter for want X (0 house, 1 shop, 2 works) if the
+; town wants it, or a space.
+        SUBROUTINE
+BlockNeedChar
+        lda WANT,x
+        beq .blank
+        lda NeedChar,x
+        rts
+.blank  lda #" "
         rts
 
 ; BlockZp: draw A characters from DIG at tcol.
@@ -681,7 +700,9 @@ TenLo   .byte <1000, <100, <10
 TenHi   .byte >1000, >100, >10
 BlockPop  .byte "POP "
 BlockNeed .byte "NEED"
-NeedChar  .byte "HSWP"
+NeedChar  .byte "HSW"
+BlockPwr  .byte " PWR"
+BlockNoPwr .byte "    "
 Mul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80
 Mul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96
 RowLo
