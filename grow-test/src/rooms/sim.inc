@@ -16,9 +16,25 @@ SimLot  ldx SWX
         and #$0F
         cmp #K_POWER
         bne .notpower
-        inc CSTN
-        jmp .next
+        inc CSTN                ; counted to 255 and no further
+        bne .tonext
+        dec CSTN
+        bne .tonext
 .notpower
+        cmp #K_PARK
+        bne .notpark
+        inc CPARK
+        bne .tonext
+        dec CPARK
+        bne .tonext
+.notpark
+        cmp #K_ROAD
+        bne .notroad
+        inc CROAD
+        bne .tonext
+        inc CROAD+1
+        bne .tonext
+.notroad
         cmp #K_HOUSE
         bcc .tonext
         cmp #K_WORKS+1
@@ -47,6 +63,11 @@ SimLot  ldx SWX
 .r      sta RND
         and #3
         bne .tonext
+        lda RND                 ; its luck this month, 0 to 7, against the tax
+        lsr
+        lsr
+        and #7
+        sta SLOT
         lda #0
         sta ACC
         sta DIRT
@@ -65,10 +86,22 @@ SimLot  ldx SWX
         lda ACC
         bne .road
         lda LVL                 ; no road: it shrinks
-        beq .next
+        beq .tonext2
         dec LVL
         bpl .write
-.road   lda ZK
+.tonext2
+        jmp .next
+.road   lda RATE                ; at a rate of 8 or 9, now and then people leave
+        cmp #8
+        bcc .stay
+        lda SLOT
+        cmp #7
+        bne .stay
+        lda LVL
+        beq .stay
+        dec LVL
+        bpl .write
+.stay   lda ZK
         lsr
         tax
         lda WANT,x
@@ -84,7 +117,12 @@ SimLot  ldx SWX
         bne .grow
         lda DIRT                ; and a house beside a works stays small
         bne .next
-.grow   inc LVL
+.grow   clc                     ; the higher the tax, the more luck it takes
+        lda SLOT
+        adc #3
+        cmp RATE
+        bcc .next
+        inc LVL
 .write  jsr SimGet              ; lp back on the lot
         lda lp
         sta lpw
@@ -187,13 +225,13 @@ SimGet  ldx WX
 ;   works   while 3 x works < people
 ;   and power is enough while people + shops + works < stations x POWER_CAP.
 ; All in sizes, 16 bits. T is t0 and mb, U is pSL and pSH.
+; Every twelfth month SimYear does the year's.
 T       = t0
 TH      = mb
 U       = pSL
 UH      = pSH
         SUBROUTINE
 SimMonth
-        inc MONTH
         ldx #5
 .copy   lda CNT,x
         sta POP,x
@@ -216,7 +254,7 @@ SimMonth
         lda SHOPS+1
         adc WORKS+1
         sta TH
-        clc                     ; U = T + people, for the power
+        clc                     ; U = T + people: every size in the town
         lda T
         adc POP
         sta U
@@ -246,14 +284,8 @@ SimMonth
         bcs .power
         inc WANT+2
 .power  lda STN                 ; T = stations x POWER_CAP, which is 48: x 16, x 3
-        sta T
-        lda #0
-        sta TH
         ldx #4
-.x16    asl T
-        rol TH
-        dex
-        bne .x16
+        jsr SimShift
         lda T
         sta WX
         lda TH
@@ -267,15 +299,156 @@ SimMonth
         lda TH
         adc WY
         sta TH
-        lda U                   ; people + shops + works < T ?
+        lda U                   ; every size < T ?
         cmp T
         lda UH
         sbc TH
         bcs .done
         inc POWOK
-.done   lda TD                  ; the people, the lot's size and the wants may have changed
-        ora #$0E
+.done   lda TD                  ; the people, the lot's size and the needs may have changed
+        ora #$2C
         sta TD
+        inc MON
+        lda MON
+        cmp #12
+        bcc .month
+        jsr SimYear
+.month  lda #0
+        sta CROAD
+        sta CROAD+1
+        sta CPARK
+        rts
+
+; SimShift: T = A, shifted left X times.
+        SUBROUTINE
+SimShift
+        sta T
+        lda #0
+        sta TH
+.s      asl T
+        rol TH
+        dex
+        bne .s
+        rts
+
+; SimYear: the year's end. Tax comes in: the rate x 2 for every size in the
+; town, which U holds. Upkeep goes out: KEEP_ROAD for each road lot,
+; KEEP_STATION for each station, KEEP_PARK for each park. A town that cannot
+; pay has nothing left and is in debt; twice running, it is bankrupt.
+        IF KEEP_ROAD != 1 || KEEP_STATION != 20 || KEEP_PARK != 5
+            ECHO "SimYear has the costs of upkeep built in: change it with them"
+            ERR
+        ENDIF
+        SUBROUTINE
+SimYear lda #0
+        sta MON
+        sta NETS
+        lda YEAR
+        cmp #99
+        bcs .tax
+        inc YEAR
+.tax    asl U                   ; U = sizes x 2
+        rol UH
+        lda #0                  ; NET = U x the rate
+        sta NET
+        sta NET+1
+        ldx RATE
+        beq .keep
+.mul    clc
+        lda NET
+        adc U
+        sta NET
+        lda NET+1
+        adc UH
+        sta NET+1
+        dex
+        bne .mul
+.keep   lda CROAD               ; U = upkeep: the roads,
+        sta U
+        lda CROAD+1
+        sta UH
+        lda STN                 ; the stations, 20 each: x 16 and x 4,
+        ldx #2
+        jsr SimShift
+        jsr SimAddT
+        asl T
+        rol TH
+        asl T
+        rol TH
+        jsr SimAddT
+        lda CPARK               ; and the parks, 5 each: x 4 and x 1
+        ldx #2
+        jsr SimShift
+        jsr SimAddT
+        clc
+        lda U
+        adc CPARK
+        sta U
+        bcc .net
+        inc UH
+.net    sec                     ; NET = tax - upkeep
+        lda NET
+        sbc U
+        sta NET
+        lda NET+1
+        sbc UH
+        sta NET+1
+        bcs .gain
+        inc NETS                ; a loss: turn it over, and take it from the funds
+        sec
+        lda #0
+        sbc NET
+        sta NET
+        lda #0
+        sbc NET+1
+        sta NET+1
+        sec
+        lda FUNDS
+        sbc NET
+        sta FUNDS
+        lda FUNDS+1
+        sbc NET+1
+        sta FUNDS+1
+        bcs .paid
+        lda #0                  ; it cannot pay
+        sta FUNDS
+        sta FUNDS+1
+        inc DEBT
+        bne .news
+.gain   clc
+        lda FUNDS
+        adc NET
+        sta FUNDS
+        lda FUNDS+1
+        adc NET+1
+        sta FUNDS+1
+        bcs .full
+        lda FUNDS               ; no more than MAX_FUNDS
+        cmp #<(MAX_FUNDS+1)
+        lda FUNDS+1
+        sbc #>(MAX_FUNDS+1)
+        bcc .paid
+.full   lda #<MAX_FUNDS
+        sta FUNDS
+        lda #>MAX_FUNDS
+        sta FUNDS+1
+.paid   lda #0
+        sta DEBT
+.news   lda #200                ; the year's news, for a few seconds
+        sta MSG
+        lda TD
+        ora #$16                ; with the funds
+        sta TD
+        rts
+
+; SimAddT: U = U + T.
+SimAddT clc
+        lda U
+        adc T
+        sta U
+        lda UH
+        adc TH
+        sta UH
         rts
 
 ; SimThrice: carry clear if 3 x the count at SHOPS+X is less than people.

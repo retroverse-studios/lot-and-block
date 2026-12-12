@@ -4,10 +4,14 @@ tools/town.py (class Town).
     python3 tests/test_grow.py        (from grow-test/, after make)
 
 After every frame the model is stepped to the lot the cartridge has reached,
-and the two worlds must be the same, all 864 lots, with the same counts.
-The player's building is given to the model at the moment the cartridge does
-it. The picture must be the model's, dot for dot. Every frame must be 262
-lines. It also says how long a month takes.
+and the two must be the same: all 864 lots, the counts, the needs, the funds,
+the rate of tax and the debt. What the player does is given to the model at
+the moment the cartridge does it. The picture and the text must be the
+model's too, and every frame 262 lines.
+
+The script founds a town on bare land, lets it grow for three years, puts
+the tax up, then spends everything and stops taxing until the town is
+bankrupt.
 """
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -20,37 +24,43 @@ from make_font import G             # noqa: E402
 import town                         # noqa: E402
 
 RAM_WORLD = 1
+ROM = os.path.join(ROOT, "build", "growtown.bin")
+SYM = os.path.join(ROOT, "build", "growtown.sym")
+TOOL = {name: i for i, (name, _, _) in enumerate(town.TOOLS)}
+
+
+def ram_world(lab):
+    ram = lab.m.e3ram[RAM_WORLD]
+    return [list(ram[y * town.WW:(y + 1) * town.WW]) for y in range(town.WH)]
 
 
 def main():
-    lab = Lab(os.path.join(ROOT, "build", "growtown.bin"), os.path.join(ROOT, "build", "growtown.sym"))
+    lab = Lab(ROM, SYM)
     r = []
     t = town.Town(town.world())
     bad = []                                # frames where the two differed
-
-    def ram_world():
-        ram = lab.m.e3ram[RAM_WORLD]
-        return [list(ram[y * town.WW:(y + 1) * town.WW]) for y in range(town.WH)]
 
     def word(name):
         return lab.z(name) + 256 * lab.z(name, 1)
 
     def sync():
         """Step the model to where the cartridge is, and compare."""
-        want = (lab.z("MONTH"), lab.z("SWX"), lab.z("SWY"))
+        want = (lab.z("YEAR"), lab.z("MON"), lab.z("SWX"), lab.z("SWY"))
         for _ in range(town.WW * town.WH * 3):
-            if (t.month, t.x, t.y) == want:
+            if (t.year, t.mon, t.x, t.y) == want:
                 break
             t.step()
         else:
             bad.append((lab.n, "the model never reached", want))
             return
-        if ram_world() != t.w:
+        if ram_world(lab) != t.w:
             bad.append((lab.n, "worlds differ"))
         if (word("POP"), word("SHOPS"), word("WORKS"), lab.z("STN")) != (t.pop, t.shops, t.works, t.stn):
             bad.append((lab.n, "counts differ"))
         if [lab.z("WANT", i) for i in range(3)] + [lab.z("POWOK")] != t.want + [t.powok]:
-            bad.append((lab.n, "wants differ"))
+            bad.append((lab.n, "needs differ"))
+        if (word("FUNDS"), lab.z("RATE"), lab.z("DEBT")) != (t.funds, t.rate, t.debt):
+            bad.append((lab.n, "money differs", (word("FUNDS"), lab.z("RATE"), lab.z("DEBT")), (t.funds, t.rate, t.debt)))
 
     def frame(*a, **k):
         lab.frame(*a, **k)
@@ -68,28 +78,43 @@ def main():
     def cursor_lot():
         return lab.z("BX") * 12 + lab.z("CX"), lab.z("BY") * 8 + lab.z("CY")
 
-    def build():
-        """Fire, and give the model the same lot as the cartridge builds it:
-        at the start of the first frame with fire let go."""
+    def goto(x, y):
+        for _ in range(80):
+            cx, cy = cursor_lot()
+            if (cx, cy) == (x, y):
+                return
+            push("R" if cx < x else "L" if cx > x else "D" if cy < y else "U")
+        raise SystemExit(f"the cursor never reached {x}, {y}")
+
+    def tool(name):
+        for _ in range(len(town.TOOLS)):
+            if lab.z("TOOL") == TOOL[name]:
+                return
+            for _ in range(3):
+                frame(select=True)
+            frames(3)
+        raise SystemExit(f"SELECT never reached {name}")
+
+    def use():
+        """Fire, and give the model the same at the moment the cartridge acts:
+        the start of the first frame with fire let go. -> did the model do it?"""
         for _ in range(3):
             frame(fire=True)
         x, y = cursor_lot()
-        kind = town.TOOLS[lab.z("TOOL")][1]
-        if t.w[y][x] & 15 != town.WATER:
-            t.w[y][x] = kind
+        done = t.use(lab.z("TOOL"), x, y)
         frames(3)
-        return x, y
+        return done
 
     def months(n):
         """Frames until n more months have passed."""
         for _ in range(n):
-            was = lab.z("MONTH")
-            while lab.z("MONTH") == was:
+            was = lab.z("MON")
+            while lab.z("MON") == was and not t.bankrupt:
                 frame()
 
     def settle():
         """Frames until nothing waits to be drawn."""
-        for _ in range(200):
+        for _ in range(300):
             frame()
             if lab.z("QN") == 0 and lab.z("DY") == 8 and lab.z("TD") == 0:
                 return True
@@ -108,69 +133,116 @@ def main():
         top, low = lab.text(64, G), lab.text(72, G)
         h, s_, w_ = (c if on else " " for c, on in zip("HSW", t.want))
         need = f"NEED {h}{s_}{w_} " + ("   " if t.powok else "PWR")
-        r.append((top[12:20] == f"POP {t.pop:04d}" and low[12:] == need,
-                  f"{what}: the text says {top[12:20]!r} and {low[12:]!r}"))
+        money = f" ${t.funds:04d} P{t.pop:04d}"
+        r.append((top[12:] == money and low[12:] == need, f"{what}: the text says {top[12:]!r} and {low[12:]!r}"))
 
     lab.frames(60)
     sync()
-    r.append((lab.z("room") == 1 and not bad, "the starting world is in RAM, and the rules have begun"))
+    r.append((lab.z("room") == 1 and not bad and t.w == town.world(), "it starts on bare land: a river and woods, nothing built"))
+    r.append((t.funds == town.START_FUNDS and lab.text(64, G) == "ROAD     $10 $2000 P0000", f"with $2000: {lab.text(64, G)!r}"))
     picture_ok("at the start")
-    r.append((lab.text(64, G)[:12] == "> ROAD      " and lab.text(64, G)[22:] == "B2", f"the status line: {lab.text(64, G)!r}"))
 
-    first = lab.n
-    while lab.z("MONTH") < 12 and lab.n < first + 3000:
-        frame()
-    per_month = (lab.n - first) / 12
-    r.append((lab.z("MONTH") == 12 and 105 <= per_month <= 110, f"a month, one pass over 864 lots, takes {per_month:.0f} frames: {per_month / 60:.1f} seconds"))
-    r.append((lab.z("SPEED") == 8, f"at {lab.z('SPEED')} lots a frame, the game's pace"))
+    # found a town: a road, houses above it, shops and works below, a power station
+    tool("ROAD")
+    for x in range(17, 22):
+        goto(x, 11); use()
+    tool("HOUSE")
+    for x in range(17, 21):
+        goto(x, 10); use()
+    tool("SHOP")
+    for x in (17, 18):
+        goto(x, 12); use()
+    tool("WORKS")
+    for x in (20, 21):
+        goto(x, 12); use()
+    tool("POWER")
+    goto(21, 10); use()
+    spent = 5 * 10 + 4 * 10 + 2 * 20 + 2 * 30 + 500
+    r.append((not bad and t.funds == town.START_FUNDS - spent,
+              f"five roads, four house lots, two shop lots, two works lots and a power station cost ${spent}: ${t.funds} left"))
+    goto(14, 11)
+    was = t.funds
+    tool("ROAD")
+    done = use()
+    r.append((not done and t.funds == was and t.w[11][14] == town.WATER, "nothing is built on water, and nothing is charged"))
+    picture_ok("with the town laid out")
+    text_ok("then")
+
+    months(1)                               # to a month's start
+    first, m0 = lab.n, t.year * 12 + t.mon
+    months(3)
+    per_month = (lab.n - first) / (t.year * 12 + t.mon - m0)
+    r.append((lab.z("SPEED") == 8 and 100 <= per_month <= 112,
+              f"at {lab.z('SPEED')} lots a frame a month takes about {per_month:.0f} frames: {per_month / 60:.1f} seconds"))
     lab.m.ram[lab.sym["SPEED"] & 0x7F] = 255     # from here as fast as the 6507 can, to keep the test short
-    first = lab.n
-    months(12)
-    r.append((True, f"flat out, a month takes {(lab.n - first) / 12:.0f} frames"))
-    months(40)
-    r.append((not bad, f"{lab.n} frames in, the cartridge and the model agree after every one"
-              + ("" if not bad else f"; NOT: {bad[:3]}")))
-    r.append((t.pop == 18 and t.shops == 6 and t.works == 6,
-              f"the ten marked lots are all built to size 3: people {t.pop}, shops {t.shops}, works {t.works}"))
+
+    while t.year < 1:
+        frame()
+    y1 = t.funds
+    r.append((not bad and t.net != 0, f"the first year's end: tax less upkeep is {t.net:+d}, and the funds are ${y1}"))
+    settle()
+    news = f"YR{t.year:02d} {'-' if t.net < 0 else '+'}{abs(t.net):04d}  "
+    r.append((lab.text(72, G)[:12] == news, f"the year's news: {lab.text(72, G)[:12]!r}"))
+    frames(260)
+    r.append((lab.text(72, G)[:10] == "ON WATER  ", f"which gives way to the lot's name: {lab.text(72, G)[:12]!r}"))
+    while t.year < 3:
+        frame()
+    r.append((not bad and t.pop >= 8 and t.net > 0,
+              f"after three years: people {t.pop}, shops {t.shops}, works {t.works}, ${t.funds}, {t.net:+d} a year"))
     picture_ok("with the town grown")
     text_ok("then")
 
-    # the player: a road west of the town's, and two house lots on it
-    r.append((cursor_lot() == (17, 11), f"the cursor is just west of the road's end: {cursor_lot()}"))
-    spot = build()
-    r.append((t.w[11][17] == town.ROAD and not bad, f"a road at {spot}"))
-    lab.press(select=True)                  # the next tool: HOUSE
-    sync()
-    push("U")
-    a = build()
-    push("D"); push("D")
-    b = build()
-    r.append((lab.z("TOOL") == 1 and a == (17, 10) and b == (17, 12) and t.w[10][17] == town.HOUSE,
-              f"house lots marked at {a} and {b}"))
-    months(30)
-    r.append((not bad and t.w[10][17] >> 4 >= 1 and t.w[12][17] >> 4 >= 1,
-              f"and both are built on: sizes {t.w[10][17] >> 4} and {t.w[12][17] >> 4}, people {t.pop}"))
-    picture_ok("after building")
-    text_ok("then")
-    r.append((lab.text(72, G)[:12] == f"ON HOUSE   {t.w[12][17] >> 4}", f"the lot under the cursor: {lab.text(72, G)[:12]!r}"))
+    # tax: up to 9, and no further
+    tool("TAX UP")
+    for _ in range(4):
+        use()
+    refused = not use()
+    settle()
+    r.append((t.rate == 9 and refused and lab.text(64, G)[:12] == "TAX UP    9%", f"tax up four times: {lab.text(64, G)[:12]!r}, and no higher"))
+    pop = t.pop
+    while t.year < 6:
+        frame()
+    r.append((not bad and t.pop < pop, f"three years at 9: people leave, {pop} down to {t.pop}; the year brought {t.net:+d}"))
 
-    # take the road away: the two houses have no road, and shrink to nothing
-    push("U")
-    for _ in range(5):
-        lab.press(select=True)
-        sync()
-    r.append((town.TOOLS[lab.z("TOOL")][0] == "CLEAR", "SELECT five times: CLEAR"))
-    build()
-    r.append((t.w[11][17] == town.GRASS, "the road is cleared"))
-    months(48)
-    r.append((not bad and t.w[10][17] == town.HOUSE and t.w[12][17] == town.HOUSE,
-              f"with no road the two houses shrink back to marked lots: {t.w[10][17]:#x}, {t.w[12][17]:#x}"))
-    picture_ok("at the end")
-    text_ok("then")
+    # ruin: no tax, and everything spent
+    tool("TAX DOWN")
+    for _ in range(9):
+        use()
+    r.append((t.rate == 0 and not use(), "tax down to 0, and no lower"))
+    spots = [(x, y) for y in (13, 14, 15) for x in range(17, 36) if t.w[y][x] == town.GRASS]
+    for name in ("POWER", "PARK", "ROAD"):
+        tool(name)
+        while t.funds >= town.TOOLS[TOOL[name]][2]:
+            goto(*spots.pop(0)); use()
+    tool("CLEAR")
+    while t.funds >= 5:
+        use()
+    r.append((not bad and t.funds < 5 and not use(), f"everything spent: ${t.funds} left, and the next thing is refused"))
+    year = t.year
+    while not t.bankrupt and t.year < year + 4:
+        frame()
+    r.append((t.bankrupt and t.year == year + 2 and not bad, f"two year ends in debt: bankrupt in year {t.year}"))
+    settle()
+    r.append((lab.text(72, G)[:12] == "BANKRUPT    ", f"the news: {lab.text(72, G)[:12]!r}"))
+    at = (lab.z("SWX"), lab.z("SWY"))
+    tool("ROAD")
+    was = [row[:] for row in t.w]
+    use()
+    frames(120)
+    r.append((not bad and (lab.z("SWX"), lab.z("SWY")) == at and t.w == was, "the rules have stopped, and nothing more can be built"))
+    lab.press(reset=True)
+    lab.frames(60)
+    r.append((ram_world(lab) == town.world() and word("FUNDS") == town.START_FUNDS and lab.z("DEBT") == 0,
+              "RESET: bare land and $2000 again"))
     r.append((not bad, f"{lab.n} frames: the cartridge and the model agreed after every one"
               + ("" if not bad else f"; NOT: {bad[:3]}")))
-
     lab.finish(r)
+
+    # the other start: the right difficulty switch at A lays out the starter town
+    lab2 = Lab(ROM, SYM)
+    for _ in range(60):
+        lab2.run.frame(right_a=True)
+    r.append((ram_world(lab2) == town.starter_world(), "with the right difficulty switch at A, the starter town is laid out"))
     report(r)
 
 

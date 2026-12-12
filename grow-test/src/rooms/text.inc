@@ -1,0 +1,296 @@
+; The two lines of text under the block. They live in the rules' slice, where
+; there is room, and the block's room calls BlockText through the fixed slice.
+;
+;   HOUSE    $10 $1980 P0018        the tool and its cost, the funds, the people
+;   ON HOUSE   2NEED HSW PWR        the lot under the cursor, what the town needs
+;
+; At a year's end the lot's place shows the year's news for a few seconds:
+;   YR02 +0264                      tax less upkeep
+; and for good when the town is bankrupt:
+;   BANKRUPT
+;
+; BlockText draws one of the pieces asked for in TD, the lowest bit first.
+        SUBROUTINE
+BlockText
+        lda TD
+        lsr
+        bcc .t1
+        lda TD                  ; bit 0: the tool
+        and #$FE
+        sta TD
+        ldx TOOL
+        clc
+        lda #<ToolName
+        adc TextMul12,x
+        sta tptr
+        lda #>ToolName
+        adc #0
+        sta tptr+1
+        lda #ST_ROW
+        sta trow
+        lda #0
+        sta tcol
+        lda #12
+        sta tlen
+        jsr DrawStr
+        lda TOOL                ; the tax tools show the rate
+        cmp #T_TAXUP
+        bcc .out
+        lda RATE
+        ora #"0"
+        sta DIG
+        lda #"%"
+        sta DIG+1
+        lda #10
+        sta tcol
+        lda #2
+        jmp BlockZp
+.out    rts
+.t1     lsr
+        bcc .t2
+        lda TD                  ; bit 1: the funds
+        and #$FD
+        sta TD
+        lda #ST_ROW
+        sta trow
+        lda #12
+        sta tcol
+        STR TextFunds, 2
+        lda FUNDS
+        ldy FUNDS+1
+        jsr BlockDigits
+        lda #14
+        sta tcol
+        lda #4
+        jmp BlockZp
+.t2     lsr
+        bcs .lot
+        jmp .t3
+.lot    lda TD                  ; bit 2: the lot under the cursor, or the news
+        and #$FB
+        sta TD
+        lda #KN_ROW
+        sta trow
+        lda #0
+        sta tcol
+        lda DEBT
+        cmp #2
+        bcc .alive
+        STR TextBankrupt, 12
+        rts
+.alive  lda MSG
+        beq .name
+        STR TextYear, 2         ; YR02 +
+        ldx #"0"
+        lda YEAR
+.tens   cmp #10
+        bcc .units
+        sbc #10
+        inx
+        bne .tens
+.units  ora #"0"
+        sta DIG+1
+        stx DIG
+        lda #2
+        sta tcol
+        lda #2
+        jsr BlockZp
+        lda #" "
+        sta DIG
+        ldx #"+"
+        lda NETS
+        beq .sign
+        ldx #"-"
+.sign   stx DIG+1
+        lda #4
+        sta tcol
+        lda #2
+        jmp BlockZp
+.name   clc                     ; the lot: its place in the world, then its name and size
+        ldx BX
+        lda CX
+        adc TextMul12,x
+        sta WX
+        lda BY
+        asl
+        asl
+        asl
+        clc
+        adc CY
+        sta WY
+        jsr SimGet
+        sta SLOT
+        and #$0F
+        tax
+        clc
+        lda #<KindName
+        adc TextMul10,x
+        sta tptr
+        lda #>KindName
+        adc #0
+        sta tptr+1
+        lda #10
+        sta tlen
+        jsr DrawStr
+        lda #" "
+        sta DIG
+        sta DIG+1
+        lda SLOT
+        and #$0F
+        cmp #K_HOUSE
+        bcc .nosize
+        cmp #K_WORKS+1
+        bcs .nosize
+        lda SLOT
+        lsr
+        lsr
+        lsr
+        lsr
+        ora #"0"
+        sta DIG+1
+.nosize lda #10
+        sta tcol
+        lda #2
+        jmp BlockZp
+.t3     lsr
+        bcc .t4
+        lda TD                  ; bit 3: what the town needs
+        and #$F7
+        sta TD
+        lda #KN_ROW
+        sta trow
+        lda #12
+        sta tcol
+        STR TextNeed, 4
+        lda #" "
+        sta DIG
+        ldx #0
+        jsr BlockNeedChar
+        sta DIG+1
+        lda #16
+        sta tcol
+        lda #2
+        jsr BlockZp             ; " H"
+        ldx #1
+        jsr BlockNeedChar
+        sta DIG
+        ldx #2
+        jsr BlockNeedChar
+        sta DIG+1
+        lda #18
+        sta tcol
+        lda #2
+        jsr BlockZp             ; "SW"
+        lda #20
+        sta tcol
+        lda POWOK               ; power is spelt out: P could be a park
+        bne .nopwr
+        STR TextPwr, 4
+        rts
+.nopwr  STR TextNoPwr, 4
+        rts
+.t4     lsr
+        bcc .t5
+        lda TD                  ; bit 4: the news' second half, the sum
+        and #$EF
+        sta TD
+        lda MSG
+        beq .done
+        lda DEBT
+        cmp #2
+        bcs .done
+        lda NET
+        ldy NET+1
+        jsr BlockDigits
+        lda #KN_ROW
+        sta trow
+        lda #6
+        sta tcol
+        lda #4
+        jsr BlockZp
+        lda #" "
+        sta DIG
+        sta DIG+1
+        lda #10
+        sta tcol
+        lda #2
+        jmp BlockZp
+.t5     lda TD                  ; bit 5: the people
+        and #$DF
+        sta TD
+        lda #ST_ROW
+        sta trow
+        lda #18
+        sta tcol
+        STR TextPop, 2
+        lda POP
+        ldy POP+1
+        jsr BlockDigits
+        lda #20
+        sta tcol
+        lda #4
+        jmp BlockZp
+.done   rts
+
+; BlockNeedChar: A = the letter for need X (0 house, 1 shop, 2 works) if the
+; town wants it, or a space.
+        SUBROUTINE
+BlockNeedChar
+        lda WANT,x
+        beq .blank
+        lda TextNeedChar,x
+        rts
+.blank  lda #" "
+        rts
+
+; BlockZp: draw A characters from DIG at tcol.
+        SUBROUTINE
+BlockZp sta tlen
+        lda #DIG
+        sta tptr
+        lda #0
+        sta tptr+1
+        jmp DrawStr
+
+; BlockDigits: the number in A (low) and Y (high), 0 to 9999, as four
+; characters in DIG.
+        SUBROUTINE
+BlockDigits
+        sta WX
+        sty WY
+        ldx #0
+.place  ldy #"0"
+.sub    sec
+        lda WX
+        sbc TextTenLo,x
+        pha
+        lda WY
+        sbc TextTenHi,x
+        bcc .done
+        sta WY
+        pla
+        sta WX
+        iny
+        bne .sub
+.done   pla
+        sty DIG,x
+        inx
+        cpx #3
+        bne .place
+        lda WX
+        ora #"0"
+        sta DIG+3
+        rts
+
+TextTenLo   .byte <1000, <100, <10
+TextTenHi   .byte >1000, >100, >10
+TextFunds   .byte " $"
+TextPop     .byte " P"
+TextYear    .byte "YR"
+TextNeed    .byte "NEED"
+TextNeedChar .byte "HSW"
+TextPwr     .byte " PWR"
+TextNoPwr   .byte "    "
+TextBankrupt .byte "BANKRUPT    "
+TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96
+TextMul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80

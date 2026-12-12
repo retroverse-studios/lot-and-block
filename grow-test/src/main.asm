@@ -1,7 +1,7 @@
 ; Lot & Block, the grow test: the look test's block of lots, with a town
 ; that grows by itself. Lots marked for houses, shops and works are built
-; on, a size at a time, when the town wants them. It is here to be played
-; with, and to measure how fast the 6507 works a town out.
+; on, a size at a time, when the town wants them. Everything costs money,
+; tax comes in at the year's end, and a town that cannot pay goes bankrupt.
 ; ../kit/KIT.md explains the kit.
 
         processor 6502
@@ -9,7 +9,7 @@
 SLICES          = 16            ; 32K. Each slice is 2K; the last is the kit's fixed slice
 SL_MENU         = 0             ; room 0, where the kit starts: here, the room that lays out the world
 SL_BLOCK        = 1             ; the room that shows a block
-SL_SIM          = 2             ; the rules that work the town out, called from the block's room
+SL_SIM          = 2             ; the rules that work the town out, and the text: both called from the block's room
 
 KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
@@ -28,6 +28,7 @@ K_ROAD          = 3
 K_HOUSE         = 4
 K_WORKS         = 6
 K_POWER         = 7
+K_PARK          = 8
 ROAD_BASE       = 16            ; the first of the sixteen road tiles
 WORLD_W         = 36            ; the test world: 3 blocks by 3
 WORLD_H         = 24
@@ -66,16 +67,19 @@ ZPEND   = BLOCKZP_END
         rorg $F000
         include "rooms/block.inc"
         include "tiles.inc"
-        include "names.inc"
+        include "tools.inc"
         ECHO "slice 1, the block:", [$F800 - *]d, "bytes free"
 
         org SL_SIM * $800
         rorg $F000
         include "rooms/sim.inc"
+        include "rooms/text.inc"
+        include "names.inc"
         ECHO "slice 2, the rules:", [$F800 - *]d, "bytes free"
 
         org 3 * $800
         rorg $F000
         ds (SLICES - 4) * $800, $FF
 
+        SUBROUTINE              ; the kit's first local labels get a scope of their own
         include "kit_fixed.inc"

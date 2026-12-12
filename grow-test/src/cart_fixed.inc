@@ -58,3 +58,14 @@ SimCall lda #SL_SIM
         sta curslice
         sta $3F
         rts
+
+; TextCall: half a line of text. The text and its words live with the rules.
+TextCall
+        lda #SL_SIM
+        sta curslice
+        sta $3F
+        jsr BlockText
+        lda #SL_BLOCK
+        sta curslice
+        sta $3F
+        rts

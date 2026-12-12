@@ -4,9 +4,9 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 
 **The page:** https://lot-and-block.retroverse.studio/
 
-**Status, 2026-12-13:** a brief, a "coming soon" page, and two test ROMs. The second has a town that grows by itself on the lots you mark. There is no money yet, so it is not yet a game.
+**Status, 2026-12-13:** a brief, a "coming soon" page, and two test ROMs. The second has a town that grows by itself on the lots you mark, with money, tax and a way to lose, on a small world. There is no title screen yet.
 
-![The grow test](grow-test/shots/town-grown.png)
+![The grow test](grow-test/shots/start.png)
 
 ## Read
 
@@ -14,7 +14,7 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 | --- | --- |
 | [`BRIEF.md`](BRIEF.md) | The idea, what is settled and why, what the 2600 can draw, and the open questions |
 | [`look-test/README.md`](look-test/README.md) | The first ROM: a block of lots, a cursor and tools. How to build and play it, and what to look at |
-| [`grow-test/README.md`](grow-test/README.md) | The second ROM: marked lots are built on by themselves. The rules, and how fast the machine works them out |
+| [`grow-test/README.md`](grow-test/README.md) | The second ROM: marked lots are built on by themselves, and everything costs money. The rules, each with its reason |
 | [`kit/KIT.md`](kit/KIT.md) | The lab kit the ROM is built on, copied in |
 | [`PRIOR-ART.md`](PRIOR-ART.md) | The games this one learns from, and their makers |
 | [`art/README.md`](art/README.md) | The painting and how it was made |

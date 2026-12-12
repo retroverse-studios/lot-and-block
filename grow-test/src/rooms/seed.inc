@@ -1,5 +1,7 @@
-; Seed: copy the sample world from ROM to the world's RAM, 12 lots a unit,
-; then go to the block. RESET in the block comes back here.
+; Seed: copy the starting world from ROM to the world's RAM, 12 lots a unit,
+; then go to the block. RESET in the block comes back here. The world is
+; bare land. With the right difficulty switch at A the starter town is laid
+; over it: a road, a power station and ten marked lots.
 
 SEED_TICKS      = 20
 SEED_UNITS      = WORLD_W * WORLD_H / 12
@@ -21,7 +23,15 @@ SeedInit
         SUBROUTINE
 SeedWork
 .again  lda SLEFT
+        bmi .out                ; done
         bne .more
+        bit SWCHB               ; bit 7: the right difficulty switch
+        bpl .go
+        TIME_LEFT 30
+        bcc .out
+        jsr SeedStarter
+.go     lda #$80
+        sta SLEFT
         lda #ROOM_BLOCK
         sta nextroom
         rts
@@ -47,4 +57,19 @@ SeedUnit
         inc lpw+1
 .b      dec SCNT
         bne .lot
+        rts
+
+        SUBROUTINE
+SeedStarter
+        lda #STARTER_N-1
+        sta SCNT
+.lot    ldx SCNT
+        lda StartLo,x
+        sta lpw
+        lda StartHi,x
+        sta lpw+1
+        lda StartLot,x
+        jsr LotWr
+        dec SCNT
+        bpl .lot
         rts

@@ -37,6 +37,6 @@ run: $(ROM)
 # two frames laid over each other.
 shot: $(ROM)
 	node $(CHECK) $(ROM) --cart 3E --frames 1500 --shots 1400,1401
-	$(PY) $(KIT)/tools/look.py build/$(NAME)-f1400.png build/$(NAME)-f1401.png shots/town-grown.png
+	$(PY) $(KIT)/tools/look.py build/$(NAME)-f1400.png build/$(NAME)-f1401.png shots/start.png
 
 .PHONY: all test run shot

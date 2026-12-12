@@ -6,7 +6,7 @@
 ; SELECT, chooses the tool. RESET lays the sample world out again.
 
 B_DRAW_TICKS    = 17            ; drawing one lot: 15 ticks at most, measured by run_rom.py, and 2 to spare
-B_SIM_TICKS     = 16            ; one step of the rules, the month's sums with it: measured the same way
+B_SIM_TICKS     = 32            ; one step of the rules, the year's sums with it: measured the same way
 B_TEXT_TICKS    = TEXT_TICKS+10 ; half a line of text made of several pieces
 B_SPEED         = 8             ; lots a frame: a month, 864 lots, takes 108 frames, nearly two seconds
 
@@ -35,13 +35,19 @@ BlockInit
         sta RND
         lda #B_SPEED
         sta SPEED
+        lda #<START_FUNDS
+        sta FUNDS
+        lda #>START_FUNDS
+        sta FUNDS+1
+        lda #START_RATE
+        sta RATE
 ; BlockFlip: draw the whole block again, and its text.
 BlockFlip
         lda #0
         sta DX
         sta DY
         sta QN
-        lda #$0F
+        lda #$3F
         sta TD
         rts
 
@@ -86,11 +92,13 @@ BlockWork
         beq .sim
         TIME_LEFT B_TEXT_TICKS
         bcc .out
-        jsr BlockText
+        jsr TextCall
         jmp .text
 .sim    lda QN                  ; and what is left goes to the rules, a lot a unit,
-        cmp #3                  ; while the queue has room for what they change
-        bcs .out
+        bne .out                ; while nothing waits to be drawn,
+        lda DEBT
+        cmp #2
+        bcs .out                ; and the town is not bankrupt
         lda SIMN                ; and only so many a frame, or the months fly by
         beq .out
         TIME_LEFT B_SIM_TICKS
@@ -129,7 +137,17 @@ BlockTick
         ldx CX
         ldy CY
         jsr BlockQueue
-.snd    lda SND
+.snd    lda MSG                 ; the year's news goes after a while. A bankrupt town's stays
+        beq .nomsg
+        lda DEBT
+        cmp #2
+        bcs .nomsg
+        dec MSG
+        bne .nomsg
+        lda TD
+        ora #$04                ; the lot's name back
+        sta TD
+.nomsg  lda SND
         beq .out
         dec SND
         bne .out
@@ -305,20 +323,54 @@ BlockQueue
         inc QN
 .no     rts
 
-; BlockBuild: put the tool's kind of lot under the cursor. Not on water.
+; BlockBuild: use the tool. The last two tools move the rate of tax. The
+; rest put their kind of lot under the cursor, if the town can pay, and not
+; on water. A bankrupt town builds nothing.
         SUBROUTINE
 BlockBuild
-        ldx CX
+        lda DEBT
+        cmp #2
+        bcs .no1
+        ldx TOOL
+        cpx #T_TAXUP
+        bcc .lot
+        beq .up
+        lda RATE                ; tax down
+        beq .no1
+        dec RATE
+        bpl .taxed
+.up     lda RATE
+        cmp #9
+        bcc .inc
+.no1    jmp .no
+.inc    inc RATE
+.taxed  lda TD
+        ora #$01
+        sta TD
+        jmp .tap
+.lot    ldx CX
         ldy CY
         jsr BlockAt
         cmp #K_WATER
         beq .no
+        ldx TOOL
+        lda FUNDS               ; can the town pay?
+        cmp CostLo,x
+        lda FUNDS+1
+        sbc CostHi,x
+        bcc .no
+        sec
+        lda FUNDS
+        sbc CostLo,x
+        sta FUNDS
+        lda FUNDS+1
+        sbc CostHi,x
+        sta FUNDS+1
         lda lp
         sta lpw
         lda lp+1
         ora #$04                ; the same lot in the write half
         sta lpw+1
-        ldx TOOL
         lda ToolKind,x
         jsr LotWr
         ldx CX                  ; the lot, and its neighbours: a road joins up
@@ -341,16 +393,16 @@ BlockBuild
         dey
         jsr BlockQueue
         lda TD
-        ora #$04
+        ora #$06                ; the funds, and the lot's name
         sta TD
-        lda #8                  ; a tap
+.tap    lda #8                  ; a tap
         sta AUDC0
         lda #10
         sta AUDF0
         lda #4
         sta SND
         bne .sound
-.no     lda #6                  ; a low note: not here
+.no     lda #6                  ; a low note: not here, or not now
         sta AUDC0
         lda #24
         sta AUDF0
@@ -511,199 +563,6 @@ BlockDrawLot
         ldy PY
         jmp PutTile
 
-; BlockText: draw one of the half lines asked for in TD.
-;   > HOUSE     POP 0012  B2
-;   ON HOUSE   2NEED HSW PWR
-        SUBROUTINE
-BlockText
-        lda TD
-        lsr
-        bcc .t1
-        lda TD                  ; the tool
-        and #$FE
-        sta TD
-        ldx TOOL
-        clc
-        lda #<ToolName
-        adc Mul12,x
-        sta tptr
-        lda #>ToolName
-        adc #0
-        sta tptr+1
-        lda #ST_ROW
-        sta trow
-        lda #0
-        sta tcol
-        lda #12
-        sta tlen
-        jmp DrawStr
-.t1     lsr
-        bcc .t2
-        lda TD                  ; the people, and the block's name
-        and #$FD
-        sta TD
-        lda #ST_ROW
-        sta trow
-        lda #12
-        sta tcol
-        STR BlockPop, 4
-        jsr BlockDigits
-        lda #16
-        sta tcol
-        lda #4
-        jsr BlockZp
-        clc
-        lda BX
-        adc #"A"
-        sta DIG
-        clc
-        lda BY
-        adc #"1"
-        sta DIG+1
-        lda #22
-        sta tcol
-        lda #2
-        jmp BlockZp
-.t2     lsr
-        bcc .t3
-        lda TD                  ; what is under the cursor, and its size
-        and #$FB
-        sta TD
-        ldx CX
-        ldy CY
-        jsr BlockAt
-        sta SLOT
-        and #$0F
-        tax
-        clc
-        lda #<KindName
-        adc Mul10,x
-        sta tptr
-        lda #>KindName
-        adc #0
-        sta tptr+1
-        lda #KN_ROW
-        sta trow
-        lda #0
-        sta tcol
-        lda #10
-        sta tlen
-        jsr DrawStr
-        lda #" "
-        sta DIG
-        sta DIG+1
-        lda SLOT
-        and #$0F
-        cmp #K_HOUSE
-        bcc .nosize
-        cmp #K_WORKS+1
-        bcs .nosize
-        lda SLOT
-        lsr
-        lsr
-        lsr
-        lsr
-        ora #"0"
-        sta DIG+1
-.nosize lda #10
-        sta tcol
-        lda #2
-        jmp BlockZp
-.t3     lda TD                  ; what the town wants: houses, shops, works, power
-        and #$F7
-        sta TD
-        lda #KN_ROW
-        sta trow
-        lda #12
-        sta tcol
-        STR BlockNeed, 4
-        lda #" "
-        sta DIG
-        ldx #0
-        jsr BlockNeedChar
-        sta DIG+1
-        lda #16
-        sta tcol
-        lda #2
-        jsr BlockZp             ; " H"
-        ldx #1
-        jsr BlockNeedChar
-        sta DIG
-        ldx #2
-        jsr BlockNeedChar
-        sta DIG+1
-        lda #18
-        sta tcol
-        lda #2
-        jsr BlockZp             ; "SW"
-        lda #20
-        sta tcol
-        lda POWOK               ; power is spelt out: P could be a park
-        bne .nopwr
-        STR BlockPwr, 4
-        rts
-.nopwr  STR BlockNoPwr, 4
-        rts
-
-; BlockNeedChar: A = the letter for want X (0 house, 1 shop, 2 works) if the
-; town wants it, or a space.
-        SUBROUTINE
-BlockNeedChar
-        lda WANT,x
-        beq .blank
-        lda NeedChar,x
-        rts
-.blank  lda #" "
-        rts
-
-; BlockZp: draw A characters from DIG at tcol.
-        SUBROUTINE
-BlockZp sta tlen
-        lda #DIG
-        sta tptr
-        lda #0
-        sta tptr+1
-        jmp DrawStr
-
-; BlockDigits: POP as four characters in DIG. Each size is a household.
-        SUBROUTINE
-BlockDigits
-        lda POP
-        sta WX
-        lda POP+1
-        sta WY
-        ldx #0
-.place  ldy #"0"
-.sub    sec
-        lda WX
-        sbc TenLo,x
-        pha
-        lda WY
-        sbc TenHi,x
-        bcc .done
-        sta WY
-        pla
-        sta WX
-        iny
-        bne .sub
-.done   pla
-        sty DIG,x
-        inx
-        cpx #3
-        bne .place
-        lda WX
-        ora #"0"
-        sta DIG+3
-        rts
-
-TenLo   .byte <1000, <100, <10
-TenHi   .byte >1000, >100, >10
-BlockPop  .byte "POP "
-BlockNeed .byte "NEED"
-NeedChar  .byte "HSW"
-BlockPwr  .byte " PWR"
-BlockNoPwr .byte "    "
-Mul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80
 Mul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96
 RowLo
 N       SET 0

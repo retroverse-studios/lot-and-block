@@ -19,8 +19,16 @@ WW, WH = BW * NBX, BH * NBY
 
 GRASS, TREES, WATER, ROAD, HOUSE, SHOP, WORKS, POWER, PARK = range(9)
 KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK"]
-TOOLS = [("ROAD", ROAD), ("HOUSE", HOUSE), ("SHOP", SHOP), ("WORKS", WORKS),
-         ("POWER", POWER), ("PARK", PARK), ("CLEAR", GRASS)]
+# A tool: its name, the kind of lot it makes, and what it costs. The last two
+# change the rate of tax and make nothing.
+TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 20), ("WORKS", WORKS, 30),
+         ("POWER", POWER, 500), ("PARK", PARK, 50), ("CLEAR", GRASS, 5),
+         ("TAX UP", None, 0), ("TAX DOWN", None, 0)]
+T_TAXUP = 7
+START_FUNDS = 2000
+MAX_FUNDS = 9999
+START_RATE = 5              # the rate of tax, 0 to 9
+KEEP_ROAD, KEEP_STATION, KEEP_PARK = 1, 20, 5       # what each costs to keep, a year
 
 ROAD_BASE = 16              # tiles 16 to 31: a road, by which neighbours are road
 N, E, S, W = 1, 2, 4, 8
@@ -261,8 +269,7 @@ def zone_tiles():
 
 
 def world():
-    """The starting world: a river, woods, a road in from the east, a power
-    station, and a few lots marked out and waiting."""
+    """The starting world: a river and woods, and nothing built."""
     rnd = random.Random(2600)
     w = [[GRASS] * WW for _ in range(WH)]
     for _ in range(26):                                     # woods, in clumps
@@ -275,17 +282,25 @@ def world():
         x = 14 + round(2.2 * math.sin(y / 3.1))
         for dx in (0, 1):
             w[y][x + dx] = WATER
-    for x in range(18, WW):                                 # the road in from the east
-        w[11][x] = ROAD
-    for y in range(9, 15):
-        w[y][20] = ROAD
-    for x, y in ((19, 9), (21, 9), (19, 10), (21, 10), (19, 12), (21, 12)):
-        w[y][x] = HOUSE
-    for x, y in ((19, 13), (21, 13)):
-        w[y][x] = SHOP
-    for x, y in ((27, 10), (28, 10)):
-        w[y][x] = WORKS
-    w[12][30] = POWER
+    return w
+
+
+def starter():
+    """The lots of the starter town, laid over the world when the right
+    difficulty switch is at A: [(wx, wy, lot)]. A road in from the east, a
+    power station, and ten lots marked out."""
+    lots = [(x, 11, ROAD) for x in range(18, WW)] + [(20, y, ROAD) for y in range(9, 15) if y != 11]
+    lots += [(x, y, HOUSE) for x, y in ((19, 9), (21, 9), (19, 10), (21, 10), (19, 12), (21, 12))]
+    lots += [(x, y, SHOP) for x, y in ((19, 13), (21, 13))]
+    lots += [(x, y, WORKS) for x, y in ((27, 10), (28, 10))]
+    lots.append((30, 12, POWER))
+    return lots
+
+
+def starter_world():
+    w = world()
+    for x, y, lot in starter():
+        w[y][x] = lot
     return w
 
 
@@ -329,10 +344,18 @@ class Town:
     With no road beside it, it shrinks a size. With a road, it grows a size if
     the town wants more of its kind, but:
       - past size 1 only if the power stations can serve the town;
-      - a house beside a built works stays at size 1.
+      - a house beside a built works stays at size 1;
+      - the higher the tax, the less often: always at a rate of 3 or less,
+        three times in four at 5, once in four at 9.
+    At a rate of 8 or 9 a building sometimes shrinks instead: people leave.
     The town wants houses while people < 2 x (shops + works) + 4, shops while
     3 x shops < people, and works while 3 x works < people. Each is counted
     in sizes. One power station serves CAP sizes.
+
+    Every twelfth month is the year's end. Tax comes in: the rate x 2 for
+    every size of every building. Upkeep goes out: each road lot, station and
+    park. If the town cannot pay, its funds are 0 and it is in debt. In debt
+    at two year ends running, it is bankrupt, and the rules stop.
     """
 
     def __init__(self, w):
@@ -340,12 +363,24 @@ class Town:
         self.x = self.y = 0
         self.rnd = 0xA5
         self.cnt = [0, 0, 0]
-        self.cstn = 0
+        self.cstn = self.croad = self.cpark = 0
         self.pop = self.shops = self.works = self.stn = 0
         self.want = [0, 0, 0]
         self.powok = 0
-        self.month = 0
+        self.mon = self.year = 0
+        self.funds = START_FUNDS
+        self.rate = START_RATE
+        self.debt = 0
+        self.net = 0                        # the last year's tax less upkeep
         self.changed = []                   # (wx, wy) of lots the last step changed
+
+    @property
+    def bankrupt(self):
+        return self.debt >= 2
+
+    @property
+    def months(self):
+        return self.year * 12 + self.mon
 
     def get(self, x, y):
         return self.w[y][x] if 0 <= x < WW and 0 <= y < WH else 0
@@ -357,17 +392,40 @@ class Town:
             self.rnd ^= 0xB8
         return self.rnd
 
+    def use(self, tool, x, y):
+        """The player uses tool number `tool` on the lot at x, y. -> done?"""
+        if self.bankrupt:
+            return False
+        name, kind, cost = TOOLS[tool]
+        if kind is None:
+            new = self.rate + (1 if tool == T_TAXUP else -1)
+            if not 0 <= new <= 9:
+                return False
+            self.rate = new
+            return True
+        if self.w[y][x] & 15 == WATER or self.funds < cost:
+            return False
+        self.funds -= cost
+        self.w[y][x] = kind
+        return True
+
     def step(self):
         self.changed = []
         x, y = self.x, self.y
         lot = self.w[y][x]
         k, size = lot & 15, lot >> 4
         if k == POWER:
-            self.cstn += 1
+            self.cstn = min(255, self.cstn + 1)
+        elif k == PARK:
+            self.cpark = min(255, self.cpark + 1)
+        elif k == ROAD:
+            self.croad += 1
         elif HOUSE <= k <= WORKS:
             z = k - HOUSE
             self.cnt[z] += size
-            if self.random() & 3 == 0:
+            r = self.random()
+            if r & 3 == 0:
+                luck = (r >> 2) & 7
                 near = [self.get(x, y - 1), self.get(x + 1, y), self.get(x, y + 1), self.get(x - 1, y)]
                 road = any(n == ROAD for n in near)
                 dirty = any(n >= 0x16 and n & 15 == WORKS for n in near)
@@ -375,7 +433,9 @@ class Town:
                 if not road:
                     if size:
                         new = size - 1
-                elif self.want[z] and size < 3:
+                elif self.rate >= 8 and luck == 7 and size:
+                    new = size - 1
+                elif self.want[z] and size < 3 and luck + 3 >= self.rate:
                     if size == 0 or (self.powok and not (z == 0 and dirty)):
                         new = size + 1
                 if new != size:
@@ -390,15 +450,28 @@ class Town:
                 self.end_month()
 
     def end_month(self):
-        self.month = (self.month + 1) & 255
         self.pop, self.shops, self.works = self.cnt
         self.stn = self.cstn
-        self.cnt = [0, 0, 0]
-        self.cstn = 0
         self.want = [int(self.pop < 2 * (self.shops + self.works) + 4),
                      int(3 * self.shops < self.pop),
                      int(3 * self.works < self.pop)]
-        self.powok = int(self.pop + self.shops + self.works < self.stn * CAP)
+        sizes = self.pop + self.shops + self.works
+        self.powok = int(sizes < self.stn * CAP)
+        self.mon += 1
+        if self.mon == 12:
+            self.mon = 0
+            self.year = min(99, self.year + 1)
+            tax = 2 * sizes * self.rate
+            keep = self.croad * KEEP_ROAD + self.stn * KEEP_STATION + self.cpark * KEEP_PARK
+            self.net = tax - keep
+            if self.funds + self.net < 0:
+                self.funds = 0
+                self.debt += 1
+            else:
+                self.funds = min(MAX_FUNDS, self.funds + self.net)
+                self.debt = 0
+        self.cnt = [0, 0, 0]
+        self.cstn = self.croad = self.cpark = 0
 
 
 def main(out):
@@ -411,17 +484,31 @@ def main(out):
         for i, rows in enumerate(zone_tiles()):
             f.write("        .byte " + ",".join(f"${b:02X}" for b in rows) + f"   ; {ZONES[i]}\n")
     with open(os.path.join(out, "world.inc"), "w") as f:
-        f.write(f"; Written by tools/town.py. The sample world, {WW} lots by {WH}, a row a line.\nWorld\n")
+        f.write(f"; Written by tools/town.py. The starting world, {WW} lots by {WH}, a row a line.\nWorld\n")
         for row in world():
             f.write("        .byte " + ",".join(str(k) for k in row) + "\n")
+        st = starter()
+        f.write("; The starter town: where each lot goes in the RAM's write half, and the lot.\n")
+        f.write(f"STARTER_N = {len(st)}\n")
+        f.write("StartLo .byte " + ",".join(f"${(0xF400 + y * WW + x) & 255:02X}" for x, y, _ in st) + "\n")
+        f.write("StartHi .byte " + ",".join(f"${(0xF400 + y * WW + x) >> 8:02X}" for x, y, _ in st) + "\n")
+        f.write("StartLot .byte " + ",".join(str(k) for _, _, k in st) + "\n")
+    with open(os.path.join(out, "tools.inc"), "w") as f:
+        f.write("; Written by tools/town.py. What each tool makes and costs.\n")
+        f.write("ToolKind .byte " + ",".join(str(k or 0) for _, k, _ in TOOLS) + "\n")
+        f.write("CostLo  .byte " + ",".join(str(c & 255) for _, _, c in TOOLS) + "\n")
+        f.write("CostHi  .byte " + ",".join(str(c >> 8) for _, _, c in TOOLS) + "\n")
+        f.write(f"NTOOLS = {len(TOOLS)}\nT_TAXUP = {T_TAXUP}\nPOWER_CAP = {CAP}\n")
+        f.write(f"START_FUNDS = {START_FUNDS}\nMAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\n")
+        f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\n")
     with open(os.path.join(out, "names.inc"), "w") as f:
-        f.write("; Written by tools/town.py. A tool's name is 12 characters, a kind's 10.\nToolName\n")
-        for name, _ in TOOLS:
-            f.write(f'        .byte "{("> " + name).ljust(12)}"\n')
-        f.write("ToolKind .byte " + ",".join(str(k) for _, k in TOOLS) + "\nKindName\n")
+        f.write("; Written by tools/town.py. A tool's line is 12 characters, a kind's name 10.\nToolName\n")
+        for name, kind, cost in TOOLS:
+            line = f"{name:<12}" if kind is None else f"{name:<7}{'$' + str(cost):>5}"
+            f.write(f'        .byte "{line}"\n')
+        f.write("KindName\n")
         for name in KINDS:
             f.write(f'        .byte "{("ON " + name).ljust(10)}"\n')
-        f.write(f"NTOOLS = {len(TOOLS)}\nPOWER_CAP = {CAP}\n")
 
 
 if __name__ == "__main__":

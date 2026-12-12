@@ -1,10 +1,10 @@
 # The grow test
 
-The second ROM. The look test's block of lots, with a town that grows by itself. It answers two questions from the brief: is it fun to mark lots and watch them fill, and how fast can the 6507 work a town out?
+The second ROM. The look test's block of lots, with a town that grows by itself, money to found it with, tax, upkeep, and a way to lose. It is where the game's rules are tried.
 
-![The starting town, grown](shots/town-grown.png)
+![Bare land and $2000](shots/start.png)
 
-There is no money, no tax and no disaster yet, and the world is still nine blocks.
+The world is still nine blocks, and there is no title screen, no levels and no disasters yet.
 
 ## Play it
 
@@ -17,13 +17,31 @@ make shot     save a screenshot in shots/
 
 In Stella, F2 is RESET and F1 is SELECT (on a Mac laptop, hold Fn too). The arrow keys are the stick and the space bar is fire.
 
-The controls are the look test's: the stick moves the cursor, fire builds, fire held with left or right (or SELECT) chooses the tool, RESET starts again. The picture is the solid one now; the left difficulty switch at A gives scanlines. The TV type switch at black and white gives green in place of yellow.
+| Control | What it does |
+| --- | --- |
+| Stick | Moves the cursor a lot at a time. Off an edge of the screen is the next block |
+| Fire | Uses the tool shown at the bottom left |
+| Fire held, with left or right | Chooses the tool |
+| SELECT | The next tool |
+| RESET | Starts again |
+| Right difficulty switch | B: bare land. A: the starter town, with a road, a power station and ten marked lots. Read when the game starts, so set it and press RESET |
+| Left difficulty switch | B: the solid picture. A: scanlines |
+| TV type switch | Colour: yellow. Black and white: green |
 
 ## What happens
 
-The town starts with a road in from the east, a power station, and ten lots marked out: six for houses, two for shops, two for works. Leave it alone and they fill in a little over a minute.
+You start on bare land with $2000. Nothing is built until you build it.
 
-HOUSE, SHOP and WORKS no longer put up a building. They mark a lot, shown by four pegs and a sign, and people build on it if the town wants one. A building has three sizes.
+| Tool | Cost | What it does |
+| --- | --- | --- |
+| ROAD | $10 | A lot of road. Roads join up |
+| HOUSE, SHOP, WORKS | $10, $20, $30 | Marks a lot, shown by four pegs and a sign. People build on it if the town wants one. A building has three sizes |
+| POWER | $500 | A power station |
+| PARK | $50 | A park. It does nothing yet but cost money |
+| CLEAR | $5 | Back to grass |
+| TAX UP, TAX DOWN | free | The rate of tax, 0% to 9%. It starts at 5% |
+
+The rules, each with what it is for. Every number is a first guess and easy to change.
 
 | Rule | Why it is there |
 | --- | --- |
@@ -33,8 +51,12 @@ HOUSE, SHOP and WORKS no longer put up a building. They mark a lot, shown by fou
 | Past the smallest size, a building needs power. One station serves 48 sizes | A town outgrows its first station, and the player has to notice |
 | A house beside a built works stays at the smallest size | Where things go should matter, not only how many there are |
 | Each lot is looked at about one month in four, by chance | So a street fills a house at a time, not all at once |
+| Twelve months make a year. At its end tax comes in: the rate x $2 for every size of every building | Money has to come from the town, so a bigger town can afford more |
+| And upkeep goes out: $1 for each lot of road, $20 for each power station, $5 for each park | So what is built has to earn its keep |
+| The higher the tax, the less often a building grows. At 8% or 9%, now and then one shrinks: people leave | Tax is a choice with a cost, not a tap to turn full on |
+| A town that cannot pay its upkeep has $0 and is in debt. In debt at two year ends running, it is bankrupt: the rules stop and nothing can be built | The way to lose |
 
-The bottom lines show the tool, the people (each size of house counts one), the block's name, what is under the cursor with its size, and what the town needs: H for houses, S for shops, W for works, and PWR for power, spelt out because P could be a park.
+The bottom lines show the tool and its cost, the funds, the people (each size of house counts one), what is under the cursor with its size, and what the town needs: H for houses, S for shops, W for works, and PWR for power. At a year's end the bottom left shows the year's news for a few seconds, such as `YR02 +0185`: tax less upkeep.
 
 ## What it measured
 
@@ -44,18 +66,22 @@ Michael played it at that speed on 2026-12-13 and found it too fast. The rules n
 
 ## What to look at
 
-1. Is marking lots and watching them fill the game you had in mind?
-2. Do the three sizes of each building read as small, middling and large?
-3. Is a month of two seconds about right?
-4. Is NEED HSW PWR clear?
-5. Do the rules feel fair? Each one is a guess and easy to change.
+1. Is $2000 the right start? A first town of a power station, a street and a dozen lots costs about $700.
+2. Is a year (about 22 seconds) the right wait for money?
+3. Is tax worth thinking about? In the test, a small town earned $185 a year at 5%, and $209 at 9% with a third of its people gone. High tax may pay too well.
+4. Is going bankrupt fair, and does the game tell you clearly enough that you are in debt?
+5. Choosing TAX UP and TAX DOWN as tools is a stopgap. Where should tax be set?
+6. What should a park do?
 
 ## How it is made
 
-The look test, copied, and three additions.
+The look test, copied, and these additions.
 
 | File | What |
 | --- | --- |
-| `tools/town.py` | The pictures, the starting world, and the rules in Python (class `Town`) |
-| `src/rooms/sim.inc` | The same rules in 6507 assembly, in a slice of their own. It looks at one lot each time it is called |
-| `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. After every frame the two worlds must be the same, all 864 lots, through growing, building and shrinking |
+| `tools/town.py` | The pictures, the starting world, the costs, and the rules in Python (class `Town`) |
+| `src/rooms/sim.inc` | The same rules in 6507 assembly, in a slice of their own. It looks at one lot each time it is called, and does the month's and the year's sums |
+| `src/rooms/text.inc` | The two lines of text |
+| `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 864 lots, the counts, the needs and the money |
+
+The console's 128 bytes of memory are now full. The next thing the game keeps must go in the cartridge's RAM, as the world does.

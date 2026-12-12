@@ -2,7 +2,7 @@
 
 A city-building game for the Atari 2600. You found a town on empty land and grow it one lot at a time: roads, houses, shops, works, power. The town is too big for one screen, so it is cut into blocks, and each block is a screen. The name is Lot & Block, chosen 2026-12-12.
 
-**Status, 2026-12-13:** this brief, a "coming soon" web page in `site/`, one painting in `art/`, and two test ROMs: `look-test/`, which draws a block of lots, and `grow-test/`, where marked lots are built on by themselves. There is no money or tax yet, so it is not yet a game.
+**Status, 2026-12-13:** this brief, a "coming soon" web page in `site/`, one painting in `art/`, and two test ROMs: `look-test/`, which draws a block of lots, and `grow-test/`, where marked lots are built on by themselves, everything costs money, tax comes in each year, and a town that cannot pay goes bankrupt. It is a small game on a small world, with no title screen yet.
 
 The name is the surveyor's term for how town land is written down: every parcel is a lot inside a block. It is also the shape of the game.
 
@@ -23,6 +23,9 @@ Michael settled these on 2026-12-12.
 | Light on a black background | The same day. Ink on paper looked washed out, and its black was not black |
 | The solid picture, which flickers, is the one shown at first. An options menu will offer scanlines | The same day |
 | The tool is chosen with fire held and left or right, or with SELECT | The same day: "tool selection is great" |
+| The game starts on bare land, with no starter town | 2026-12-13: "be good to start with a blank slate". A starter town may be one of the levels |
+| There will be levels: easy, normal and hard | The same day. What differs between them is worked out with the title screen. Money, costs, tax and the way to lose are the things a level can change |
+| A month of about four seconds in the full game is fine | The same day |
 | The manual says it was inspired by the city-building programs of the past, most of all those on the Commodore 64 | His wording, 2026-12-12 |
 
 Everything below this line is a proposal.
@@ -69,14 +72,14 @@ There is no winning screen in the usual sense. Proposed: the town is ranked by h
 
 The 6507 processor is slow, about a million small steps a second, and most of each frame goes on drawing. The spare time each frame is enough to work out one block. With 64 blocks, the whole town is worked through in about a second, so a month of game time can pass every second or two. Finding which lots have power is the costly sum, and is spread over many frames.
 
-**Measured (2026-12-13).** The grow test works out one lot at a time in the time left after drawing. A pass over its world of 864 lots takes 35 frames flat out, a little over half a second. Michael found that too fast to follow, so the test now holds a month to nearly two seconds. The full world of 64 blocks is seven times the size, so flat out a month there would take about four seconds: the pace he liked will need the town worked out a district at a time, or a smaller world. Power there is a count (one station serves so many buildings), not a search along the lines; a search would cost more and is not yet tried.
+**Measured (2026-12-13).** The grow test works out one lot at a time in the time left after drawing. A pass over its world of 864 lots takes 35 frames flat out, a little over half a second. Michael found that too fast to follow, so the test now holds a month to nearly two seconds. The full world of 64 blocks is seven times the size, so flat out a month there would take about four seconds, which he has said is fine. Power there is a count (one station serves so many buildings), not a search along the lines; a search would cost more and is not yet tried.
 
 The rules the grow test uses are in `grow-test/README.md`. They are guesses, there to be played with.
 
 ## Machine
 
 - No ARM chip. The 6507 does all the work.
-- Memory is the question. The console has 128 bytes. The world needs about 6K for the lots, and more for the numbers kept per block.
+- Memory is the question. The console has 128 bytes, and the grow test has filled them: what the game keeps next goes in the cartridge's RAM. The world needs about 6K for the lots, and more for the numbers kept per block.
 - Proposed: a **3E cartridge**, the kind Last Spur and Collateral use, built on the lab kit (copied into `kit/`). ROM in 2K slices, and up to 32K of RAM in 1K banks. The look test is one: 32K of ROM, with the world kept in a RAM bank.
 - A Superchip cartridge (128 more bytes) is too small for this world. It would hold one block.
 - Dot & Dash moved to a plain 32K cartridge because larger kinds did not run on most flash carts. Whether a 3E cartridge with RAM runs on Michael's Harmony, UnoCart and Wi-Fi cartridge must be tested early, before the game depends on it.
@@ -107,4 +110,4 @@ Lot & Block takes a kind of game, the city builder, and nothing from any one pub
 
 ## Next step
 
-Michael plays the grow test (`grow-test/README.md` says what to look at). Then money: a cost for each thing built, tax once a year, and a way to lose.
+Michael plays the grow test with money in it (`grow-test/README.md` says what to look at). Then the full world: 64 blocks in the cartridge's RAM, and the survey map on held fire. The title screen and the levels come after that.
