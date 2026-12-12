@@ -2,7 +2,7 @@
 
 A city-building game for the Atari 2600. You found a town on empty land and grow it one lot at a time: roads, houses, shops, works, power. The town is too big for one screen, so it is cut into blocks, and each block is a screen. The name is Lot & Block, chosen 2026-12-12.
 
-**Status, 2026-12-13:** this brief, a "coming soon" web page in `site/` and one painting in `art/`. No code and no test ROM.
+**Status, 2026-12-13:** this brief, a "coming soon" web page in `site/`, one painting in `art/`, and the look test in `look-test/`: a ROM that draws a block of lots to be judged by eye. There is no game yet.
 
 The name is the surveyor's term for how town land is written down: every parcel is a lot inside a block. It is also the shape of the game.
 
@@ -30,13 +30,15 @@ The 2600's video chip has no screen memory. The program rebuilds the picture fro
 1. **One background colour per TV line.** The lots in a row cannot each have a colour of their own. Lots are told apart by shape, drawn in dot patterns, and colour changes by row or by block. Michael prefers detail to colour in any case.
 2. **Sharp pictures are narrow.** The background blocks are coarse, four dots wide. The sharp method is to draw six sprites side by side, 48 dots across, a method the 2600 scene worked out years ago. That gives six lots of 8 dots each across the screen.
 
-So a block is proposed as **6 lots across by 6 down**, each lot an 8 by 8 picture drawn tall enough to look square. The cursor is a frame or a blinking lot. Roads join up: the picture of a road lot depends on its neighbours.
+So a block was first proposed as 6 lots across by 6 down.
 
-The first test ROM must show whether six rows of six sharp lots can be drawn with a cursor on top and no flicker. If not, the fallback is coarse lots made from background blocks, about ten across.
+**The look test found better (2026-12-13).** The studio's lab kit already draws a picture of 96 dots by 64 with no flicker, by drawing half the strips on one TV line and half on the next. That is 12 lots across by 8 down, **96 lots a screen**, each still 8 by 8 dots. The price is one colour for the whole picture, and a dark line under every row of dots. `look-test/` draws a block this way, with a cursor, tools and nine blocks to walk between. Michael judges it by eye; until he has, 12 by 8 is a proposal like the rest.
+
+The cursor is a frame that blinks round the lot. Roads join up: the picture of a road lot depends on its neighbours.
 
 ## The world
 
-Proposed: **8 blocks by 8**, so 64 screens and 2,304 lots. The world has edges. Some lots are water, hill or wood when the game starts, made from a seed so each game has different land.
+Proposed: **8 blocks by 8**, so 64 screens. At 12 by 8 lots a block that is 6,144 lots, 6 of the cartridge's 32 banks of RAM at a byte a lot. The world has edges. Some lots are water, hill or wood when the game starts, made from a seed so each game has different land.
 
 Holding fire, or a console switch, shows the survey map: the whole world on one screen, one square per block, shaded by how built-up it is. A second view could show where power reaches or where land is dear.
 
@@ -68,8 +70,8 @@ This is reasoning from the hardware references, not a measurement. The second te
 ## Machine
 
 - No ARM chip. The 6507 does all the work.
-- Memory is the question. The console has 128 bytes. The world needs at least 2,304 bytes for the lots, and more for the numbers kept per block.
-- Proposed: a **3E cartridge**, the kind Last Spur and Collateral use. ROM in 2K slices, and up to 32K of RAM in 1K banks.
+- Memory is the question. The console has 128 bytes. The world needs about 6K for the lots, and more for the numbers kept per block.
+- Proposed: a **3E cartridge**, the kind Last Spur and Collateral use, built on the lab kit (copied into `kit/`). ROM in 2K slices, and up to 32K of RAM in 1K banks. The look test is one: 32K of ROM, with the world kept in a RAM bank.
 - A Superchip cartridge (128 more bytes) is too small for this world. It would hold one block.
 - Dot & Dash moved to a plain 32K cartridge because larger kinds did not run on most flash carts. Whether a 3E cartridge with RAM runs on Michael's Harmony, UnoCart and Wi-Fi cartridge must be tested early, before the game depends on it.
 - Saving a town: not possible on a plain cartridge when the power goes off. A SaveKey or AtariVox would hold a town, if the town fits. Open.
@@ -89,14 +91,14 @@ Lot & Block takes a kind of game, the city builder, and nothing from any one pub
 
 ## Open questions
 
-1. Is a block 6 by 6 sharp lots, or more lots drawn coarsely? The first test ROM answers it.
+1. Is a block 12 by 8 lots in one colour, as the look test draws it? And scanlines or flicker, light on black or ink on paper?
 2. Is the world 8 by 8 blocks, or smaller for a first game?
 3. Does the 3E cartridge run on the flash carts Michael has?
 4. Where and when is the town? A period and a place would give it a look and a voice.
-5. How does the player choose a tool: move the cursor down into the strip, or hold fire and push left or right?
+5. How does the player choose a tool? The look test has fire held with left or right, and SELECT. Moving the cursor down into the strip would get in the way of leaving a block by its bottom edge.
 6. Are the numbers (land value, dirt, safety) kept per lot or per block? Per block is far cheaper.
 7. Can a town be saved?
 
 ## Next step
 
-Draw a block as a picture in Python: 6 by 6 lots, the tool strip, the cursor, in the 2600's colours. Michael judges it by eye. Then test ROM 1 draws the same thing on the machine.
+Michael plays the look test (`look-test/README.md` says what to look at). What he says settles the lot's look and the size of a block. Then test ROM 2: a town that grows by itself, to measure how fast the 6507 can work a town out.

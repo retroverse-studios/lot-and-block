@@ -21,7 +21,7 @@ The game is inspired by the city-building programs of the past, most of all thos
 
 ## From this studio
 
-Collateral and Last Spur: a cursor on a map. Dot & Dash: a town of screens that flip at the edges, and a map on held fire. Roadside, in the Keepers series: lots drawn six across with the 48-dot method.
+Collateral and Last Spur: a cursor on a map. Dot & Dash: a town of screens that flip at the edges, and a map on held fire. Roadside, in the Keepers series: lots drawn six across with the 48-dot method. The Atari Lab Kit: the picture of 96 dots by 80, the text and the test tools, which the look test is built on. The kit's picture comes from B3/S23, this studio's Game of Life for the 2600.
 
 ## Games with names like this one
 

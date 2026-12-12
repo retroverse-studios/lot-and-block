@@ -4,13 +4,17 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 
 **The page:** https://lot-and-block.retroverse.studio/
 
-**Status, 2026-12-13:** a brief and a "coming soon" page. Nothing to play yet.
+**Status, 2026-12-13:** a brief, a "coming soon" page, and a look test: a ROM that draws one block of the town so its look can be judged. There is no game yet.
+
+![The look test](look-test/shots/block-b2-lamp.png)
 
 ## Read
 
 | File | What |
 | --- | --- |
 | [`BRIEF.md`](BRIEF.md) | The idea, what is settled and why, what the 2600 can draw, and the open questions |
+| [`look-test/README.md`](look-test/README.md) | The first ROM: a block of lots, a cursor and tools. How to build and play it, and what to look at |
+| [`kit/KIT.md`](kit/KIT.md) | The lab kit the ROM is built on, copied in |
 | [`PRIOR-ART.md`](PRIOR-ART.md) | The games this one learns from, and their makers |
 | [`art/README.md`](art/README.md) | The painting and how it was made |
 | [`site/`](site/) | The web page, published to GitHub Pages |
@@ -18,13 +22,14 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 
 ## Related
 
+- [Atari Lab Kit](https://github.com/retroverse-studios/atari-lab-kit): the picture, text and test tools the look test is built on.
 - [Dot & Dash](https://github.com/retroverse-studios/dot-and-dash), [Last Spur](https://github.com/retroverse-studios/last-spur) and [Long Haul](https://github.com/retroverse-studios/long-haul): sibling cartridges.
 
 ## Who made this, and how
 
 I have followed the Atari 2600 scene for years, mostly from the edges, and I am not an expert on this machine. The people credited in [`PRIOR-ART.md`](PRIOR-ART.md) are.
 
-Working with generative AI models lets me make things I could not make on my own. The brief, the other documents, the web page and the painting here were made by generative AI models under my direction. I chose what the game is, and I will check the work by playing it. I do not review code line by line; automated checks do that job. [`AI-USE.md`](AI-USE.md) says which parts the models made and how the work is checked.
+Working with generative AI models lets me make things I could not make on my own. The brief, the other documents, the code, the tests, the web page and the painting here were made by generative AI models under my direction. I chose what the game is, and I check the work by playing it. I do not review the code line by line; automated checks do that job. [`AI-USE.md`](AI-USE.md) says which parts the models made and how the work is checked.
 
 ## Licence
 
