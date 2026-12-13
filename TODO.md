@@ -27,14 +27,17 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 1. [ ] **Things that go wrong, and the services that answer them.**
    - [x] Fire, and fire houses to build and pay for
    - [x] Flood on lots near water, with levees
-   - [ ] Schools
+   - [ ] **Services that grow** (agreed 2026-12-13). Three services, each serving the block it stands in: a park (houses put up with tax), a fire house (nothing burns), a school (houses reach full size; without one they stop at size 2). You only build the basic one. One in four of a kind is the middle rank and one in sixteen the top: sports ground and arena, fire station and hospital, college and university. Chance picks which is promoted, once a year. The middle rank also serves the blocks touching it, the top rank two blocks each way.
+   - [ ] **Four subjects on the report card:** Money, Safety, Learning, Leisure, each graded by how much of the town is served.
+   - [ ] **A focus chosen on the title screen:** MONEY, LEARNING, LEISURE or ALL ROUND. It decides the final rating at year 25. The office shows it; it cannot be changed in a game.
 2. [ ] **A choice of lands.** A few fixed maps and one RANDOM, chosen on the title screen.
 3. [ ] **Land value:** where a lot is matters more than it does now. The one item that may be too much for the machine; try it and measure.
 4. [ ] **Sound:** growth, a year's end, the goal, debt and bankruptcy. Today there are two blips.
-5. [ ] **Traffic:** one car on the roads, drawn with the ball. After the rules are in.
-6. [ ] **Tune the numbers** by playing: costs, tax, the goal's year, the levels.
-7. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
-8. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.
+5. [ ] **Crime, and police,** as a third thing that goes wrong. Michael asked on 2026-12-13 for it to be kept as a possible later addition; not agreed to build.
+6. [ ] **Traffic:** one car on the roads, drawn with the ball. After the rules are in.
+7. [ ] **Tune the numbers** by playing: costs, tax, the goal's year, the levels.
+8. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
+9. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.
 
 ## Small things known
 
@@ -46,6 +49,7 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 - [ ] A flood has no sound either, and the first year never has one.
 - [ ] The tool strip has ten tools now. Two more (schools, and whatever land value needs) and it wants splitting or a quicker way round.
 - [ ] A fire has no picture and no sound: the building is just gone, and the news line names the block. Sound comes with item 4.
+- [ ] WORKS means workplaces: factories and yards. Michael read it as utilities; FACTORY may be a clearer name.
 - [ ] When many lots change in one frame, a few are not drawn again until the block is next shown whole.
 - [ ] How the solid picture's flicker looks in the browser player has been judged from screenshots only.
 - [ ] The lab kit should carry the check that keeps its sprite tables off a page edge; this game has its own copy of it.
