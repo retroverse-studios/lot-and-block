@@ -28,6 +28,7 @@ Michael settled these on 2026-12-12.
 | A month of about four seconds in the full game is fine | The same day |
 | Build towards the full brief in this order: parks that are worth something and a goal, then things that go wrong with the services that answer them, then sound, then the manual. Stop if the machine cannot do it | 2026-12-13 |
 | The tool strip holds only things to build. Tax, the report card and the map go in one OFFICE tool that opens a menu | 2026-12-13. He was worried the strip would get long as buildings are added. Built the same day |
+| Floods: buildings touching water, river or lake alike; a rare big flood reaches two lots; a month's warning; the water goes by itself and the building is a size smaller; a levee is the answer to buy | 2026-12-13. He asked for an answer he could buy, and agreed the rest as proposed. Built the same day |
 | A choice of a few lands on the title screen, one of them RANDOM | 2026-12-13. To do |
 | Traffic is one car drawn with the ball, after the rules are in | 2026-12-13. Missiles would need a new display routine in the kit |
 | What is done and what is next is tracked in [`TODO.md`](TODO.md) | 2026-12-13 |

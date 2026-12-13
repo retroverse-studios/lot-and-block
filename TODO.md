@@ -17,6 +17,7 @@ In the order built. All of it is in `grow-test/`, and its test checks each item.
 - [x] Parks worth something: a house beside one grows whatever the tax
 - [x] A goal: a city, 120 people, by year 25
 - [x] Fire, and fire houses: a building burns down now and then, unless its block has a fire house
+- [x] Floods, and levees: a flood year in four, a big flood now and then, and a building beside a levee stays dry
 - [x] The town office: one OFFICE tool opens the tax rate, the report card and the survey map, so the tool strip holds only things to build
 
 ## To do, in order
@@ -25,7 +26,7 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 
 1. [ ] **Things that go wrong, and the services that answer them.**
    - [x] Fire, and fire houses to build and pay for
-   - [ ] Flood on lots near water
+   - [x] Flood on lots near water, with levees
    - [ ] Schools
 2. [ ] **A choice of lands.** A few fixed maps and one RANDOM, chosen on the title screen.
 3. [ ] **Land value:** where a lot is matters more than it does now. The one item that may be too much for the machine; try it and measure.
@@ -42,6 +43,8 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 - [ ] The people count breaks past 9,999, and power stations are counted to 255.
 - [ ] The screen is black for about half a second at the start.
 - [ ] High tax may pay too well.
+- [ ] A flood has no sound either, and the first year never has one.
+- [ ] The tool strip has ten tools now. Two more (schools, and whatever land value needs) and it wants splitting or a quicker way round.
 - [ ] A fire has no picture and no sound: the building is just gone, and the news line names the block. Sound comes with item 4.
 - [ ] When many lots change in one frame, a few are not drawn again until the block is next shown whole.
 - [ ] How the solid picture's flicker looks in the browser player has been judged from screenshots only.

@@ -548,7 +548,7 @@ def main():
     r.append((not differ and t4.year == 2 and t4.tax == town.MAX_SUM,
               f"a city of {built} built lots, two years: the model's every month; people {t4.pop}, tax counted to ${t4.tax}, upkeep ${t4.keep}"))
     r.append((len(t4.fires) > 20, f"with no fire house, {len(t4.fires)} buildings burnt down in the two years"))
-    r.append((pass_frames < 420, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
+    r.append((pass_frames < 480, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
     lab4.finish(r)
 
     # fire: two blocks of streets side by side, one with a fire house
@@ -586,7 +586,8 @@ def main():
     covered = [f for f in t6.fires if f[0] // 12 == 4 and f[2] >= 1]
     r.append((not differ and t6.year == 8, f"two blocks of streets, eight years: the model's every month, with {len(t6.fires)} fires"))
     r.append((len(t6.fires) >= 5 and not covered, f"none of them in the block with the fire house after its first month ({len(covered)})"))
-    r.append((news == {(3 * 8 + 5, "FIRE IN F4  ")}, f"the news names the block: {sorted(news)}"))
+    fire_news = {n for n in news if n[0] < 64}
+    r.append((fire_news == {(3 * 8 + 5, "FIRE IN F4  ")}, f"the news names the block: {sorted(fire_news)}"))
     cx, cy = lab6.z("CX"), lab6.z("CY")
     lab6.m.ram[lab6.sym["DX"] & 0x7F] = 0       # draw the whole block again: the world was put in behind its back
     lab6.m.ram[lab6.sym["DY"] & 0x7F] = 0
@@ -601,6 +602,80 @@ def main():
     r.append((got == town.render(t6.w, 4, 3, skip={(cx, cy)}) and t6.w[24][50] == town.FIRE, "and the block with the fire house is drawn as the model draws it"))
     r.append((t6.keep >= town.KEEP_FIRE, f"the fire house is in the year's upkeep: ${t6.keep}"))
     lab6.finish(r)
+
+    # flood: streets round the water, with a levee in place of every other
+    # building on the bank
+    lab7 = Lab(ROM, SYM)
+    start(lab7)
+    w = town.world()
+    base = town.world()
+
+    def beside(x, y, kind, grid):
+        return any(0 <= x + dx < town.WW and 0 <= y + dy < town.WH and grid[y + dy][x + dx] == kind
+                   for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)))
+
+    for y in range(16, 40):
+        for x in range(24, 60):
+            if w[y][x] == town.WATER:
+                continue
+            if y % 3 == 1:
+                w[y][x] = town.ROAD
+            elif y % 3 == 0:
+                w[y][x] = town.POWER if x % 16 == 5 else town.HOUSE | 2 << 4
+            else:
+                w[y][x] = (town.SHOP if x % 2 else town.WORKS) | 1 << 4
+            if w[y][x] > 15 and y % 6 < 3 and beside(x, y, town.WATER, base):
+                w[y][x] = town.LEVEE
+    for by in range(2, 5):                      # a fire house a block, so that only floods are at work
+        for bx in range(2, 5):
+            x, y = next((x, y) for y in range(by * 8, by * 8 + 8) for x in range(bx * 12, bx * 12 + 12) if w[y][x] == town.ROAD)
+            w[y][x] = town.FIRE
+    saved = {(x, y) for y in range(town.WH) for x in range(town.WW)
+             if w[y][x] > 15 and beside(x, y, town.WATER, w) and beside(x, y, town.LEVEE, w)}
+    poke_world(lab7, w)
+    lab7.m.ram[lab7.sym["BX"] & 0x7F] = 3       # the block shown has the river in it
+    lab7.m.ram[lab7.sym["DX"] & 0x7F] = 0
+    lab7.m.ram[lab7.sym["DY"] & 0x7F] = 0
+    t7 = town.Town(w)
+    t7.x, t7.y = lab7.z("SWX"), lab7.z("SWY")
+    lab7.m.ram[lab7.sym["SPEED"] & 0x7F] = 0
+
+    def sync7():
+        lab7.frame()
+        want = (lab7.z("YEAR"), lab7.z("MON"), lab7.z("SWX"), lab7.z("SWY"))
+        while (t7.year, t7.mon, t7.x, t7.y) != want:
+            t7.step()
+
+    differ, news, drawn, under = [], set(), None, 0
+    while lab7.n < 60000 and not ({1, 2} <= {f[3] for f in t7.floods} and t7.mon == 10):
+        was = lab7.z("MON")
+        sync7()
+        kept = lab7.m.e3ram[RAM_WORLD][STATS:STATS + 33]
+        if kept[32] >= 65 and lab7.z("TD") == 0 and lab7.z("MSG") > 2:
+            news.add(lab7.text(72, G)[:12])
+        if lab7.z("MON") != was:
+            if ram_world(lab7) != t7.w or lab7.z("FLD") != t7.fld:
+                differ.append(lab7.n)
+            if t7.mon == 7 and t7.fld and drawn is None:
+                under = sum(1 for row in t7.w[24:32] for lot in row[36:48] if lot & town.FLOODED)
+                lab7.m.ram[lab7.sym["DX"] & 0x7F] = 0
+                lab7.m.ram[lab7.sym["DY"] & 0x7F] = 0
+                for _ in range(300):
+                    sync7()
+                    if lab7.z("DY") == 8 and lab7.z("QN") == 0 and lab7.n % 2 == 0:
+                        break
+                cx, cy = lab7.z("CX"), lab7.z("CY")
+                got = {p for p in lab7.picture() if p[1] < 64 and not (p[0] // 8 == cx and p[1] // 8 == cy)}
+                drawn = got == town.render(t7.w, 3, 3, skip={(cx, cy)})
+    sizes = {f[3] for f in t7.floods}
+    r.append((not differ and sizes == {1, 2}, f"streets round the water, {t7.year} years: the model's every month, with {len(t7.floods)} floodings, some in a big flood"))
+    r.append((all(beside(x, y, town.WATER, w) for x, y, _, f in t7.floods if f == 1) and any(not beside(x, y, town.WATER, w) for x, y, _, f in t7.floods if f == 2),
+              "a flood reaches buildings beside water, and a big one some that are not"))
+    r.append((bool(saved) and not saved & {(x, y) for x, y, _, _ in t7.floods}, f"none of the {len(saved)} buildings beside a levee was ever flooded"))
+    r.append((drawn is True and under > 0, f"the block is drawn as the model draws it with {under} of its buildings under water"))
+    r.append((not any(lot & town.FLOODED for row in t7.w for lot in row), "and the water goes: nothing is under water four months on"))
+    r.append((news == set(town.FLOOD_NEWS), f"the news: {sorted(news)}"))
+    lab7.finish(r)
 
     # switched on with anything in memory, the console's and the cartridge's
     wrong = []

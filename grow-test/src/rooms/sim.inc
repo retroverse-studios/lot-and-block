@@ -90,7 +90,19 @@ SimLot  ldx SWX
         lsr
         lsr
         sta LVL
-        clc                     ; count its size
+        cmp #4                  ; under water: it counts for nothing, and when the
+        bcc .dry                ; water has gone it is a size smaller
+        jsr SimFloodOn
+        bcs .wet
+        lda LVL
+        and #3
+        beq .d0
+        sec
+        sbc #1
+.d0     sta LVL
+        jmp .write
+.wet    jmp .next
+.dry    clc                     ; count its size
         adc CNT,x
         sta CNT,x
         bcc .counted
@@ -112,9 +124,12 @@ SimLot  ldx SWX
         cmp #FIRE_R             ; one visit in 255: fire
         bne .nofire
         jmp .fire
-.nofire and #3
+.nofire jsr SimFloodMon         ; in a flood's month every building looks about it,
+        bcs .look
+        lda RND                 ; in others one in four, by chance
+        and #3
         bne .tonext
-        lda RND                 ; its luck this month, 0 to 7, against the tax
+.look   lda RND                 ; its luck this month, 0 to 7, against the tax
         lsr
         lsr
         and #7
@@ -134,7 +149,30 @@ SimLot  ldx SWX
         dec WX                  ; west
         jsr SimLook
         inc WX
-        lda ACC
+        jsr SimFloodMon
+        bcc .grows
+        lda LVL                 ; a flood: a building,
+        beq .grows
+        lda DIRT
+        and #$20                ; with no levee beside it,
+        bne .grows
+        lda DIRT
+        and #$40                ; and water beside it,
+        bne .flood
+        lda FLD                 ; or in a big flood two lots off,
+        cmp #2
+        bcc .grows
+        jsr SimFar
+        bcc .grows
+.flood  lda LVL                 ; goes under water
+        ora #4
+        sta LVL
+        jmp .write
+.grows  lda RND
+        and #3
+        beq .g
+        jmp .next
+.g      lda ACC
         bne .road
         lda LVL                 ; no road: it shrinks
         beq .tonext2
@@ -169,7 +207,7 @@ SimLot  ldx SWX
         cpx #0
         bne .grow
         lda DIRT                ; and a house beside a works stays small
-        and #$7F
+        and #$07
         bne .next
 .grow   jsr SimParked           ; the higher the tax, the more luck it takes,
         bcs .up                 ; but none for a house beside a park
@@ -305,8 +343,64 @@ SimParked
 .no     clc
         rts
 
+; SimFloodMon: carry set in the month of a flood. SimFloodOn: carry set
+; from then until the water has gone.
+        SUBROUTINE
+SimFloodMon
+        lda FLD
+        beq .no
+        lda MON
+        cmp #FLOOD_MON
+        beq .yes
+.no     clc
+.yes    rts
+SimFloodOn
+        lda FLD
+        beq .no
+        lda MON
+        cmp #FLOOD_MON
+        bcc .no
+        cmp #FLOOD_END
+        bcs .no
+        sec
+        rts
+
+; SimFar: carry set if there is water two lots north, east, south or west
+; of the lot at WX, WY.
+        SUBROUTINE
+SimFar  dec WY
+        dec WY
+        jsr SimGet
+        inc WY
+        inc WY
+        cmp #K_WATER
+        beq .yes
+        inc WY
+        inc WY
+        jsr SimGet
+        dec WY
+        dec WY
+        cmp #K_WATER
+        beq .yes
+        inc WX
+        inc WX
+        jsr SimGet
+        dec WX
+        dec WX
+        cmp #K_WATER
+        beq .yes
+        dec WX
+        dec WX
+        jsr SimGet
+        inc WX
+        inc WX
+        cmp #K_WATER
+        beq .yes
+        clc
+.yes    rts
+
 ; SimLook: note whether the lot at WX, WY is a road, a park (bit 7 of
-; DIRT), or a built works.
+; DIRT), water (bit 6), a levee (bit 5) or a built works.
         SUBROUTINE
 SimLook jsr SimGet
         cmp #K_ROAD
@@ -321,6 +415,20 @@ SimLook jsr SimGet
         sta DIRT
         rts
 .notpark
+        cmp #K_WATER
+        bne .notwater
+        lda DIRT
+        ora #$40
+        sta DIRT
+        rts
+.notwater
+        cmp #K_LEVEE
+        bne .notlevee
+        lda DIRT
+        ora #$20
+        sta DIRT
+        rts
+.notlevee
         cmp #$16                ; a works of size 1 or more
         bcc .out
         and #$0F
@@ -420,7 +528,24 @@ SimMonth
         ora #$2C
         sta TD
         inc MON
-        lda MON
+        lda FLD                 ; a flood year's news: the warning, then the flood
+        beq .nofl
+        ldy MON
+        lda #NEWS_RISING
+        cpy #FLOOD_WARN
+        beq .post
+        cpy #FLOOD_MON
+        bne .nofl
+        clc
+        adc FLD
+.post   ldx #S_NEWS
+        jsr StatWr
+        lda #150
+        sta MSG
+        lda TD
+        ora #$14
+        sta TD
+.nofl   lda MON
         cmp #12
         bcc .month
         jsr SimYear
@@ -459,6 +584,20 @@ SimYear lda #0
         sta NETS
         ldx #S_NEWS             ; the news is the year's
         jsr StatWr
+        lda RND                 ; next year's flood: one year in four, and
+        lsr                     ; one flood in four a big one
+        bcc .fr
+        eor #$B8
+.fr     sta RND
+        ldx #0
+        and #3
+        bne .fset
+        inx
+        lda RND
+        and #$0C
+        bne .fset
+        inx
+.fset   stx FLD
         lda YEAR
         cmp #99
         bcs .tax

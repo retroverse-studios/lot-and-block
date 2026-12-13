@@ -56,6 +56,7 @@ DEBT    ds 1                    ; year ends running that the town could not pay.
 NET     ds 2                    ; the last year's tax less upkeep, without its sign
 NETS    ds 1                    ; and its sign: not 0 is a loss
 MSG     ds 1                    ; frames the year's news still shows
+FLD     ds 1                    ; this year's flood: 0 none, 1 a flood, 2 a big one
 SIMZP_END
 DIG     ds 4                    ; a number as characters
 SPEED   ds 1                    ; the fewest frames a month may take: the game's pace

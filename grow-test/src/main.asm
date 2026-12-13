@@ -36,6 +36,7 @@ K_WORKS         = 6
 K_POWER         = 7
 K_PARK          = 8
 K_FIRE          = 9             ; a fire house
+K_LEVEE         = 10
 ROAD_BASE       = 16            ; the first of the sixteen road tiles
 WORLD_W         = 96            ; the world: 8 blocks by 8, each 12 lots by 8
 WORLD_H         = 64

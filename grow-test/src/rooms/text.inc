@@ -9,6 +9,9 @@
 ;   NOW A CITY!                     in the year the town reaches 120 people: the goal
 ; when a building burns down, and no other news is up:
 ;   FIRE IN E4                      the block it was in
+; and in a flood year:
+;   WATER RISING                    a month before the flood
+;   FLOOD!  or  BIG FLOOD!          when it comes
 ; and for good when the town is bankrupt:
 ;   BANKRUPT
 ;
@@ -70,13 +73,28 @@ BlockText
         STR TextBankrupt, 12
         rts
 .alive  lda MSG
-        beq .name
-        ldx #S_NEWS             ; a fire's news
+        bne .news
+        jmp .name
+.news   ldx #S_NEWS             ; a fire's news
         jsr StatRd
         cmp #0
         beq .year
+        cmp #NEWS_RISING
+        bcs .flood
         STR TextFire, 8
         rts
+.flood  sbc #NEWS_RISING        ; carry is set
+        tax
+        clc
+        lda #<FloodNews
+        adc TextMul12,x
+        sta tptr
+        lda #>FloodNews
+        adc #0
+        sta tptr+1
+        lda #8
+        sta tlen
+        jmp DrawStr
 .year   ldx #S_WON              ; the year it became a city says so
         jsr StatRd
         cmp YEAR
@@ -125,7 +143,11 @@ BlockText
         sta SLOT
         and #$0F
         tax
-        clc
+        lda SLOT
+        and #$40
+        beq .kind
+        ldx #K_FLOODED
+.kind   clc
         lda #<KindName
         adc TextMul10,x
         sta tptr
@@ -139,6 +161,8 @@ BlockText
         sta DIG
         sta DIG+1
         lda SLOT
+        cmp #$40
+        bcs .nosize
         and #$0F
         cmp #K_HOUSE
         bcc .nosize
@@ -193,8 +217,9 @@ BlockText
 .nopwr  STR TextNoPwr, 4
         rts
 .t4     lsr
-        bcc .t5
-        lda TD                  ; bit 4: the news' second half, the sum
+        bcs .b4
+        jmp .t5
+.b4     lda TD                  ; bit 4: the news' second half, the sum
         and #$EF
         sta TD
         lda MSG
@@ -207,7 +232,25 @@ BlockText
         jsr StatRd
         cmp #0
         beq .sum2
-        sec
+        cmp #NEWS_RISING
+        bcc .fire4
+        sbc #NEWS_RISING        ; a flood's: the rest of its words
+        tax
+        clc
+        lda #<(FloodNews+8)
+        adc TextMul12,x
+        sta tptr
+        lda #>(FloodNews+8)
+        adc #0
+        sta tptr+1
+        lda #KN_ROW
+        sta trow
+        lda #8
+        sta tcol
+        lda #4
+        sta tlen
+        jmp DrawStr
+.fire4  sec
         sbc #1
         pha
         and #7
@@ -339,4 +382,4 @@ TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120
             ECHO "TextMul12 is too short for the tools"
             ERR
         ENDIF
-TextMul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80, 90
+TextMul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110

@@ -55,6 +55,7 @@ On the normal level you start on bare land with $2000. Nothing is built until yo
 | POWER | $500 | A power station |
 | PARK | $50 | A park. A house beside one grows whatever the tax, and its people do not leave because of tax |
 | FIRE HS | $200 | A fire house. No building in its block burns down |
+| LEVEE | $30 | A levee. A building beside one is never flooded |
 | CLEAR | $5 | Back to grass |
 | OFFICE | free | Opens the town office: a menu of the tax rate, the report card and the survey map. The town waits while it is up |
 
@@ -89,6 +90,9 @@ The rules, each with what it is for. Every number is a first guess and easy to c
 | A house beside a park grows whatever the tax, and its people never leave because of it | A park has to be worth its $50 and its upkeep. It makes high tax a plan: park-side streets put up with it |
 | Now and then a building catches fire and burns down to its bare marked lot, which is built on again in time. About one building in 255 burns each month, so a town of 20 buildings loses one a year or so. The news says FIRE IN and the block, such as E4 | Something has to go wrong, or a town that makes money needs no more thought |
 | A fire house protects the block it stands in: nothing there burns. It costs $200, and $20 a year to keep. It counts from the month after it is built | Fire needs an answer that costs money, and "one fire house a block" is a rule you can see on the map. It makes a spread-out town dearer to keep safe than a tight one |
+| About one year in four has a flood. In its fifth month the news says WATER RISING, and a month later every building on a lot that touches water goes under. One flood in four is a BIG FLOOD, which also reaches buildings two lots from water in a straight line. Rivers and lakes are the same. Roads, parks and bare lots are not harmed | Land by the water has to cost something, and the warning makes it a risk you chose, not a bolt from nowhere |
+| A building under water counts for nothing: no people, no tax. Four months on the water goes by itself and the building is one size smaller. Nothing has to be cleared | Clearing each lot with the cursor would be a chore on a joystick, and would feel the same as fire |
+| A building beside a levee is never flooded, even in a big flood. A levee costs $30 and nothing to keep | The answer you can buy. It leaves three ways to live by water: stay two lots back for free, sit one lot back and take the rare big flood, or pay for levees and build on the bank |
 | The goal: be a city, 120 people, by the end of year 25. The report card shows it, and the news says NOW A CITY! | A game needs an end to aim at. The town plays on after it |
 | A town that cannot pay its upkeep has $0 and is in debt. In debt at two year ends running, it is bankrupt: the rules stop and nothing can be built | The way to lose |
 
@@ -147,9 +151,10 @@ A month is held to **at least 120 frames, two seconds** (`B_SPEED` in `src/rooms
 5. Tax, the report card and the map are in the town office, so the tools are only things to build. Is the office quick enough to reach?
 6. Is a park worth building now? Only a house right beside one gains.
 7. Are fires too many or too few, and is $200 for a fire house a fair price? Is "FIRE IN E4" on the news line enough to notice, with no sound yet?
-8. Does the grade feel fair? And is a city by year 25 too easy or too hard? The year is a guess.
-9. Is the map readable? Woods are not shown, and a marked lot looks the same as a full building.
-10. Does a month of two seconds still feel right on the big world?
+8. Are floods too often, and too hard or too soft? Is a levee at $30 a lot worth it against staying back from the water?
+9. Does the grade feel fair? And is a city by year 25 too easy or too hard? The year is a guess.
+10. Is the map readable? Woods are not shown, and a marked lot looks the same as a full building.
+11. Does a month of two seconds still feel right on the big world?
 
 ## Limits known
 

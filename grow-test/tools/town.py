@@ -19,15 +19,19 @@ NBX, NBY = 8, 8             # blocks in the world
 START_BX, START_BY = 4, 3   # the block shown first
 WW, WH = BW * NBX, BH * NBY
 
-GRASS, TREES, WATER, ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE = range(10)
-KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK", "FIRE HS"]
+GRASS, TREES, WATER, ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE, LEVEE = range(11)
+KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK", "FIRE HS", "LEVEE"]
+FLOODED = 0x40              # this bit of a house, shop or works: it is under water
+FLOOD_WARN, FLOOD_MON, FLOOD_END = 4, 5, 9      # the months of a flood year: the warning, the flood, the water gone
+NEWS_RISING = 65            # the news: 0 the year's, 1 to 64 a fire's block, then these
+FLOOD_NEWS = ["WATER RISING", "FLOOD!      ", "BIG FLOOD!  "]
 # A tool: its name, the kind of lot it makes, and what it costs. The last two
 # four make nothing: two change the rate of tax, one shows the report card
 # and one the survey map.
 TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 20), ("WORKS", WORKS, 30),
-         ("POWER", POWER, 500), ("PARK", PARK, 50), ("FIRE HS", FIRE, 200), ("CLEAR", GRASS, 5),
+         ("POWER", POWER, 500), ("PARK", PARK, 50), ("FIRE HS", FIRE, 200), ("LEVEE", LEVEE, 30), ("CLEAR", GRASS, 5),
          ("OFFICE", None, 0)]
-T_OFFICE = 8                # opens the town office: the tax, the report card and the survey map
+T_OFFICE = 9                # opens the town office: the tax, the report card and the survey map
 OFFICE = ["      TOWN OFFICE       ", "    TAX RATE       %    ", "    REPORT CARD         ",
           "    SURVEY MAP          ", "    BACK TO TOWN        "]
 MAX_SUM = 9999              # a year's tax, and its upkeep, are counted no higher
@@ -228,6 +232,24 @@ PICS = {
 .##..##.
 .##..##.
 ########""",
+    "levee": """
+........
+........
+..####..
+.######.
+########
+########
+#.#.#.#.
+.#.#.#.#""",
+    "flood": """
+...##...
+..####..
+.######.
+........
+.##..##.
+#..##..#
+.##..##.
+#..##..#""",
     "park": """
 .#.#.#.#
 ...##...
@@ -238,8 +260,9 @@ PICS = {
 #.......
 .#.#.#.#""",
 }
-ORDER = ["grass0", "grass1", "trees0", "trees1", "water0", "water1", "power", "park", "fire"]
-KIND_TILE = {POWER: 6, PARK: 7, FIRE: 8}
+ORDER = ["grass0", "grass1", "trees0", "trees1", "water0", "water1", "power", "park", "fire", "levee", "flood"]
+KIND_TILE = {POWER: 6, PARK: 7, FIRE: 8, LEVEE: 9}
+FLOOD_TILE = 10
 ZONES = ["house0", "house1", "house", "house3", "shop0", "shop1", "shop", "shop3", "works0", "works1", "works", "works3"]
 CAP = 48                    # sizes one power station serves
 
@@ -335,7 +358,9 @@ def starter_world():
 def lot_rows(w, wx, wy):
     """The 8 rows of the picture the lot at wx, wy shows."""
     lot = w[wy][wx]
-    k, size = lot & 15, lot >> 4
+    k, size = lot & 15, lot >> 4 & 3
+    if lot & FLOODED:
+        return tiles()[FLOOD_TILE]
     if k == ROAD:
         m = 0
         for bit, dx, dy in ((N, 0, -1), (E, 1, 0), (S, 0, 1), (W, -1, 0)):
@@ -350,7 +375,7 @@ def lot_rows(w, wx, wy):
     return zone_tiles()[(k - HOUSE) * 4 + size]
 
 
-MAP_LIT = (ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE)
+MAP_LIT = (ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE, LEVEE)
 
 
 def map_dots(w):
@@ -393,6 +418,12 @@ class Town:
       - one visit in 255, a building catches fire and burns down to a bare
         marked lot, unless there is a fire house in its block. A fire house
         counts from the month after the rules next pass its row of blocks;
+      - at each year's end chance says whether the next year has a flood:
+        one year in four, and one flood in four is a big one. In its sixth
+        month a building with water beside it (or, in a big flood, two lots
+        off in a straight line) goes under water, unless a levee is beside
+        it. Under water it counts for nothing. Four months on the water is
+        gone and the building is one size smaller;
       - the higher the tax, the less often: always at a rate of 3 or less,
         three times in four at 5, once in four at 9.
     At a rate of 8 or 9 a building sometimes shrinks instead: people leave.
@@ -433,6 +464,8 @@ class Town:
         self.cover = [0] * NBY              # blocks with a fire house: a byte a row of blocks, bit bx
         self.cnext = [0] * NBY              # and those seen this pass
         self.fires = []                     # (wx, wy, months) of every fire, in order
+        self.fld = 0                        # this year's flood: 0 none, 1 a flood, 2 a big one
+        self.floods = []                    # (wx, wy, months, fld) of every building flooded
         self.changed = []                   # (wx, wy) of lots the last step changed
 
     @property
@@ -502,8 +535,12 @@ class Town:
         self.changed = []
         x, y = self.x, self.y
         lot = self.w[y][x]
-        k, size = lot & 15, lot >> 4
-        if k == POWER:
+        k, size = lot & 15, lot >> 4 & 3
+        if lot & FLOODED:
+            if not (self.fld and FLOOD_MON <= self.mon < FLOOD_END):    # the water has gone
+                self.w[y][x] = k | max(0, size - 1) << 4
+                self.changed.append((x, y))
+        elif k == POWER:
             self.cstn = min(255, self.cstn + 1)
         elif k == PARK:
             self.cpark = min(255, self.cpark + 1)
@@ -523,6 +560,10 @@ class Town:
                     self.w[y][x] = k
                     self.changed.append((x, y))
                     self.fires.append((x, y, self.months))
+            elif (self.fld and self.mon == FLOOD_MON and size and self.wet(x, y)):
+                self.w[y][x] = lot | FLOODED
+                self.changed.append((x, y))
+                self.floods.append((x, y, self.months, self.fld))
             elif r & 3 == 0:
                 luck = (r >> 2) & 7
                 near = [self.get(x, y - 1), self.get(x + 1, y), self.get(x, y + 1), self.get(x - 1, y)]
@@ -552,6 +593,15 @@ class Town:
                 self.y = 0
                 self.end_month()
 
+    def wet(self, x, y):
+        """Does this year's flood reach the lot at x, y?"""
+        near = [self.get(x, y - 1), self.get(x + 1, y), self.get(x, y + 1), self.get(x - 1, y)]
+        if LEVEE in near:
+            return False
+        if WATER in near:
+            return True
+        return self.fld == 2 and WATER in [self.get(x, y - 2), self.get(x + 2, y), self.get(x, y + 2), self.get(x - 2, y)]
+
     def end_month(self):
         self.pop, self.shops, self.works = self.cnt
         self.stn = self.cstn
@@ -579,6 +629,8 @@ class Town:
             self.then = (self.pop, self.shops, self.works)
             if not self.won and self.pop >= RANKS[0][0]:
                 self.won = self.year
+            r = self.random()                   # next year's flood
+            self.fld = 0 if r & 3 else 2 if r & 12 == 0 else 1
         self.cnt = [0, 0, 0]
         self.cstn = self.croad = self.cpark = self.croom = 0
 
@@ -720,6 +772,7 @@ def main(out):
         f.write(f"START_BX = {START_BX}\nSTART_BY = {START_BY}\n")
         f.write("".join(f"RANK_{name} = {least}\n" for least, name in RANKS if least))
         f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\nKEEP_FIRE = {KEEP_FIRE}\nFIRE_R = {FIRE_R}\n")
+        f.write(f"FLOOD_WARN = {FLOOD_WARN}\nFLOOD_MON = {FLOOD_MON}\nFLOOD_END = {FLOOD_END}\nNEWS_RISING = {NEWS_RISING}\nFLOOD_TILE = {FLOOD_TILE}\n")
     with open(os.path.join(out, "office.inc"), "w") as f:
         f.write("; Written by tools/town.py. The town office's lines, in halves of 12 characters.\nOfficeLines\n")
         for line in OFFICE:
@@ -732,6 +785,9 @@ def main(out):
         f.write("KindName\n")
         for name in KINDS:
             f.write(f'        .byte "{("ON " + name).ljust(10)}"\n')
+        f.write(f'        .byte "FLOODED   "\nK_FLOODED = {len(KINDS)}\nFloodNews\n')
+        for line in FLOOD_NEWS:
+            f.write(f'        .byte "{line}"\n')
 
 
 if __name__ == "__main__":

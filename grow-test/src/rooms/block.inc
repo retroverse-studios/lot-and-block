@@ -10,7 +10,8 @@
 
 B_DRAW_TICKS    = 19            ; drawing one lot: 16.4 ticks at most, measured by run_rom.py, and 2 to spare
 B_STEP_TICKS    = 22            ; one step of the rules: 17.4 ticks at most, measured the same way, and 1.5 more at the end of a row of blocks
-B_SIM_TICKS     = 36            ; and the world's last lot, with the month's sums and the year's: 30.7 at 5% tax, more at 9%
+B_FLOOD_TICKS   = 28            ; and in the month of a big flood, when a building looks two lots off: about 6 more (at 22 a frame ran long)
+B_SIM_TICKS     = 36            ; and the world's last lot, with the month's sums and the year's: 31.1 at 5% tax, more at 9%
 B_TEXT_TICKS    = TEXT_TICKS+10 ; half a line of text made of several pieces
 B_CARD_TICKS    = 29            ; a piece of the report card: 26.3 ticks at most, measured the same way
 B_SPEED         = 120           ; a month is two seconds, or as long as a pass over the world takes
@@ -114,8 +115,9 @@ BlockWork
         cmp #8
         bcs .text
         TIME_LEFT B_DRAW_TICKS
-        bcc .out
-        ldx DX
+        bcs .draw
+        rts
+.draw   ldx DX
         ldy DY
         jsr BlockDrawLot
         inc DX
@@ -154,7 +156,16 @@ BlockWork
         TIME_LEFT B_SIM_TICKS
         bcc .out
         bcs .step
-.quick  TIME_LEFT B_STEP_TICKS
+.quick  lda FLD                 ; a step is longer in the month of a big flood
+        cmp #2
+        bne .usual
+        lda MON
+        cmp #FLOOD_MON
+        bne .usual
+        TIME_LEFT B_FLOOD_TICKS
+        bcc .out
+        bcs .step
+.usual  TIME_LEFT B_STEP_TICKS
         bcc .out
 .step
         jsr SimCall
@@ -690,7 +701,11 @@ BlockDrawLot
         sta MASK
 .road   lda MASK
         bne .tile
-.plain  and #$0F
+.plain  cmp #$40                ; under water
+        bcc .dry
+        lda #FLOOD_TILE
+        bne .tile
+.dry    and #$0F
         cmp #K_ROAD
         bcs .big
         asl
@@ -702,7 +717,7 @@ BlockDrawLot
         bpl .tile
 .big    cmp #K_POWER
         bcc .zone
-        sbc #1                  ; a power station is tile 6, a park tile 7
+        sbc #1                  ; a power station is tile 6, a park 7, a fire house 8, a levee 9
         bne .tile
 .zone   sbc #K_HOUSE-1          ; carry is clear: kind - 4
         asl

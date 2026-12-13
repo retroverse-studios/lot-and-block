@@ -141,7 +141,7 @@ MapByte lda lb
         lda curslice
         sta $3F
         rts
-MapDotF .byte 0, 0, $40, $80, $80, $80, $80, $80, $80, $80, 0, 0, 0, 0, 0, 0
+MapDotF .byte 0, 0, $40, $80, $80, $80, $80, $80, $80, $80, $80, 0, 0, 0, 0, 0
 
 ; MapXor: turn over the dots of mask A in the 8 rows of block row BY, in
 ; column strip X of the picture. Twice puts them back.
