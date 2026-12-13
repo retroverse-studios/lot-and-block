@@ -18,9 +18,86 @@
 ;   BANKRUPT
 ;
 ; BlockText draws one of the pieces asked for in TD, the lowest bit first.
+; The news has a tune of four notes, on the second voice. No memory is
+; spent on it: the note is worked out from how long the news has left to
+; show (MSG), every 8 frames. The year's news starts at 200 frames and plays
+; while MSG / 8 is 24 to 21. A fire's or a flood's starts at 152 and plays
+; while it is 18 to 15.
+;   the year's: rising for a profit, falling for a loss, low in debt
+;   a fire: an alarm     water rising: two low notes     a flood: a rumble
+;   the final grade: a fanfare
+; A note is one byte: the pitch in its low 5 bits, the kind of sound in its
+; top 3, and 0 is silence. Each tune is stored last note first.
+        SUBROUTINE
+SndStep lda TD
+        and #$BF
+        sta TD
+        lda MSG
+        lsr
+        lsr
+        lsr
+        sec
+        sbc #15
+        bcc .quiet
+        cmp #4
+        bcc .event
+        sbc #6
+        bcc .quiet
+        cmp #4
+        bcs .quiet
+        ldx DEBT
+        bne .debt
+        ldx NETS
+        beq .play
+        ora #4                  ; a loss
+        bne .play
+.debt   ora #8
+        bne .play
+.event  sta t0
+        ldx #S_NEWS
+        jsr StatRd
+        tax
+        beq .quiet              ; the year's news, on its way out
+        lda #12                 ; a fire
+        cpx #65
+        bcc .add
+        lda #16                 ; water rising
+        cpx #66
+        bcc .add
+        lda #20                 ; a flood
+        cpx #68
+        bcc .add
+        lda #24                 ; the final grade
+.add    ora t0
+.play   tax
+        lda SndNote,x
+        beq .vol
+        sta AUDF1
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        sta AUDC1
+        lda #5
+        bne .vol
+.quiet  lda #0
+.vol    sta AUDV1
+        rts
+SndNote .byte $8B, $8F, $93, $97        ; a profit: rising
+        .byte $9F, $97, $93, $8F        ; a loss: falling
+        .byte $CC, $C9, $C7, $C5        ; in debt: low, and lower
+        .byte $8F, $8B, $8F, $8B        ; a fire: an alarm
+        .byte $00, $C3, $00, $C3        ; water rising: two low notes
+        .byte $FA, $F2, $EC, $E8        ; a flood: a rumble, falling
+        .byte $87, $8F, $8B, $8F        ; the final grade
+
         SUBROUTINE
 BlockText
-        lda TD
+        bit TD
+        bvc .nosnd
+        jmp SndStep
+.nosnd  lda TD
         lsr
         bcc .t1
         lda TD                  ; bit 0: the tool

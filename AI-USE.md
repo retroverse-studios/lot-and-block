@@ -15,7 +15,7 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 - **Code.** Wrote the 6507 assembly of the look test ([`look-test/`](look-test/)) and the grow test ([`grow-test/`](grow-test/)), and the Python tool that turns text drawings of the lots into tables for the cartridge.
 - **Tests.** Wrote a Python model of a block and a test that walks every block of the sample world, builds, and compares the picture with the model dot for dot. For the grow test, wrote the rules a second time in Python and a test that runs the cartridge beside them. Ran the ROMs in two emulators with no window.
 - **Pictures in the game.** The lots (house, shop, works and the rest) were drawn as text by a model.
-- **Sound.** Chose the numbers of the two sounds in the look test.
+- **Sound.** Chose the numbers of the two sounds in the look test. Wrote the grow test's sounds: seven four-note tunes that play with the news, and a tick when a building in view changes.
 - **Manual.** None yet.
 
 More than one model may be used as the work goes on.

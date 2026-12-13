@@ -72,6 +72,7 @@ S_FINAL         = 86            ; the final grade + 1, once given: 0 before
 S_END           = 87
 S_FOCUS         = 87            ; the focus chosen on the title screen: kept with the level
 S_LAND          = 88            ; and the land,
+NEWS_FRAMES     = 152           ; frames a fire's or a flood's news shows. The year's shows 200. The tunes count on both
 S_VAL           = 91            ; 2 bytes: this pass's count of the sizes of houses with a view
 S_RSEED         = 89            ; and 2 bytes: the number a RANDOM land is drawn from
 KEPT            = $A5

@@ -296,6 +296,12 @@ SimLot  ldx SWX
         tya
         sta QY,x
         inc QN
+        lda #4                  ; and a soft tick: something in view has changed
+        sta AUDC0
+        sta AUDF0
+        lda #2
+        sta AUDV0
+        sta SND
 .next   inc SWX
         lda SWX
         cmp #WORLD_W
@@ -344,7 +350,7 @@ SimLot  ldx SWX
         adc SLOT
         ldx #S_NEWS
         jsr StatWr
-        lda #150
+        lda #NEWS_FRAMES
         sta MSG
         lda TD
         ora #$14
@@ -690,7 +696,7 @@ SimMonth
         adc FLD
 .post   ldx #S_NEWS
         jsr StatWr
-        lda #150
+        lda #NEWS_FRAMES
         sta MSG
         lda TD
         ora #$14

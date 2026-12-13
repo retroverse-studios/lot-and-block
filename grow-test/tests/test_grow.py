@@ -601,9 +601,15 @@ def main():
     t6.x, t6.y = lab6.z("SWX"), lab6.z("SWY")
     lab6.m.ram[lab6.sym["SPEED"] & 0x7F] = 0
     differ, news = [], set()
+    tunes, hung = {}, 0
     while lab6.z("YEAR") < 8 and lab6.n < 20000:
         was = lab6.z("MON")
         lab6.frame()
+        tia = lab6.m.tia
+        if tia[0x1A] & 15:                      # the second voice: a tune's note
+            which = lab6.m.e3ram[RAM_WORLD][STATS + 16]
+            tunes.setdefault("fire" if which else "year", []).append((tia[0x16] & 15, tia[0x18] & 31))
+            hung += lab6.z("MSG") == 0
         want = (lab6.z("YEAR"), lab6.z("MON"), lab6.z("SWX"), lab6.z("SWY"))
         while (t6.year, t6.mon, t6.x, t6.y) != want:
             t6.step()
@@ -615,6 +621,10 @@ def main():
                 differ.append(lab6.n)
     covered = [f for f in t6.fires if f[0] // 12 == 4 and f[2] >= 1]
     r.append((not differ and t6.year == 8, f"two blocks of streets, eight years: the model's every month, with {len(t6.fires)} fires"))
+    def notes(name):
+        return [n for i, n in enumerate(tunes.get(name, [])) if i == 0 or n != tunes[name][i - 1]][:4]
+    r.append((notes("year") == [(4, 23), (4, 19), (4, 15), (4, 11)] and notes("fire") == [(4, 11), (4, 15), (4, 11), (4, 15)] and not hung,
+              f"sound: a profitable year's news plays four rising notes, a fire's an alarm, and nothing sounds after the news has gone: {notes('year')}, {notes('fire')}"))
     r.append((len(t6.fires) >= 5 and not covered, f"none of them in the block with the fire house after its first month ({len(covered)})"))
     fire_news = {n for n in news if n[0] < 64}
     r.append((fire_news == {(3 * 8 + 5, "FIRE IN F4  ")}, f"the news names the block: {sorted(fire_news)}"))

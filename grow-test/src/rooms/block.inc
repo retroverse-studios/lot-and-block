@@ -203,10 +203,17 @@ BlockTick
         cmp #2
         bcs .nomsg
         dec MSG
+        beq .gone
+        lda MSG                 ; every 8 frames, the news' tune's next note
+        and #7
+        cmp #7
         bne .nomsg
         lda TD
+        ora #$40
+        bne .td
+.gone   lda TD
         ora #$04                ; the lot's name back
-        sta TD
+.td     sta TD
 .nomsg  lda SND
         beq .out
         dec SND
@@ -372,6 +379,8 @@ BlockPrevTool
 ; to the block marked.
         SUBROUTINE
 CardInput
+        lda #0                  ; no tune while the town waits
+        sta AUDV1
         lda btnNew
         and #$01
         beq .noreset

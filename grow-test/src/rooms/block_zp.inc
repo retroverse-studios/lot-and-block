@@ -16,7 +16,7 @@ QN      ds 1                    ; lots waiting to be drawn again
 QX      ds Q_SIZE
 QY      ds Q_SIZE
 TD      ds 1                    ; text to draw: bit 0 the tool, 1 the funds, 2 the lot or the year's news,
-                                ; 3 the needs, 4 the news' second half, 5 the people
+                                ; 3 the needs, 4 the news' second half, 5 the people, 6 the tune's next note
 BLINK   ds 1                    ; the cursor's frame shows while bit 4 is 0
 RPT     ds 1                    ; frames until a held stick moves again
 FDOWN   ds 1                    ; fire is being held

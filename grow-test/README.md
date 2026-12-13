@@ -60,6 +60,8 @@ No map is stored in the cartridge. It draws each land from a number: clumps of w
 
 **Land value.** A house with water, woods or a park on one of its four sides has a view. Its name shows a plus, `HOUSE +2`, and its size counts twice for tax. So the riverbank is worth building on, a flood can take it away, and clearing woods for houses costs the houses beside them their view. A house notices a change beside it the next time it is looked at for growing, which can take a few months.
 
+**Sound.** The news comes with four notes on the second voice: rising for a year in profit, falling for a loss, low in debt, an alarm for a fire, two low notes when the water is rising, a rumble for a flood and a fanfare for the final grade. A soft tick sounds when a building on the block in view grows, shrinks or burns. The tunes cost no memory: the note is worked out from how long the news has left to show. The test checks which notes reach the sound chip. It cannot hear them, so whether they are pleasant is for Michael's ears.
+
 The focus cannot be changed during a game: a goal you can swap stops being a goal. The four choices are remembered until the console is switched off. The title no longer says FIRE TO START, to make room for the lines.
 
 In the game:
