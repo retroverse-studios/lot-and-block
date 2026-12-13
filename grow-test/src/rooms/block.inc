@@ -9,8 +9,8 @@
 ; The town waits while any of them is up.
 
 B_DRAW_TICKS    = 19            ; drawing one lot: 16.4 ticks at most, measured by run_rom.py, and 2 to spare
-B_STEP_TICKS    = 20            ; one step of the rules: 17.4 ticks at most, measured the same way
-B_SIM_TICKS     = 36            ; and the world's last lot, with the month's sums and the year's: 29.2 at 5% tax, more at 9%
+B_STEP_TICKS    = 22            ; one step of the rules: 17.4 ticks at most, measured the same way, and 1.5 more at the end of a row of blocks
+B_SIM_TICKS     = 36            ; and the world's last lot, with the month's sums and the year's: 30.7 at 5% tax, more at 9%
 B_TEXT_TICKS    = TEXT_TICKS+10 ; half a line of text made of several pieces
 B_CARD_TICKS    = 29            ; a piece of the report card: 26.3 ticks at most, measured the same way
 B_SPEED         = 120           ; a month is two seconds, or as long as a pass over the world takes

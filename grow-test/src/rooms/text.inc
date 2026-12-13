@@ -7,6 +7,8 @@
 ; At a year's end the lot's place shows the year's news for a few seconds:
 ;   YR02 +0264 B                    tax less upkeep, and the year's grade
 ;   NOW A CITY!                     in the year the town reaches 120 people: the goal
+; when a building burns down, and no other news is up:
+;   FIRE IN E4                      the block it was in
 ; and for good when the town is bankrupt:
 ;   BANKRUPT
 ;
@@ -69,7 +71,13 @@ BlockText
         rts
 .alive  lda MSG
         beq .name
-        ldx #S_WON              ; the year it became a city says so
+        ldx #S_NEWS             ; a fire's news
+        jsr StatRd
+        cmp #0
+        beq .year
+        STR TextFire, 8
+        rts
+.year   ldx #S_WON              ; the year it became a city says so
         jsr StatRd
         cmp YEAR
         bne .sum
@@ -190,11 +198,39 @@ BlockText
         and #$EF
         sta TD
         lda MSG
-        beq .done
+        beq .d4
         lda DEBT
         cmp #2
-        bcs .done
-        ldx #S_WON
+        bcc .n4
+.d4     rts
+.n4     ldx #S_NEWS             ; a fire's: the block's name
+        jsr StatRd
+        cmp #0
+        beq .sum2
+        sec
+        sbc #1
+        pha
+        and #7
+        clc
+        adc #"A"
+        sta DIG
+        pla
+        lsr
+        lsr
+        lsr
+        clc
+        adc #"1"
+        sta DIG+1
+        lda #" "
+        sta DIG+2
+        sta DIG+3
+        lda #KN_ROW
+        sta trow
+        lda #8
+        sta tcol
+        lda #4
+        jmp BlockZp
+.sum2   ldx #S_WON
         jsr StatRd
         cmp YEAR
         beq .done
@@ -296,10 +332,11 @@ TextPwr     .byte " PWR"
 TextNoPwr   .byte "    "
 TextGrade   .byte "ABCDF-"
 TextCity    .byte "NOW A CITY! "
+TextFire    .byte "FIRE IN "
 TextBankrupt .byte "BANKRUPT    "
 TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120
         IF NTOOLS > 11
             ECHO "TextMul12 is too short for the tools"
             ERR
         ENDIF
-TextMul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80
+TextMul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80, 90

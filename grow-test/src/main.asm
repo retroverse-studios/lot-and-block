@@ -12,6 +12,7 @@ SL_BLOCK        = 1             ; the room that shows a block
 SL_SIM          = 2             ; the rules that work the town out, and the text: both called from the block's room
 SL_CARD         = 3             ; the report card, called from the block's room too
 SL_SEED         = 4             ; the room that lays out the world
+SL_TEXT         = 5             ; the two lines of text under the block, called from the block's room
 
 KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
@@ -34,6 +35,7 @@ K_HOUSE         = 4
 K_WORKS         = 6
 K_POWER         = 7
 K_PARK          = 8
+K_FIRE          = 9             ; a fire house
 ROAD_BASE       = 16            ; the first of the sixteen road tiles
 WORLD_W         = 96            ; the world: 8 blocks by 8, each 12 lots by 8
 WORLD_H         = 64
@@ -43,7 +45,7 @@ BANK_UNITS      = 24            ; a bank's lots, 32 at a time
 
 ; The town's kept numbers, in the world's first RAM bank after its lots: the
 ; last year's end, for the report card. StatRd and StatWr reach them.
-STATS           = $F3E0
+STATS           = $F3C0
 S_YPOP          = 0             ; people, shops and works at the last year's end, 16 bits each
 S_YSHOPS        = 2
 S_YWORKS        = 4
@@ -55,6 +57,10 @@ S_LEVEL         = 11            ; what the title screen chose: these three outla
 S_PICT          = 12            ; the picture: 0 scanlines, 1 solid
 S_MAGIC         = 13            ; KEPT and KEPT2 once the two above have been set
 S_WON           = 15            ; the year the town became a city, or 0: the goal
+S_COVER         = 16            ; 8 bytes, one a row of blocks: bit bx is set if the block has a fire house
+S_NEXT          = 24            ; and 8 for the fire houses the rules have passed this month
+S_NEWS          = 32            ; 0: the news is the year's. Else a fire's: its block, by x 8 + bx, + 1
+S_END           = 33
 KEPT            = $A5
 KEPT2           = $3C
 NO_GRADE        = 5
@@ -105,8 +111,6 @@ ZPEND   = BLOCKZP_END
         org SL_SIM * $800
         rorg $F000
         include "rooms/sim.inc"
-        include "rooms/text.inc"
-        include "names.inc"
         ECHO "slice 2, the rules:", [$F800 - *]d, "bytes free"
 
         org SL_CARD * $800
@@ -120,9 +124,15 @@ ZPEND   = BLOCKZP_END
         include "world.inc"
         ECHO "slice 4, the world:", [$F800 - *]d, "bytes free"
 
-        org 5 * $800
+        org SL_TEXT * $800
         rorg $F000
-        ds (SLICES - 6) * $800, $FF
+        include "rooms/text.inc"
+        include "names.inc"
+        ECHO "slice 5, the text:", [$F800 - *]d, "bytes free"
+
+        org 6 * $800
+        rorg $F000
+        ds (SLICES - 7) * $800, $FF
 
         SUBROUTINE              ; the kit's first local labels get a scope of their own
         include "kit_fixed.inc"

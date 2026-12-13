@@ -35,7 +35,7 @@ SeedWork
         bcc .out
         jsr SeedUnit
         jmp .again
-.stats  TIME_LEFT 12
+.stats  TIME_LEFT 26
         bcc .out
         jsr SeedStats
         lda #$40
@@ -118,9 +118,12 @@ SeedStats
         jsr StatWr
         dex
         bpl .zero
-        ldx #S_WON
-        lda #0
+        ldx #S_END-1            ; the goal, the fire houses and the news
+.more   lda #0
         jsr StatWr
+        dex
+        cpx #S_WON
+        bcs .more
         ldx #S_GRADE
         lda #NO_GRADE
         jmp StatWr

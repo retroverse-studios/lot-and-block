@@ -19,15 +19,15 @@ NBX, NBY = 8, 8             # blocks in the world
 START_BX, START_BY = 4, 3   # the block shown first
 WW, WH = BW * NBX, BH * NBY
 
-GRASS, TREES, WATER, ROAD, HOUSE, SHOP, WORKS, POWER, PARK = range(9)
-KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK"]
+GRASS, TREES, WATER, ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE = range(10)
+KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK", "FIRE HS"]
 # A tool: its name, the kind of lot it makes, and what it costs. The last two
 # four make nothing: two change the rate of tax, one shows the report card
 # and one the survey map.
 TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 20), ("WORKS", WORKS, 30),
-         ("POWER", POWER, 500), ("PARK", PARK, 50), ("CLEAR", GRASS, 5),
+         ("POWER", POWER, 500), ("PARK", PARK, 50), ("FIRE HS", FIRE, 200), ("CLEAR", GRASS, 5),
          ("OFFICE", None, 0)]
-T_OFFICE = 7                # opens the town office: the tax, the report card and the survey map
+T_OFFICE = 8                # opens the town office: the tax, the report card and the survey map
 OFFICE = ["      TOWN OFFICE       ", "    TAX RATE       %    ", "    REPORT CARD         ",
           "    SURVEY MAP          ", "    BACK TO TOWN        "]
 MAX_SUM = 9999              # a year's tax, and its upkeep, are counted no higher
@@ -38,6 +38,8 @@ LEVELS = [("EASY", 3000, True), ("NORMAL", START_FUNDS, False), ("HARD", 1000, F
 MAX_FUNDS = 9999
 START_RATE = 5              # the rate of tax, 0 to 9
 KEEP_ROAD, KEEP_STATION, KEEP_PARK = 1, 20, 5       # what each costs to keep, a year
+KEEP_FIRE = 20              # a fire house: counted as four parks, so it must be 4 x KEEP_PARK
+FIRE_R = 0x5D               # a building catches fire when chance gives this: one visit in 255
 GOAL_YEAR = 25              # the goal: a city, 120 people, by the end of this year
 RANKS = [(120, "CITY"), (40, "TOWN"), (10, "VILLAGE"), (0, "CAMP")]     # a town's rank, by its people
 GRADES = "ABCDF"            # a year's grade: A, and one lower for each thing wrong
@@ -217,6 +219,15 @@ PICS = {
 #.##.#.#
 #......#
 ########""",
+    "fire": """
+...##...
+..####..
+.######.
+.#.##.#.
+.######.
+.##..##.
+.##..##.
+########""",
     "park": """
 .#.#.#.#
 ...##...
@@ -227,8 +238,8 @@ PICS = {
 #.......
 .#.#.#.#""",
 }
-ORDER = ["grass0", "grass1", "trees0", "trees1", "water0", "water1", "power", "park"]
-KIND_TILE = {POWER: 6, PARK: 7}
+ORDER = ["grass0", "grass1", "trees0", "trees1", "water0", "water1", "power", "park", "fire"]
+KIND_TILE = {POWER: 6, PARK: 7, FIRE: 8}
 ZONES = ["house0", "house1", "house", "house3", "shop0", "shop1", "shop", "shop3", "works0", "works1", "works", "works3"]
 CAP = 48                    # sizes one power station serves
 
@@ -339,7 +350,7 @@ def lot_rows(w, wx, wy):
     return zone_tiles()[(k - HOUSE) * 4 + size]
 
 
-MAP_LIT = (ROAD, HOUSE, SHOP, WORKS, POWER, PARK)
+MAP_LIT = (ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE)
 
 
 def map_dots(w):
@@ -379,6 +390,9 @@ class Town:
       - a house beside a built works stays at size 1;
       - a house beside a park grows whatever the tax, and its people never
         leave because of tax;
+      - one visit in 255, a building catches fire and burns down to a bare
+        marked lot, unless there is a fire house in its block. A fire house
+        counts from the month after the rules next pass its row of blocks;
       - the higher the tax, the less often: always at a rate of 3 or less,
         three times in four at 5, once in four at 9.
     At a rate of 8 or 9 a building sometimes shrinks instead: people leave.
@@ -416,6 +430,9 @@ class Town:
         self.grade = None                   # and its grade, 0 (A) to 4 (F)
         self.then = (0, 0, 0)               # people, shops and works at the last year's end
         self.won = 0                        # the year the town became a city, or 0
+        self.cover = [0] * NBY              # blocks with a fire house: a byte a row of blocks, bit bx
+        self.cnext = [0] * NBY              # and those seen this pass
+        self.fires = []                     # (wx, wy, months) of every fire, in order
         self.changed = []                   # (wx, wy) of lots the last step changed
 
     @property
@@ -490,6 +507,9 @@ class Town:
             self.cstn = min(255, self.cstn + 1)
         elif k == PARK:
             self.cpark = min(255, self.cpark + 1)
+        elif k == FIRE:
+            self.cpark = min(255, self.cpark + KEEP_FIRE // KEEP_PARK)
+            self.cnext[y // BH] |= 1 << (x // BW)
         elif k == ROAD:
             self.croad += 1
         elif HOUSE <= k <= WORKS:
@@ -498,7 +518,12 @@ class Town:
             if z == 0 and size < 3:
                 self.croom = 1              # a house lot with room to grow
             r = self.random()
-            if r & 3 == 0:
+            if r == FIRE_R:
+                if size and not self.cover[y // BH] >> (x // BW) & 1:
+                    self.w[y][x] = k
+                    self.changed.append((x, y))
+                    self.fires.append((x, y, self.months))
+            elif r & 3 == 0:
                 luck = (r >> 2) & 7
                 near = [self.get(x, y - 1), self.get(x + 1, y), self.get(x, y + 1), self.get(x - 1, y)]
                 road = any(n == ROAD for n in near)
@@ -520,6 +545,9 @@ class Town:
         if self.x == WW:
             self.x = 0
             self.y += 1
+            if self.y % BH == 0:            # a row of blocks done: its fire houses count
+                by = self.y // BH - 1
+                self.cover[by], self.cnext[by] = self.cnext[by], 0
             if self.y == WH:
                 self.y = 0
                 self.end_month()
@@ -691,7 +719,7 @@ def main(out):
         f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nGOAL_YEAR = {GOAL_YEAR}\nMAX_SUM = {MAX_SUM}\n")
         f.write(f"START_BX = {START_BX}\nSTART_BY = {START_BY}\n")
         f.write("".join(f"RANK_{name} = {least}\n" for least, name in RANKS if least))
-        f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\n")
+        f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\nKEEP_FIRE = {KEEP_FIRE}\nFIRE_R = {FIRE_R}\n")
     with open(os.path.join(out, "office.inc"), "w") as f:
         f.write("; Written by tools/town.py. The town office's lines, in halves of 12 characters.\nOfficeLines\n")
         for line in OFFICE:

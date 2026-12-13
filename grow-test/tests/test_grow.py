@@ -29,7 +29,7 @@ import town                         # noqa: E402
 RAM_WORLD = 1
 ROM = os.path.join(ROOT, "build", "growtown.bin")
 SYM = os.path.join(ROOT, "build", "growtown.sym")
-STATS = 0x3E0                               # the kept numbers, in the world's RAM bank
+STATS = 0x3C0                               # the kept numbers, in the world's RAM bank
 TOOL = {name: i for i, (name, _, _) in enumerate(town.TOOLS)}
 
 
@@ -377,6 +377,9 @@ def main():
     r.append((lab.text(72, G)[:12] == news, f"the year's news: {lab.text(72, G)[:12]!r}"))
     frames(260)
     card_ok("part way through year 2")
+    while lab.z("MSG"):         # a fire's news may be up
+        frame()
+    settle()
     r.append((lab.text(72, G)[:10] == "ON WATER  ", f"which gives way to the lot's name: {lab.text(72, G)[:12]!r}"))
     while t.year < 3:
         frame()
@@ -519,7 +522,7 @@ def main():
         want = (lab4.z("YEAR"), lab4.z("MON"), lab4.z("SWX"), lab4.z("SWY"))
         while (t4.year, t4.mon, t4.x, t4.y) != want:
             t4.step()
-        if lab4.z("MSG") == 150 and lab4.z("YEAR") == 1:
+        if lab4.z("MSG") == 150 and lab4.z("YEAR") == 1 and lab4.m.e3ram[RAM_WORLD][STATS + 32] == 0:
             city_news = lab4.text(72, G)[:12]
         if lab4.z("MON") != was:
             starts.append(lab4.n)
@@ -533,7 +536,7 @@ def main():
     lab4.frames(40)
     r.append((lab4.m.e3ram[RAM_WORLD][STATS + 15] == t4.won == 1 and city_news == "NOW A CITY! ",
               f"it is a city at the first year's end, and the news says {city_news!r}"))
-    for _ in range(7):
+    for _ in range(town.T_OFFICE):
         lab4.press(select=True)
     lab4.press(fire=True)
     lab4.frames(30)
@@ -544,8 +547,60 @@ def main():
     r.append((lab4.text(8, G) == t4.card()[1] == "CITY        CITY IN YR01", f"and the report card: {lab4.text(8, G)!r}"))
     r.append((not differ and t4.year == 2 and t4.tax == town.MAX_SUM,
               f"a city of {built} built lots, two years: the model's every month; people {t4.pop}, tax counted to ${t4.tax}, upkeep ${t4.keep}"))
+    r.append((len(t4.fires) > 20, f"with no fire house, {len(t4.fires)} buildings burnt down in the two years"))
     r.append((pass_frames < 420, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
     lab4.finish(r)
+
+    # fire: two blocks of streets side by side, one with a fire house
+    lab6 = Lab(ROM, SYM)
+    start(lab6)
+    w = town.world()
+    for y in range(24, 32):
+        for x in range(48, 72):
+            if w[y][x] == town.WATER:
+                continue
+            if y % 3 == 1:
+                w[y][x] = town.ROAD
+            elif y % 3 == 0:
+                w[y][x] = town.POWER if x % 16 == 5 else town.HOUSE | 2 << 4
+            else:
+                w[y][x] = (town.SHOP if x % 2 else town.WORKS) | 1 << 4
+    w[24][50] = town.FIRE
+    poke_world(lab6, w)
+    t6 = town.Town(w)
+    t6.x, t6.y = lab6.z("SWX"), lab6.z("SWY")
+    lab6.m.ram[lab6.sym["SPEED"] & 0x7F] = 0
+    differ, news = [], set()
+    while lab6.z("YEAR") < 8 and lab6.n < 20000:
+        was = lab6.z("MON")
+        lab6.frame()
+        want = (lab6.z("YEAR"), lab6.z("MON"), lab6.z("SWX"), lab6.z("SWY"))
+        while (t6.year, t6.mon, t6.x, t6.y) != want:
+            t6.step()
+        kept = lab6.m.e3ram[RAM_WORLD][STATS:STATS + 33]
+        if kept[32] and lab6.z("TD") == 0 and lab6.z("MSG") > 2:
+            news.add((kept[32] - 1, lab6.text(72, G)[:12]))
+        if lab6.z("MON") != was:
+            if ram_world(lab6) != t6.w or list(kept[16:24]) != t6.cover or kept[8] + 256 * kept[9] != t6.keep:
+                differ.append(lab6.n)
+    covered = [f for f in t6.fires if f[0] // 12 == 4 and f[2] >= 1]
+    r.append((not differ and t6.year == 8, f"two blocks of streets, eight years: the model's every month, with {len(t6.fires)} fires"))
+    r.append((len(t6.fires) >= 5 and not covered, f"none of them in the block with the fire house after its first month ({len(covered)})"))
+    r.append((news == {(3 * 8 + 5, "FIRE IN F4  ")}, f"the news names the block: {sorted(news)}"))
+    cx, cy = lab6.z("CX"), lab6.z("CY")
+    lab6.m.ram[lab6.sym["DX"] & 0x7F] = 0       # draw the whole block again: the world was put in behind its back
+    lab6.m.ram[lab6.sym["DY"] & 0x7F] = 0
+    for _ in range(300):
+        lab6.frame()
+        want = (lab6.z("YEAR"), lab6.z("MON"), lab6.z("SWX"), lab6.z("SWY"))
+        while (t6.year, t6.mon, t6.x, t6.y) != want:
+            t6.step()
+        if lab6.z("DY") == 8 and lab6.z("QN") == 0 and lab6.n % 2 == 0:
+            break
+    got = {p for p in lab6.picture() if p[1] < 64 and not (p[0] // 8 == cx and p[1] // 8 == cy)}
+    r.append((got == town.render(t6.w, 4, 3, skip={(cx, cy)}) and t6.w[24][50] == town.FIRE, "and the block with the fire house is drawn as the model draws it"))
+    r.append((t6.keep >= town.KEEP_FIRE, f"the fire house is in the year's upkeep: ${t6.keep}"))
+    lab6.finish(r)
 
     # switched on with anything in memory, the console's and the cartridge's
     wrong = []

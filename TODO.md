@@ -16,6 +16,7 @@ In the order built. All of it is in `grow-test/`, and its test checks each item.
 - [x] The early build playing in the browser on the web page
 - [x] Parks worth something: a house beside one grows whatever the tax
 - [x] A goal: a city, 120 people, by year 25
+- [x] Fire, and fire houses: a building burns down now and then, unless its block has a fire house
 - [x] The town office: one OFFICE tool opens the tax rate, the report card and the survey map, so the tool strip holds only things to build
 
 ## To do, in order
@@ -23,7 +24,7 @@ In the order built. All of it is in `grow-test/`, and its test checks each item.
 Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 
 1. [ ] **Things that go wrong, and the services that answer them.**
-   - [ ] Fire, and fire houses to build and pay for
+   - [x] Fire, and fire houses to build and pay for
    - [ ] Flood on lots near water
    - [ ] Schools
 2. [ ] **A choice of lands.** A few fixed maps and one RANDOM, chosen on the title screen.
@@ -41,6 +42,8 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 - [ ] The people count breaks past 9,999, and power stations are counted to 255.
 - [ ] The screen is black for about half a second at the start.
 - [ ] High tax may pay too well.
+- [ ] A fire has no picture and no sound: the building is just gone, and the news line names the block. Sound comes with item 4.
+- [ ] When many lots change in one frame, a few are not drawn again until the block is next shown whole.
 - [ ] How the solid picture's flicker looks in the browser player has been judged from screenshots only.
 - [ ] The lab kit should carry the check that keeps its sprite tables off a page edge; this game has its own copy of it.
 - [ ] The studio site has no Lot & Block card yet.

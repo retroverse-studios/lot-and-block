@@ -1,6 +1,11 @@
 ; The rules: how the town grows. tools/town.py has the same rules in Python
 ; (class Town), and the test runs the two side by side.
 ;
+; A fire house covers the block it is in. The rules note each one they
+; pass (CoverSet), and when a row of blocks is done what was noted becomes
+; what counts (CoverTurn), so a fire house counts from the month after it
+; is built and stops counting the month after it is cleared.
+;
 ; SimLot looks at the next lot, left to right and top to bottom. A building,
 ; a power station or a park is one step. Bare land needs nothing and a road
 ; only counting, so a step goes over a whole run of those: to the next
@@ -58,6 +63,20 @@ SimLot  ldx SWX
         dec CPARK
         bne .tonext
 .notpark
+        cmp #K_FIRE
+        bne .notfire
+        clc                     ; a fire house costs four parks to keep
+        lda CPARK
+        adc #KEEP_FIRE/KEEP_PARK
+        bcc .fh
+        lda #255
+.fh     sta CPARK
+        jsr SimBlock            ; and its block is seen to have one
+        lda SimBit,x
+        ldx ACC
+        jsr CoverSet
+        jmp .next
+.notfire
         cmp #K_WORKS+1
         bcc .ours
 .tonext jmp .next
@@ -90,7 +109,10 @@ SimLot  ldx SWX
         bcc .r
         eor #$B8
 .r      sta RND
-        and #3
+        cmp #FIRE_R             ; one visit in 255: fire
+        bne .nofire
+        jmp .fire
+.nofire and #3
         bne .tonext
         lda RND                 ; its luck this month, 0 to 7, against the tax
         lsr
@@ -205,12 +227,72 @@ SimLot  ldx SWX
         sta SWX
         inc SWY
         lda SWY
+        and #7
+        bne .row
+        ldx SWY                 ; a row of blocks done: the fire houses seen in it count
+        dex
+        txa
+        lsr
+        lsr
+        lsr
+        tax
+        jsr CoverTurn
+.row    lda SWY
         cmp #WORLD_H
         bcc .out
         lda #0
         sta SWY
         jmp SimMonth
 .out    rts
+
+.fire   lda LVL                 ; a bare lot has nothing to burn
+        beq .fout
+        jsr SimBlock
+        stx SLOT
+        clc
+        lda ACC
+        adc #S_COVER
+        tax
+        jsr StatRd
+        ldx SLOT
+        and SimBit,x
+        bne .fout               ; a fire house in the block puts it out
+        lda MSG                 ; the news, unless there is news up already
+        bne .burn
+        lda ACC
+        asl
+        asl
+        asl
+        sec                     ; + 1
+        adc SLOT
+        ldx #S_NEWS
+        jsr StatWr
+        lda #150
+        sta MSG
+        lda TD
+        ora #$14
+        sta TD
+.burn   lda #0                  ; it burns down to the bare lot
+        sta LVL
+        jmp .write
+.fout   jmp .next
+
+; SimBlock: the block the lot at WX, WY is in. X = the block across, ACC =
+; the block down.
+        SUBROUTINE
+SimBlock
+        lda WY
+        lsr
+        lsr
+        lsr
+        sta ACC
+        ldx #NBX-1
+        lda WX
+.x      cmp SimMul12,x
+        bcs .got
+        dex
+        bne .x
+.got    rts
 
 ; SimParked: carry set if the lot being looked at is a house beside a park.
         SUBROUTINE
@@ -246,35 +328,6 @@ SimLook jsr SimGet
         bne .out
         inc DIRT
 .out    rts
-
-; SimGet: A = the lot at WX, WY, with lp on it. Off the world is 0.
-        SUBROUTINE
-SimGet  ldx WX
-        cpx #WORLD_W
-        bcs .off
-        ldy WY
-        cpy #WORLD_H
-        bcs .off
-        tya                     ; the row of blocks is the RAM bank
-        lsr
-        lsr
-        lsr
-        clc
-        adc #RAM_WORLD
-        sta lb
-        tya
-        and #7
-        tay
-        txa
-        clc
-        adc SimRowLo,y
-        sta lp
-        lda SimRowHi,y
-        adc #0
-        sta lp+1
-        jmp LotRd
-.off    lda #0
-        rts
 
 ; SimMonth: the month's sums. This pass's counts become the town's, and
 ; from them what the town wants next month:
@@ -396,7 +449,7 @@ SimShift
 ; pay has nothing left and is in debt; twice running, it is bankrupt.
 ; The tax, the upkeep, the year's grade and the three counts are kept in
 ; the cartridge's RAM for the report card (card.inc).
-        IF KEEP_ROAD != 1 || KEEP_STATION != 20 || KEEP_PARK != 5
+        IF KEEP_ROAD != 1 || KEEP_STATION != 20 || KEEP_PARK != 5 || KEEP_FIRE != 4 * KEEP_PARK
             ECHO "SimYear has the costs of upkeep built in: change it with them"
             ERR
         ENDIF
@@ -404,6 +457,8 @@ SimShift
 SimYear lda #0
         sta MON
         sta NETS
+        ldx #S_NEWS             ; the news is the year's
+        jsr StatWr
         lda YEAR
         cmp #99
         bcs .tax
@@ -620,15 +675,4 @@ SimThrice
         ENDIF
 
 SimMul12 .byte 0, 12, 24, 36, 48, 60, 72, 84
-SimRowLo
-N       SET 0
-        REPEAT 8
-        .byte <($F000 + N * WORLD_W)
-N       SET N + 1
-        REPEND
-SimRowHi
-N       SET 0
-        REPEAT 8
-        .byte >($F000 + N * WORLD_W)
-N       SET N + 1
-        REPEND
+SimBit  .byte 1, 2, 4, 8, 16, 32, 64, 128

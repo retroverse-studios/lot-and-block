@@ -141,7 +141,7 @@ MapByte lda lb
         lda curslice
         sta $3F
         rts
-MapDotF .byte 0, 0, $40, $80, $80, $80, $80, $80, $80, 0, 0, 0, 0, 0, 0, 0
+MapDotF .byte 0, 0, $40, $80, $80, $80, $80, $80, $80, $80, 0, 0, 0, 0, 0, 0
 
 ; MapXor: turn over the dots of mask A in the 8 rows of block row BY, in
 ; column strip X of the picture. Twice puts them back.
@@ -187,9 +187,9 @@ SimCall lda #SL_SIM
         sta $3F
         rts
 
-; TextCall: half a line of text. The text and its words live with the rules.
+; TextCall: half a line of text. The text and its words have a slice of their own.
 TextCall
-        lda #SL_SIM
+        lda #SL_TEXT
         sta curslice
         sta $3F
         jsr BlockText
@@ -246,4 +246,71 @@ ColClear
         bcs .row
         lda curslice
         sta $3F
+        rts
+
+; SimGet: A = the lot at WX, WY, with lp on it. Off the world is 0.
+        SUBROUTINE
+SimGet  ldx WX
+        cpx #WORLD_W
+        bcs .off
+        ldy WY
+        cpy #WORLD_H
+        bcs .off
+        tya                     ; the row of blocks is the RAM bank
+        lsr
+        lsr
+        lsr
+        clc
+        adc #RAM_WORLD
+        sta lb
+        tya
+        and #7
+        tay
+        txa
+        clc
+        adc SimRowLo,y
+        sta lp
+        lda SimRowHi,y
+        adc #0
+        sta lp+1
+        jmp LotRd
+.off    lda #0
+        rts
+
+SimRowLo
+N       SET 0
+        REPEAT 8
+        .byte <($F000 + N * WORLD_W)
+N       SET N + 1
+        REPEND
+SimRowHi
+N       SET 0
+        REPEAT 8
+        .byte >($F000 + N * WORLD_W)
+N       SET N + 1
+        REPEND
+
+; The blocks with a fire house, kept with the town's numbers: a byte for
+; each row of blocks, a bit for each block across.
+; CoverSet: note the blocks of mask A in row of blocks X, for next month.
+; CoverTurn: what was noted in row X becomes what counts, and the notes
+; start again.
+        SUBROUTINE
+CoverSet
+        ldy #RAM_WORLD
+        sty $3E
+        ora STATS+S_NEXT,x
+        sta STATS+$400+S_NEXT,x
+        ldy curslice
+        sty $3F
+        rts
+CoverTurn
+        ldy #RAM_WORLD
+        sty $3E
+        lda STATS+S_NEXT,x
+        sta STATS+$400+S_COVER,x
+        lda #0
+        sta STATS+$400+S_NEXT,x
+        ldy curslice
+        sty $3F
         rts

@@ -54,6 +54,7 @@ On the normal level you start on bare land with $2000. Nothing is built until yo
 | HOUSE, SHOP, WORKS | $10, $20, $30 | Marks a lot, shown by four pegs and a sign. People build on it if the town wants one. A building has three sizes |
 | POWER | $500 | A power station |
 | PARK | $50 | A park. A house beside one grows whatever the tax, and its people do not leave because of tax |
+| FIRE HS | $200 | A fire house. No building in its block burns down |
 | CLEAR | $5 | Back to grass |
 | OFFICE | free | Opens the town office: a menu of the tax rate, the report card and the survey map. The town waits while it is up |
 
@@ -86,6 +87,8 @@ The rules, each with what it is for. Every number is a first guess and easy to c
 | And upkeep goes out: $1 for each lot of road, $20 for each power station, $5 for each park | So what is built has to earn its keep |
 | The higher the tax, the less often a building grows. At 8% or 9%, now and then one shrinks: people leave | Tax is a choice with a cost, not a tap to turn full on |
 | A house beside a park grows whatever the tax, and its people never leave because of it | A park has to be worth its $50 and its upkeep. It makes high tax a plan: park-side streets put up with it |
+| Now and then a building catches fire and burns down to its bare marked lot, which is built on again in time. About one building in 255 burns each month, so a town of 20 buildings loses one a year or so. The news says FIRE IN and the block, such as E4 | Something has to go wrong, or a town that makes money needs no more thought |
+| A fire house protects the block it stands in: nothing there burns. It costs $200, and $20 a year to keep. It counts from the month after it is built | Fire needs an answer that costs money, and "one fire house a block" is a rule you can see on the map. It makes a spread-out town dearer to keep safe than a tight one |
 | The goal: be a city, 120 people, by the end of year 25. The report card shows it, and the news says NOW A CITY! | A game needs an end to aim at. The town plays on after it |
 | A town that cannot pay its upkeep has $0 and is in debt. In debt at two year ends running, it is bankrupt: the rules stop and nothing can be built | The way to lose |
 
@@ -143,9 +146,10 @@ A month is held to **at least 120 frames, two seconds** (`B_SPEED` in `src/rooms
 4. Is going bankrupt fair, and does the game tell you clearly enough that you are in debt?
 5. Tax, the report card and the map are in the town office, so the tools are only things to build. Is the office quick enough to reach?
 6. Is a park worth building now? Only a house right beside one gains.
-7. Does the grade feel fair? And is a city by year 25 too easy or too hard? The year is a guess.
-8. Is the map readable? Woods are not shown, and a marked lot looks the same as a full building.
-9. Does a month of two seconds still feel right on the big world?
+7. Are fires too many or too few, and is $200 for a fire house a fair price? Is "FIRE IN E4" on the news line enough to notice, with no sound yet?
+8. Does the grade feel fair? And is a city by year 25 too easy or too hard? The year is a guess.
+9. Is the map readable? Woods are not shown, and a marked lot looks the same as a full building.
+10. Does a month of two seconds still feel right on the big world?
 
 ## Limits known
 
