@@ -10,3 +10,6 @@ __pycache__/
 
 # paintings that were tried and not chosen
 art/hero-*.png
+
+# the web player's build tools
+site/player-src/node_modules/

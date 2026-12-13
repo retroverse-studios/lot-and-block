@@ -4,13 +4,13 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 
 ## Where the project is
 
-*Lot & Block* is a brief, a "coming soon" web page, one painting, and two test ROMs. The look test draws one block of the town, with a cursor and tools. The grow test adds a town that grows by itself, money, tax, upkeep, bankruptcy, a report card and a survey map, on the full world of 64 blocks. It has a title screen with three levels. There is no manual yet.
+*Lot & Block* is a brief, a web page where an early build plays in the browser, one painting, and two test ROMs. The look test draws one block of the town, with a cursor and tools. The grow test adds a town that grows by itself, money, tax, upkeep, bankruptcy, a report card and a survey map, on the full world of 64 blocks. It has a title screen with three levels. There is no manual yet.
 
 ## What generative AI models did
 
 - **Design.** Drafted the brief ([`BRIEF.md`](BRIEF.md)), the prior-art list and the README, proposed the size of a block and of the world, the cartridge type and the rules of the town, and suggested the name from a short list.
 - **Pictures.** The painting at the top of the web page was made by a generative image model run on my own machine. [`art/README.md`](art/README.md) has the prompt.
-- **Site.** Built the "coming soon" web page in [`site/`](site/).
+- **Site.** Built the web page in [`site/`](site/), and set up its browser player from the one this studio's other games use.
 - **Design.** Proposed the rules by which the town grows in the grow test, every cost, tax and upkeep number in it, and what the report card shows and how it grades a year.
 - **Code.** Wrote the 6507 assembly of the look test ([`look-test/`](look-test/)) and the grow test ([`grow-test/`](grow-test/)), and the Python tool that turns text drawings of the lots into tables for the cartridge.
 - **Tests.** Wrote a Python model of a block and a test that walks every block of the sample world, builds, and compares the picture with the model dot for dot. For the grow test, wrote the rules a second time in Python and a test that runs the cartridge beside them. Ran the ROMs in two emulators with no window.
@@ -28,7 +28,7 @@ I am a long-time watcher of the 2600 scene who makes things with AI. I am not an
 
 ## What AI did not make
 
-The image model and the programs that run it, which other people made. The lab kit under the look test is this studio's own, made the same way as this game; its fine picture comes from B3/S23, and both stand on methods the 2600 scene's programmers worked out. The tools the game is built and run with: the [dasm](https://dasm-assembler.github.io/) assembler and the [Stella](https://stella-emu.github.io/) emulator. The games this one learns from, credited with their makers in [`PRIOR-ART.md`](PRIOR-ART.md). No code, text, names, maps or artwork is taken from any of them.
+The image model and the programs that run it, which other people made. The lab kit under the look test is this studio's own, made the same way as this game; its fine picture comes from B3/S23, and both stand on methods the 2600 scene's programmers worked out. The tools the game is built and run with: the [dasm](https://dasm-assembler.github.io/) assembler and the [Stella](https://stella-emu.github.io/) emulator. The emulator that plays the game on the web page, [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner. The games this one learns from, credited with their makers in [`PRIOR-ART.md`](PRIOR-ART.md). No code, text, names, maps or artwork is taken from any of them.
 
 ## How the work is checked
 
@@ -36,6 +36,7 @@ The image model and the programs that run it, which other people made. The lab k
 - I check the work by playing it. I do not review the code line by line; the automated checks below do that job.
 - The look test is run in a cycle-exact model of the 6507 with a script at the joystick. Every frame must be 262 TV lines, no read or write may stray, and the picture of each of the nine blocks must match a model written in Python, dot for dot. The script also builds roads and a shop and checks that nothing can be built on water.
 - The grow test is run beside the same rules written in Python. A script founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the cartridge must agree with the model: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. Its picture and text must match too, and every line of the report card, and the survey map dot for dot. A second script runs a city that covers the whole world, as the worst case for time. The title screen, its choices and each level's start are checked, and the cartridge is switched on eight times with its memory full of random bytes.
+- The web page was opened in Chrome with no window by a script, which switched the game on, chose a level, laid roads with the keys and pressed the page's SELECT button, and saved pictures of each step.
 
 Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/lot-and-block/issues) or send a pull request.
 

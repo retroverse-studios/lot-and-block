@@ -4,7 +4,7 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 
 **The page:** https://lot-and-block.retroverse.studio/
 
-**Status, 2026-12-13:** a brief, a "coming soon" page, and two test ROMs. The second has a town that grows by itself on the lots you mark, with money, tax, a way to lose, a report card and a survey map, on the full world of 64 blocks, and a title screen with three levels.
+**Status, 2026-12-13:** a brief, a page where an early build plays in the browser, and two test ROMs. The second has a town that grows by itself on the lots you mark, with money, tax, a way to lose, a report card and a survey map, on the full world of 64 blocks, and a title screen with three levels.
 
 ![The title screen](grow-test/shots/title.png)
 
