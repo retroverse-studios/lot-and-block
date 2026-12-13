@@ -54,6 +54,7 @@ NSTATS          = 11
 S_LEVEL         = 11            ; what the title screen chose: these three outlast a game
 S_PICT          = 12            ; the picture: 0 scanlines, 1 solid
 S_MAGIC         = 13            ; KEPT and KEPT2 once the two above have been set
+S_WON           = 15            ; the year the town became a city, or 0: the goal
 KEPT            = $A5
 KEPT2           = $3C
 NO_GRADE        = 5

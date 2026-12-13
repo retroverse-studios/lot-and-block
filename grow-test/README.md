@@ -53,7 +53,7 @@ On the normal level you start on bare land with $2000. Nothing is built until yo
 | ROAD | $10 | A lot of road. Roads join up |
 | HOUSE, SHOP, WORKS | $10, $20, $30 | Marks a lot, shown by four pegs and a sign. People build on it if the town wants one. A building has three sizes |
 | POWER | $500 | A power station |
-| PARK | $50 | A park. It does nothing yet but cost money |
+| PARK | $50 | A park. A house beside one grows whatever the tax, and its people do not leave because of tax |
 | CLEAR | $5 | Back to grass |
 | TAX UP, TAX DOWN | free | The rate of tax, 0% to 9%. It starts at 5% |
 | REPORT | free | Shows the report card over the block. Fire again puts the block back. The town waits while the card is up |
@@ -72,6 +72,8 @@ The rules, each with what it is for. Every number is a first guess and easy to c
 | Twelve months make a year. At its end tax comes in: the rate x $2 for every size of every building | Money has to come from the town, so a bigger town can afford more |
 | And upkeep goes out: $1 for each lot of road, $20 for each power station, $5 for each park | So what is built has to earn its keep |
 | The higher the tax, the less often a building grows. At 8% or 9%, now and then one shrinks: people leave | Tax is a choice with a cost, not a tap to turn full on |
+| A house beside a park grows whatever the tax, and its people never leave because of it | A park has to be worth its $50 and its upkeep. It makes high tax a plan: park-side streets put up with it |
+| The goal: be a city, 120 people, by the end of year 25. The report card shows it, and the news says NOW A CITY! | A game needs an end to aim at. The town plays on after it |
 | A town that cannot pay its upkeep has $0 and is in debt. In debt at two year ends running, it is bankrupt: the rules stop and nothing can be built | The way to lose |
 
 The bottom lines show the tool and its cost, the funds, the people (each size of house counts one), what is under the cursor with its size, and what the town needs: H for houses, S for shops, W for works, and PWR for power. At a year's end the bottom left shows the year's news for a few seconds, such as `YR02 +0185 B`: the year, tax less upkeep, and the year's grade.
@@ -82,7 +84,7 @@ Michael asked for one after playing the money build, on 2026-12-13: a short one 
 
 | Line | What it says |
 | --- | --- |
-| RANK | Camp, village from 10 people, town from 40, city from 120 |
+| The second line | The rank: camp, village from 10 people, town from 40, city from 120. Beside it the goal: CITY BY YR25, then CITY IN and the year once it is one, or MISSED after year 25 |
 | PEOPLE, SHOPS, WORKS | Each count now, and UP, DOWN or SAME against the last year's end |
 | LAST YEAR TAX, UPKEEP, GAIN | The last year's books |
 | FUNDS | The money now |
@@ -127,8 +129,8 @@ A month is held to **at least 120 frames, two seconds** (`B_SPEED` in `src/rooms
 3. Is tax worth thinking about? In the test, a small town earned $185 a year at 5%, and $209 at 9% with a third of its people gone. High tax may pay too well.
 4. Is going bankrupt fair, and does the game tell you clearly enough that you are in debt?
 5. Choosing TAX UP and TAX DOWN as tools is a stopgap. Where should tax be set?
-6. What should a park do?
-7. Does the grade feel fair?
+6. Is a park worth building now? Only a house right beside one gains.
+7. Does the grade feel fair? And is a city by year 25 too easy or too hard? The year is a guess.
 8. REPORT and MAP are tools, which costs no button. Is that where they belong?
 9. Is the map readable? Woods are not shown, and a marked lot looks the same as a full building.
 10. Does a month of two seconds still feel right on the big world?

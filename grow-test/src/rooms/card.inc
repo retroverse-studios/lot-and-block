@@ -1,7 +1,8 @@
 ; The report card: ten lines of text over the whole picture.
 ;
 ;   REPORT CARD      YEAR 03
-;   RANK             VILLAGE        by people: camp, village from 10, town from 40, city from 120
+;   VILLAGE     CITY BY YR25        the rank by people (camp, village from 10, town from 40, city from
+;                                   120), and the goal: CITY IN YR12 once it is one, MISSED after year 25
 ;   PEOPLE        0012    UP        each count now, and against the last year's end
 ;   SHOPS         0004  SAME
 ;   WORKS         0004  DOWN
@@ -17,7 +18,7 @@
 ; below. The rest draw the town's numbers over them.
 CARD_WIPE       = 12
 CARD_STATIC     = 20
-CARD_PIECES     = CARD_WIPE + CARD_STATIC + 15
+CARD_PIECES     = CARD_WIPE + CARD_STATIC + 17
 
         SUBROUTINE
 CardStep
@@ -77,21 +78,21 @@ CardStep
 
 ; The pieces that are numbers, in order: the row and column of each, and
 ; its routine.
-CardRow .byte 0, 8, 16, 16, 24, 24, 32, 32, 40, 48, 56, 56, 64, 72, 72
-CardCol .byte 22, 16, 14, 20, 14, 20, 14, 20, 20, 20, 18, 20, 20, 6, 12
+CardRow .byte 0, 8, 16, 16, 24, 24, 32, 32, 40, 48, 56, 56, 64, 72, 72, 8, 8
+CardCol .byte 22, 0, 14, 20, 14, 20, 14, 20, 20, 20, 18, 20, 20, 6, 12, 12, 22
 CardLo  .byte <(CardYear-1), <(CardRank-1)
         .byte <(CardPop-1), <(CardPopW-1), <(CardShops-1), <(CardShopsW-1), <(CardWorks-1), <(CardWorksW-1)
         .byte <(CardTax-1), <(CardKeep-1), <(CardSign-1), <(CardNet-1), <(CardFunds-1)
-        .byte <(CardGrade-1), <(CardWarn-1)
+        .byte <(CardGrade-1), <(CardWarn-1), <(CardGoal-1), <(CardGoalYr-1)
 CardHi  .byte >(CardYear-1), >(CardRank-1)
         .byte >(CardPop-1), >(CardPopW-1), >(CardShops-1), >(CardShopsW-1), >(CardWorks-1), >(CardWorksW-1)
         .byte >(CardTax-1), >(CardKeep-1), >(CardSign-1), >(CardNet-1), >(CardFunds-1)
-        .byte >(CardGrade-1), >(CardWarn-1)
+        .byte >(CardGrade-1), >(CardWarn-1), >(CardGoal-1), >(CardGoalYr-1)
 
         SUBROUTINE
 CardYear
-        ldx #"0"
         lda YEAR
+CardTwo ldx #"0"                ; A, 0 to 99, as two characters at tcol
 .tens   cmp #10
         bcc .units
         sbc #10
@@ -129,6 +130,39 @@ CardRank
         lda #8
         sta tlen
         jmp DrawStr
+
+; The goal: a city by GOAL_YEAR. The words, then the year: the one it became
+; a city in, or the goal's.
+        SUBROUTINE
+CardGoal
+        ldx #S_WON
+        jsr StatRd
+        tay
+        ldx #12                 ; CITY IN
+        tya
+        bne .draw
+        ldx #0                  ; CITY BY
+        lda YEAR
+        cmp #GOAL_YEAR
+        bcc .draw
+        ldx #24                 ; MISSED
+.draw   txa
+        clc
+        adc #<CardGoals
+        sta tptr
+        lda #>CardGoals
+        adc #0
+        sta tptr+1
+        lda #10
+        sta tlen
+        jmp DrawStr
+CardGoalYr
+        ldx #S_WON
+        jsr StatRd
+        cmp #0
+        bne .year
+        lda #GOAL_YEAR
+.year   jmp CardTwo
 
 ; A count, and whether it is up or down on the last year's end.
         SUBROUTINE
@@ -284,11 +318,12 @@ CardTenLo   .byte <1000, <100, <10
 CardTenHi   .byte >1000, >100, >10
 CardGrades  .byte "ABCDF-"
 CardWords   .byte "  UP", "DOWN", "SAME"
-CardRanks   .byte "    CAMP", " VILLAGE", "    TOWN", "    CITY"
+CardRanks   .byte "CAMP    ", "VILLAGE ", "TOWN    ", "CITY    "
+CardGoals   .byte "CITY BY YR  ", "CITY IN YR  ", "MISSED  YR  "
 CardWarns   .byte "            ", " NEEDS POWER", "     IN DEBT", "    BANKRUPT"
 CardLines
         .byte "REPORT CARD ", "     YEAR 00"
-        .byte "RANK        ", "            "
+        .byte "            ", "            "
         .byte "PEOPLE      ", "  0000      "
         .byte "SHOPS       ", "  0000      "
         .byte "WORKS       ", "  0000      "

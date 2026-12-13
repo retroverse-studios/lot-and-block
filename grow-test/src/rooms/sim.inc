@@ -120,9 +120,11 @@ SimLot  ldx SWX
         bpl .write
 .tonext2
         jmp .next
-.road   lda RATE                ; at a rate of 8 or 9, now and then people leave
+.road   lda RATE                ; at a rate of 8 or 9, now and then people leave,
         cmp #8
         bcc .stay
+        jsr SimParked           ; but not a house beside a park
+        bcs .stay
         lda SLOT
         cmp #7
         bne .stay
@@ -145,13 +147,16 @@ SimLot  ldx SWX
         cpx #0
         bne .grow
         lda DIRT                ; and a house beside a works stays small
+        and #$7F
         bne .next
-.grow   clc                     ; the higher the tax, the more luck it takes
+.grow   jsr SimParked           ; the higher the tax, the more luck it takes,
+        bcs .up                 ; but none for a house beside a park
+        clc
         lda SLOT
         adc #3
         cmp RATE
         bcc .next
-        inc LVL
+.up     inc LVL
 .write  jsr SimGet              ; lp back on the lot
         lda LVL
         asl
@@ -207,7 +212,19 @@ SimLot  ldx SWX
         jmp SimMonth
 .out    rts
 
-; SimLook: note whether the lot at WX, WY is a road, or a built works.
+; SimParked: carry set if the lot being looked at is a house beside a park.
+        SUBROUTINE
+SimParked
+        lda ZK
+        bne .no
+        lda DIRT
+        asl
+        rts
+.no     clc
+        rts
+
+; SimLook: note whether the lot at WX, WY is a road, a park (bit 7 of
+; DIRT), or a built works.
         SUBROUTINE
 SimLook jsr SimGet
         cmp #K_ROAD
@@ -215,6 +232,13 @@ SimLook jsr SimGet
         inc ACC
         rts
 .notroad
+        cmp #K_PARK
+        bne .notpark
+        lda DIRT
+        ora #$80
+        sta DIRT
+        rts
+.notpark
         cmp #$16                ; a works of size 1 or more
         bcc .out
         and #$0F
@@ -535,7 +559,18 @@ SimYear lda #0
 .g5     ldx #S_GRADE
         lda SLOT
         jsr StatWr
-        ldx #5                  ; this year's end is the next one's year before
+        ldx #S_WON              ; the goal: a city. The year it became one is kept
+        jsr StatRd
+        cmp #0
+        bne .goal
+        lda POP+1
+        bne .city
+        lda POP
+        cmp #RANK_CITY
+        bcc .goal
+.city   lda YEAR
+        jsr StatWr
+.goal   ldx #5                  ; this year's end is the next one's year before
 .kept   lda POP,x
         jsr StatWr
         dex

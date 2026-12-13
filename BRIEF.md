@@ -26,6 +26,7 @@ Michael settled these on 2026-12-12.
 | The game starts on bare land, with no starter town | 2026-12-13: "be good to start with a blank slate". A starter town may be one of the levels |
 | Three levels. Easy: $3000 and a starter town. Normal: $2000 and bare land. Hard: $1000 and bare land | He asked for levels on 2026-12-13 and agreed these the same day |
 | A month of about four seconds in the full game is fine | The same day |
+| Build towards the full brief in this order: parks that are worth something and a goal, then things that go wrong with the services that answer them, then sound, then the manual. Stop if the machine cannot do it | 2026-12-13 |
 | A report card: a short one at each year's end, and the full one when asked for | The same day, after he played the grow test with money in it. The grow test has both: a grade in the year's news, and a REPORT tool |
 | The manual says it was inspired by the city-building programs of the past, most of all those on the Commodore 64 | His wording, 2026-12-12 |
 

@@ -6,6 +6,7 @@
 ;
 ; At a year's end the lot's place shows the year's news for a few seconds:
 ;   YR02 +0264 B                    tax less upkeep, and the year's grade
+;   NOW A CITY!                     in the year the town reaches 120 people: the goal
 ; and for good when the town is bankrupt:
 ;   BANKRUPT
 ;
@@ -82,7 +83,13 @@ BlockText
         rts
 .alive  lda MSG
         beq .name
-        STR TextYear, 2         ; YR02 +
+        ldx #S_WON              ; the year it became a city says so
+        jsr StatRd
+        cmp YEAR
+        bne .sum
+        STR TextCity, 12
+        rts
+.sum    STR TextYear, 2         ; YR02 +
         ldx #"0"
         lda YEAR
 .tens   cmp #10
@@ -201,6 +208,10 @@ BlockText
         lda DEBT
         cmp #2
         bcs .done
+        ldx #S_WON
+        jsr StatRd
+        cmp YEAR
+        beq .done
         lda NET
         ldy NET+1
         jsr BlockDigits
@@ -298,6 +309,7 @@ TextNeedChar .byte "HSW"
 TextPwr     .byte " PWR"
 TextNoPwr   .byte "    "
 TextGrade   .byte "ABCDF-"
+TextCity    .byte "NOW A CITY! "
 TextBankrupt .byte "BANKRUPT    "
 TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120
         IF NTOOLS > 11

@@ -38,6 +38,7 @@ LEVELS = [("EASY", 3000, True), ("NORMAL", START_FUNDS, False), ("HARD", 1000, F
 MAX_FUNDS = 9999
 START_RATE = 5              # the rate of tax, 0 to 9
 KEEP_ROAD, KEEP_STATION, KEEP_PARK = 1, 20, 5       # what each costs to keep, a year
+GOAL_YEAR = 25              # the goal: a city, 120 people, by the end of this year
 RANKS = [(120, "CITY"), (40, "TOWN"), (10, "VILLAGE"), (0, "CAMP")]     # a town's rank, by its people
 GRADES = "ABCDF"            # a year's grade: A, and one lower for each thing wrong
 
@@ -376,6 +377,8 @@ class Town:
     the town wants more of its kind, but:
       - past size 1 only if the power stations can serve the town;
       - a house beside a built works stays at size 1;
+      - a house beside a park grows whatever the tax, and its people never
+        leave because of tax;
       - the higher the tax, the less often: always at a rate of 3 or less,
         three times in four at 5, once in four at 9.
     At a rate of 8 or 9 a building sometimes shrinks instead: people leave.
@@ -412,6 +415,7 @@ class Town:
         self.tax = self.keep = 0            # and each of the two
         self.grade = None                   # and its grade, 0 (A) to 4 (F)
         self.then = (0, 0, 0)               # people, shops and works at the last year's end
+        self.won = 0                        # the year the town became a city, or 0
         self.changed = []                   # (wx, wy) of lots the last step changed
 
     @property
@@ -429,8 +433,10 @@ class Town:
         word = ["UP" if a > b else "DOWN" if a < b else "SAME" for a, b in zip(now, self.then)]
         warn = "BANKRUPT" if self.bankrupt else "IN DEBT" if self.debt else "" if self.powok else "NEEDS POWER"
         grade = "-" if self.grade is None else GRADES[self.grade]
+        goal = (f"CITY IN YR{self.won:02d}" if self.won else
+                f"CITY BY YR{GOAL_YEAR:02d}" if self.year < GOAL_YEAR else f"MISSED  YR{GOAL_YEAR:02d}")
         return [f"REPORT CARD      YEAR {self.year:02d}",
-                f"RANK{rank:>20}",
+                f"{rank:<12}{goal}",
                 f"PEOPLE        {self.pop:04d}{word[0]:>6}",
                 f"SHOPS         {self.shops:04d}{word[1]:>6}",
                 f"WORKS         {self.works:04d}{word[2]:>6}",
@@ -489,13 +495,14 @@ class Town:
                 near = [self.get(x, y - 1), self.get(x + 1, y), self.get(x, y + 1), self.get(x - 1, y)]
                 road = any(n == ROAD for n in near)
                 dirty = any(n >= 0x16 and n & 15 == WORKS for n in near)
+                parked = z == 0 and any(n == PARK for n in near)
                 new = size
                 if not road:
                     if size:
                         new = size - 1
-                elif self.rate >= 8 and luck == 7 and size:
+                elif self.rate >= 8 and luck == 7 and size and not parked:
                     new = size - 1
-                elif self.want[z] and size < 3 and luck + 3 >= self.rate:
+                elif self.want[z] and size < 3 and (parked or luck + 3 >= self.rate):
                     if size == 0 or (self.powok and not (z == 0 and dirty)):
                         new = size + 1
                 if new != size:
@@ -534,6 +541,8 @@ class Town:
             if self.bankrupt:
                 self.grade = 4
             self.then = (self.pop, self.shops, self.works)
+            if not self.won and self.pop >= RANKS[0][0]:
+                self.won = self.year
         self.cnt = [0, 0, 0]
         self.cstn = self.croad = self.cpark = self.croom = 0
 
@@ -671,7 +680,7 @@ def main(out):
         f.write(f"NTOOLS = {len(TOOLS)}\nT_TAXUP = {T_TAXUP}\nT_REPORT = {T_REPORT}\nT_MAP = {T_MAP}\nPOWER_CAP = {CAP}\n")
         f.write("LevelLo .byte " + ",".join(str(m & 255) for _, m, _ in LEVELS) + "\n")
         f.write("LevelHi .byte " + ",".join(str(m >> 8) for _, m, _ in LEVELS) + "\n")
-        f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nMAX_SUM = {MAX_SUM}\n")
+        f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nGOAL_YEAR = {GOAL_YEAR}\nMAX_SUM = {MAX_SUM}\n")
         f.write(f"START_BX = {START_BX}\nSTART_BY = {START_BY}\n")
         f.write("".join(f"RANK_{name} = {least}\n" for least, name in RANKS if least))
         f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\n")

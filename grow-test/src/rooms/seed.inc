@@ -118,6 +118,9 @@ SeedStats
         jsr StatWr
         dex
         bpl .zero
+        ldx #S_WON
+        lda #0
+        jsr StatWr
         ldx #S_GRADE
         lda #NO_GRADE
         jmp StatWr

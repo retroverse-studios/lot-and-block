@@ -111,9 +111,9 @@ def main():
             bad.append((lab.n, "needs differ"))
         if (word("FUNDS"), lab.z("RATE"), lab.z("DEBT")) != (t.funds, t.rate, t.debt):
             bad.append((lab.n, "money differs", (word("FUNDS"), lab.z("RATE"), lab.z("DEBT")), (t.funds, t.rate, t.debt)))
-        kept = lab.m.e3ram[RAM_WORLD][STATS:STATS + 11]
-        got = [kept[i] + 256 * kept[i + 1] for i in range(0, 10, 2)] + [kept[10]]
-        want = list(t.then) + [t.tax, t.keep, 5 if t.grade is None else t.grade]
+        kept = lab.m.e3ram[RAM_WORLD][STATS:STATS + 16]
+        got = [kept[i] + 256 * kept[i + 1] for i in range(0, 10, 2)] + [kept[10], kept[15]]
+        want = list(t.then) + [t.tax, t.keep, 5 if t.grade is None else t.grade, t.won]
         if got != want:
             bad.append((lab.n, "kept numbers differ", got, want))
 
@@ -305,9 +305,11 @@ def main():
         goto(x, 28); use()
     tool("POWER")
     goto(53, 26); use()
-    spent = 5 * 10 + 4 * 10 + 2 * 20 + 2 * 30 + 500
+    tool("PARK")
+    goto(49, 25); use()
+    spent = 5 * 10 + 4 * 10 + 2 * 20 + 2 * 30 + 500 + 50
     r.append((not bad and t.funds == town.START_FUNDS - spent,
-              f"five roads, four house lots, two shop lots, two works lots and a power station cost ${spent}: ${t.funds} left"))
+              f"five roads, four house lots, two shop lots, two works lots, a power station and a park cost ${spent}: ${t.funds} left"))
     wet = max(x for x in range(49) if t.w[27][x] == town.WATER)
     goto(wet, 27)
     was = t.funds
@@ -363,6 +365,8 @@ def main():
         frame()
     r.append((not bad and t.pop < pop, f"three years at 9: people leave, {pop} down to {t.pop}; the year brought {t.net:+d}"))
     r.append((t.grade >= 1, f"and the grade is {town.GRADES[t.grade]}, since the people did not go up"))
+    r.append((t.w[26][49] >> 4 == 3 and min(t.w[26][x] >> 4 for x in (50, 51, 52)) < 3,
+              f"but the house beside the park is still full size: sizes {[t.w[26][x] >> 4 for x in range(49, 53)]}"))
 
     # ruin: no tax, and everything spent
     tool("TAX DOWN")
@@ -452,13 +456,15 @@ def main():
     t4 = town.Town(w)
     t4.x, t4.y = lab4.z("SWX"), lab4.z("SWY")
     lab4.m.ram[lab4.sym["SPEED"] & 0x7F] = 0
-    differ, starts = [], []
+    differ, starts, city_news = [], [], ""
     while lab4.z("YEAR") < 2 and lab4.n < 20000:
         was = lab4.z("MON")
         lab4.frame()
         want = (lab4.z("YEAR"), lab4.z("MON"), lab4.z("SWX"), lab4.z("SWY"))
         while (t4.year, t4.mon, t4.x, t4.y) != want:
             t4.step()
+        if lab4.z("MSG") == 150 and lab4.z("YEAR") == 1:
+            city_news = lab4.text(72, G)[:12]
         if lab4.z("MON") != was:
             starts.append(lab4.n)
             kept = lab4.m.e3ram[RAM_WORLD][STATS:STATS + 11]
@@ -468,6 +474,14 @@ def main():
                 differ.append(lab4.n)
     pass_frames = (starts[-1] - starts[1]) / (len(starts) - 2)
     built = sum(1 for row in w for lot in row if lot & 15 >= town.ROAD)
+    lab4.frames(40)
+    r.append((lab4.m.e3ram[RAM_WORLD][STATS + 15] == t4.won == 1 and city_news == "NOW A CITY! ",
+              f"it is a city at the first year's end, and the news says {city_news!r}"))
+    for _ in range(9):
+        lab4.press(select=True)
+    lab4.press(fire=True)
+    lab4.frames(60)
+    r.append((lab4.text(8, G) == t4.card()[1] == "CITY        CITY IN YR01", f"and the report card: {lab4.text(8, G)!r}"))
     r.append((not differ and t4.year == 2 and t4.tax == town.MAX_SUM,
               f"a city of {built} built lots, two years: the model's every month; people {t4.pop}, tax counted to ${t4.tax}, upkeep ${t4.keep}"))
     r.append((pass_frames < 420, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
