@@ -10,6 +10,7 @@ SLICES          = 16            ; 32K. Each slice is 2K; the last is the kit's f
 SL_MENU         = 0             ; room 0, where the kit starts: here, the room that lays out the world
 SL_BLOCK        = 1             ; the room that shows a block
 SL_SIM          = 2             ; the rules that work the town out, and the text: both called from the block's room
+SL_CARD         = 3             ; the report card, called from the block's room too
 
 KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
@@ -32,6 +33,22 @@ K_PARK          = 8
 ROAD_BASE       = 16            ; the first of the sixteen road tiles
 WORLD_W         = 36            ; the test world: 3 blocks by 3
 WORLD_H         = 24
+
+; The town's kept numbers, in the world's RAM bank after the world: the
+; last year's end, for the report card. StatRd and StatWr reach them.
+STATS           = $F3E0
+S_YPOP          = 0             ; people, shops and works at the last year's end, 16 bits each
+S_YSHOPS        = 2
+S_YWORKS        = 4
+S_TAX           = 6             ; the last year's tax
+S_KEEP          = 8             ; and upkeep
+S_GRADE         = 10            ; and grade: 0 is A, down to 4, F. NO_GRADE: no year has ended
+NSTATS          = 11
+NO_GRADE        = 5
+        IF STATS < $F000 + WORLD_W * WORLD_H
+            ECHO "the kept numbers lie over the world"
+            ERR
+        ENDIF
 
 LAMP            = $FE           ; the picture's colour, with the TV type switch at colour
 GREEN           = CELL_COL      ; and with it at black and white: the kit's green
@@ -77,9 +94,23 @@ ZPEND   = BLOCKZP_END
         include "names.inc"
         ECHO "slice 2, the rules:", [$F800 - *]d, "bytes free"
 
-        org 3 * $800
+        org SL_CARD * $800
         rorg $F000
-        ds (SLICES - 4) * $800, $FF
+        include "rooms/card.inc"
+        ECHO "slice 3, the card:", [$F800 - *]d, "bytes free"
+
+        org 4 * $800
+        rorg $F000
+        ds (SLICES - 5) * $800, $FF
 
         SUBROUTINE              ; the kit's first local labels get a scope of their own
         include "kit_fixed.inc"
+
+; The kit reads PlaceP0 and PlaceP1 with an index while it places the
+; picture, and counts on 4 cycles each. Across a page it is 5, and every
+; other frame of the solid picture sits 3 dots to the right. What this
+; cartridge adds to the fixed slice moves the tables, so check them.
+        IF (PlaceP0 / 256) != ((PlaceP0+1) / 256) || (PlaceP1 / 256) != ((PlaceP1+1) / 256)
+            ECHO "PlaceP0 or PlaceP1 crosses a page: add or take a byte in cart_fixed.inc"
+            ERR
+        ENDIF

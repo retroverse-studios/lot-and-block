@@ -1,0 +1,296 @@
+; The report card: ten lines of text over the whole picture.
+;
+;   REPORT CARD      YEAR 03
+;   RANK             VILLAGE        by people: camp, village from 10, town from 40, city from 120
+;   PEOPLE        0012    UP        each count now, and against the last year's end
+;   SHOPS         0004  SAME
+;   WORKS         0004  DOWN
+;   LAST YEAR TAX      +0120        the last year's books
+;   LAST YEAR UPKEEP   -0025
+;   LAST YEAR GAIN     +0095
+;   FUNDS              $1405
+;   GRADE B      NEEDS POWER        the last year's grade, and what is wrong now
+;
+; The block's room calls CardStep through the fixed slice, a piece a unit:
+; CARD is the piece's number and 1. The first 12 darken the block's picture,
+; a column strip each. The next 20 are the half lines of the card as written
+; below. The rest draw the town's numbers over them.
+CARD_WIPE       = 12
+CARD_STATIC     = 20
+CARD_PIECES     = CARD_WIPE + CARD_STATIC + 15
+
+        SUBROUTINE
+CardStep
+        ldx CARD
+        inc CARD
+        dex
+        cpx #CARD_WIPE
+        bcs .text
+        jmp ColClear
+.text   txa
+        sbc #CARD_WIPE          ; carry is set
+        tax
+        cpx #CARD_STATIC
+        bcs .number
+        txa                     ; a half line: 12 characters, the even ones on the left
+        lsr
+        asl
+        asl
+        asl
+        sta trow
+        txa
+        and #1
+        beq .left
+        lda #12
+.left   sta tcol
+        txa
+        asl
+        asl
+        sta WX                  ; the piece x 12: 228 at most
+        asl
+        clc
+        adc WX
+        clc
+        adc #<CardLines
+        sta tptr
+        lda #>CardLines
+        adc #0
+        sta tptr+1
+        lda #12
+        sta tlen
+        jmp DrawStr
+.number txa
+        sbc #CARD_STATIC        ; carry is set
+        tax
+        lda CardRow,x
+        sta trow
+        lda CardCol,x
+        sta tcol
+        lda CardHi,x
+        pha
+        lda CardLo,x
+        pha
+        rts
+
+; The pieces that are numbers, in order: the row and column of each, and
+; its routine.
+CardRow .byte 0, 8, 16, 16, 24, 24, 32, 32, 40, 48, 56, 56, 64, 72, 72
+CardCol .byte 22, 16, 14, 20, 14, 20, 14, 20, 20, 20, 18, 20, 20, 6, 12
+CardLo  .byte <(CardYear-1), <(CardRank-1)
+        .byte <(CardPop-1), <(CardPopW-1), <(CardShops-1), <(CardShopsW-1), <(CardWorks-1), <(CardWorksW-1)
+        .byte <(CardTax-1), <(CardKeep-1), <(CardSign-1), <(CardNet-1), <(CardFunds-1)
+        .byte <(CardGrade-1), <(CardWarn-1)
+CardHi  .byte >(CardYear-1), >(CardRank-1)
+        .byte >(CardPop-1), >(CardPopW-1), >(CardShops-1), >(CardShopsW-1), >(CardWorks-1), >(CardWorksW-1)
+        .byte >(CardTax-1), >(CardKeep-1), >(CardSign-1), >(CardNet-1), >(CardFunds-1)
+        .byte >(CardGrade-1), >(CardWarn-1)
+
+        SUBROUTINE
+CardYear
+        ldx #"0"
+        lda YEAR
+.tens   cmp #10
+        bcc .units
+        sbc #10
+        inx
+        bne .tens
+.units  ora #"0"
+        sta DIG+1
+        stx DIG
+        lda #2
+        jmp CardZp
+
+; The town's rank, by its people.
+        SUBROUTINE
+CardRank
+        ldx #24                 ; a city
+        lda POP+1
+        bne .draw
+        lda POP
+        cmp #RANK_CITY
+        bcs .draw
+        ldx #16
+        cmp #RANK_TOWN
+        bcs .draw
+        ldx #8
+        cmp #RANK_VILLAGE
+        bcs .draw
+        ldx #0
+.draw   txa
+        clc
+        adc #<CardRanks
+        sta tptr
+        lda #>CardRanks
+        adc #0
+        sta tptr+1
+        lda #8
+        sta tlen
+        jmp DrawStr
+
+; A count, and whether it is up or down on the last year's end.
+        SUBROUTINE
+CardPop ldx #0
+        beq CardCount
+CardShops
+        ldx #2
+        bne CardCount
+CardWorks
+        ldx #4
+CardCount
+        lda POP,x
+        ldy POP+1,x
+        jmp CardNum
+CardPopW
+        ldx #0
+        beq CardWord
+CardShopsW
+        ldx #2
+        bne CardWord
+CardWorksW
+        ldx #4
+CardWord
+        jsr StatRd              ; the count a year ago: low,
+        sta WY
+        inx
+        jsr StatRd              ; and high
+        dex
+        cmp POP+1,x
+        bne .differ
+        lda WY
+        cmp POP,x
+        beq .same
+.differ bcs .down               ; it was more then
+        lda #0
+        beq .draw
+.down   lda #4
+        bne .draw
+.same   lda #8
+.draw   clc
+        adc #<CardWords
+        sta tptr
+        lda #>CardWords
+        adc #0
+        sta tptr+1
+        lda #4
+        sta tlen
+        jmp DrawStr
+
+; The last year's books.
+        SUBROUTINE
+CardTax ldx #S_TAX
+        bne .kept
+CardKeep
+        ldx #S_KEEP
+.kept   jsr StatRd
+        sta WX
+        inx
+        jsr StatRd
+        tay
+        lda WX
+        jmp CardNum
+CardSign
+        lda #" "
+        sta DIG
+        ldx #"+"
+        lda NETS
+        beq .sign
+        ldx #"-"
+.sign   stx DIG+1
+        lda #2
+        jmp CardZp
+CardNet lda NET
+        ldy NET+1
+        jmp CardNum
+CardFunds
+        lda FUNDS
+        ldy FUNDS+1
+        jmp CardNum
+
+; The last year's grade, and the worst of what is wrong now.
+        SUBROUTINE
+CardGrade
+        ldx #S_GRADE
+        jsr StatRd
+        tax
+        lda CardGrades,x
+        sta DIG
+        lda #" "
+        sta DIG+1
+        lda #2
+        jmp CardZp
+CardWarn
+        ldx #36
+        lda DEBT
+        cmp #2
+        bcs .draw               ; bankrupt
+        ldx #24
+        cmp #1
+        bcs .draw               ; in debt
+        ldx #12
+        lda POWOK
+        beq .draw               ; short of power
+        ldx #0
+.draw   txa
+        clc
+        adc #<CardWarns
+        sta tptr
+        lda #>CardWarns
+        adc #0
+        sta tptr+1
+        lda #12
+        sta tlen
+        jmp DrawStr
+
+; CardNum: the number in A (low) and Y (high), 0 to 9999, as four characters
+; at tcol.
+        SUBROUTINE
+CardNum sta WX
+        sty WY
+        ldx #0
+.place  ldy #"0"
+.sub    sec
+        lda WX
+        sbc CardTenLo,x
+        pha
+        lda WY
+        sbc CardTenHi,x
+        bcc .done
+        sta WY
+        pla
+        sta WX
+        iny
+        bne .sub
+.done   pla
+        sty DIG,x
+        inx
+        cpx #3
+        bne .place
+        lda WX
+        ora #"0"
+        sta DIG+3
+        lda #4
+; CardZp: draw A characters from DIG at tcol.
+CardZp  sta tlen
+        lda #DIG
+        sta tptr
+        lda #0
+        sta tptr+1
+        jmp DrawStr
+
+CardTenLo   .byte <1000, <100, <10
+CardTenHi   .byte >1000, >100, >10
+CardGrades  .byte "ABCDF-"
+CardWords   .byte "  UP", "DOWN", "SAME"
+CardRanks   .byte "    CAMP", " VILLAGE", "    TOWN", "    CITY"
+CardWarns   .byte "            ", " NEEDS POWER", "     IN DEBT", "    BANKRUPT"
+CardLines
+        .byte "REPORT CARD ", "     YEAR 00"
+        .byte "RANK        ", "            "
+        .byte "PEOPLE      ", "  0000      "
+        .byte "SHOPS       ", "  0000      "
+        .byte "WORKS       ", "  0000      "
+        .byte "LAST YEAR TA", "X      +0000"
+        .byte "LAST YEAR UP", "KEEP   -0000"
+        .byte "LAST YEAR GA", "IN      0000"
+        .byte "FUNDS       ", "       $0000"
+        .byte "GRADE -     ", "            "

@@ -2,7 +2,7 @@
 
 A city-building game for the Atari 2600. You found a town on empty land and grow it one lot at a time: roads, houses, shops, works, power. The town is too big for one screen, so it is cut into blocks, and each block is a screen. The name is Lot & Block, chosen 2026-12-12.
 
-**Status, 2026-12-13:** this brief, a "coming soon" web page in `site/`, one painting in `art/`, and two test ROMs: `look-test/`, which draws a block of lots, and `grow-test/`, where marked lots are built on by themselves, everything costs money, tax comes in each year, and a town that cannot pay goes bankrupt. It is a small game on a small world, with no title screen yet.
+**Status, 2026-12-13:** this brief, a "coming soon" web page in `site/`, one painting in `art/`, and two test ROMs: `look-test/`, which draws a block of lots, and `grow-test/`, where marked lots are built on by themselves, everything costs money, tax comes in each year, a town that cannot pay goes bankrupt, and a report card grades each year. It is a small game on a small world, with no title screen yet.
 
 The name is the surveyor's term for how town land is written down: every parcel is a lot inside a block. It is also the shape of the game.
 
@@ -26,6 +26,7 @@ Michael settled these on 2026-12-12.
 | The game starts on bare land, with no starter town | 2026-12-13: "be good to start with a blank slate". A starter town may be one of the levels |
 | There will be levels: easy, normal and hard | The same day. What differs between them is worked out with the title screen. Money, costs, tax and the way to lose are the things a level can change |
 | A month of about four seconds in the full game is fine | The same day |
+| A report card: a short one at each year's end, and the full one when asked for | The same day, after he played the grow test with money in it. The grow test has both: a grade in the year's news, and a REPORT tool |
 | The manual says it was inspired by the city-building programs of the past, most of all those on the Commodore 64 | His wording, 2026-12-12 |
 
 Everything below this line is a proposal.
@@ -110,4 +111,4 @@ Lot & Block takes a kind of game, the city builder, and nothing from any one pub
 
 ## Next step
 
-Michael plays the grow test with money in it (`grow-test/README.md` says what to look at). Then the full world: 64 blocks in the cartridge's RAM, and the survey map on held fire. The title screen and the levels come after that.
+Michael plays the grow test with its report card (`grow-test/README.md` says what to look at). Then the full world: 64 blocks in the cartridge's RAM, and the survey map on held fire. The title screen and the levels come after that.

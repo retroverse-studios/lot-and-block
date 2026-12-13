@@ -1,5 +1,5 @@
 ; Seed: copy the starting world from ROM to the world's RAM, 12 lots a unit,
-; then go to the block. RESET in the block comes back here. The world is
+; clear the town's kept numbers, then go to the block. RESET in the block comes back here. The world is
 ; bare land. With the right difficulty switch at A the starter town is laid
 ; over it: a road, a power station and ten marked lots.
 
@@ -25,10 +25,11 @@ SeedWork
 .again  lda SLEFT
         bmi .out                ; done
         bne .more
+        TIME_LEFT 36
+        bcc .out
+        jsr SeedStats
         bit SWCHB               ; bit 7: the right difficulty switch
         bpl .go
-        TIME_LEFT 30
-        bcc .out
         jsr SeedStarter
 .go     lda #$80
         sta SLEFT
@@ -73,3 +74,17 @@ SeedStarter
         dec SCNT
         bpl .lot
         rts
+
+; The town's kept numbers start at 0, with no grade yet.
+        SUBROUTINE
+SeedStats
+        ldx #NSTATS-2
+        stx SCNT
+.zero   ldx SCNT
+        lda #0
+        jsr StatWr
+        dec SCNT
+        bpl .zero
+        ldx #S_GRADE
+        lda #NO_GRADE
+        jmp StatWr

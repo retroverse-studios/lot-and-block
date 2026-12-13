@@ -335,6 +335,8 @@ SimShift
 ; town, which U holds. Upkeep goes out: KEEP_ROAD for each road lot,
 ; KEEP_STATION for each station, KEEP_PARK for each park. A town that cannot
 ; pay has nothing left and is in debt; twice running, it is bankrupt.
+; The tax, the upkeep, the year's grade and the three counts are kept in
+; the cartridge's RAM for the report card (card.inc).
         IF KEEP_ROAD != 1 || KEEP_STATION != 20 || KEEP_PARK != 5
             ECHO "SimYear has the costs of upkeep built in: change it with them"
             ERR
@@ -363,7 +365,13 @@ SimYear lda #0
         sta NET+1
         dex
         bne .mul
-.keep   lda CROAD               ; U = upkeep: the roads,
+.keep   ldx #S_TAX              ; kept for the report card
+        lda NET
+        jsr StatWr
+        inx
+        lda NET+1
+        jsr StatWr
+        lda CROAD               ; U = upkeep: the roads,
         sta U
         lda CROAD+1
         sta UH
@@ -386,7 +394,13 @@ SimYear lda #0
         sta U
         bcc .net
         inc UH
-.net    sec                     ; NET = tax - upkeep
+.net    ldx #S_KEEP
+        lda U
+        jsr StatWr
+        inx
+        lda UH
+        jsr StatWr
+        sec                     ; NET = tax - upkeep
         lda NET
         sbc U
         sta NET
@@ -434,7 +448,43 @@ SimYear lda #0
         sta FUNDS+1
 .paid   lda #0
         sta DEBT
-.news   lda #200                ; the year's news, for a few seconds
+.news   ldx #0                  ; the year's grade: A, and one lower for each of
+        lda NETS                ; a year that lost money,
+        beq .g1
+        inx
+.g1     lda DEBT                ; a bill the town could not pay,
+        beq .g2
+        inx
+.g2     lda POWOK               ; too little power,
+        bne .g3
+        inx
+.g3     stx SLOT
+        ldx #S_YPOP             ; and people no more than a year before
+        jsr StatRd
+        sta WX
+        inx
+        jsr StatRd
+        sta WY
+        lda WX
+        cmp POP
+        lda WY
+        sbc POP+1
+        bcc .g4
+        inc SLOT
+.g4     lda DEBT                ; and a bankrupt town gets F
+        cmp #2
+        bcc .g5
+        lda #4
+        sta SLOT
+.g5     ldx #S_GRADE
+        lda SLOT
+        jsr StatWr
+        ldx #5                  ; this year's end is the next one's year before
+.kept   lda POP,x
+        jsr StatWr
+        dex
+        bpl .kept
+        lda #200                ; the year's news, for a few seconds
         sta MSG
         lda TD
         ora #$16                ; with the funds

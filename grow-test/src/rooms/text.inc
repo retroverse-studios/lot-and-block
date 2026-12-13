@@ -5,7 +5,7 @@
 ;   ON HOUSE   2NEED HSW PWR        the lot under the cursor, what the town needs
 ;
 ; At a year's end the lot's place shows the year's news for a few seconds:
-;   YR02 +0264                      tax less upkeep
+;   YR02 +0264 B                    tax less upkeep, and the year's grade
 ; and for good when the town is bankrupt:
 ;   BANKRUPT
 ;
@@ -36,6 +36,8 @@ BlockText
         lda TOOL                ; the tax tools show the rate
         cmp #T_TAXUP
         bcc .out
+        cmp #T_REPORT
+        bcs .out
         lda RATE
         ora #"0"
         sta DIG
@@ -208,8 +210,12 @@ BlockText
         sta tcol
         lda #4
         jsr BlockZp
-        lda #" "
+        lda #" "                ; and the year's grade
         sta DIG
+        ldx #S_GRADE
+        jsr StatRd
+        tax
+        lda TextGrade,x
         sta DIG+1
         lda #10
         sta tcol
@@ -291,6 +297,7 @@ TextNeed    .byte "NEED"
 TextNeedChar .byte "HSW"
 TextPwr     .byte " PWR"
 TextNoPwr   .byte "    "
+TextGrade   .byte "ABCDF-"
 TextBankrupt .byte "BANKRUPT    "
 TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96
 TextMul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80

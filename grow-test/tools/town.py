@@ -20,15 +20,18 @@ WW, WH = BW * NBX, BH * NBY
 GRASS, TREES, WATER, ROAD, HOUSE, SHOP, WORKS, POWER, PARK = range(9)
 KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK"]
 # A tool: its name, the kind of lot it makes, and what it costs. The last two
-# change the rate of tax and make nothing.
+# three make nothing: two change the rate of tax, one shows the report card.
 TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 20), ("WORKS", WORKS, 30),
          ("POWER", POWER, 500), ("PARK", PARK, 50), ("CLEAR", GRASS, 5),
-         ("TAX UP", None, 0), ("TAX DOWN", None, 0)]
+         ("TAX UP", None, 0), ("TAX DOWN", None, 0), ("REPORT", None, 0)]
 T_TAXUP = 7
+T_REPORT = 9                # shows the report card, and makes nothing
 START_FUNDS = 2000
 MAX_FUNDS = 9999
 START_RATE = 5              # the rate of tax, 0 to 9
 KEEP_ROAD, KEEP_STATION, KEEP_PARK = 1, 20, 5       # what each costs to keep, a year
+RANKS = [(120, "CITY"), (40, "TOWN"), (10, "VILLAGE"), (0, "CAMP")]     # a town's rank, by its people
+GRADES = "ABCDF"            # a year's grade: A, and one lower for each thing wrong
 
 ROAD_BASE = 16              # tiles 16 to 31: a road, by which neighbours are road
 N, E, S, W = 1, 2, 4, 8
@@ -356,6 +359,11 @@ class Town:
     every size of every building. Upkeep goes out: each road lot, station and
     park. If the town cannot pay, its funds are 0 and it is in debt. In debt
     at two year ends running, it is bankrupt, and the rules stop.
+
+    Each year's end gives a grade. It starts at A and is one lower for each
+    of: the year lost money, the town could not pay, the power stations
+    cannot serve the town, and the people are no more than a year before.
+    A bankrupt town gets F.
     """
 
     def __init__(self, w):
@@ -372,6 +380,9 @@ class Town:
         self.rate = START_RATE
         self.debt = 0
         self.net = 0                        # the last year's tax less upkeep
+        self.tax = self.keep = 0            # and each of the two
+        self.grade = None                   # and its grade, 0 (A) to 4 (F)
+        self.then = (0, 0, 0)               # people, shops and works at the last year's end
         self.changed = []                   # (wx, wy) of lots the last step changed
 
     @property
@@ -381,6 +392,24 @@ class Town:
     @property
     def months(self):
         return self.year * 12 + self.mon
+
+    def card(self):
+        """The ten lines of the report card."""
+        rank = next(name for least, name in RANKS if self.pop >= least)
+        now = (self.pop, self.shops, self.works)
+        word = ["UP" if a > b else "DOWN" if a < b else "SAME" for a, b in zip(now, self.then)]
+        warn = "BANKRUPT" if self.bankrupt else "IN DEBT" if self.debt else "" if self.powok else "NEEDS POWER"
+        grade = "-" if self.grade is None else GRADES[self.grade]
+        return [f"REPORT CARD      YEAR {self.year:02d}",
+                f"RANK{rank:>20}",
+                f"PEOPLE        {self.pop:04d}{word[0]:>6}",
+                f"SHOPS         {self.shops:04d}{word[1]:>6}",
+                f"WORKS         {self.works:04d}{word[2]:>6}",
+                f"LAST YEAR TAX      +{self.tax:04d}",
+                f"LAST YEAR UPKEEP   -{self.keep:04d}",
+                f"LAST YEAR GAIN     {'-' if self.net < 0 else '+'}{abs(self.net):04d}",
+                f"FUNDS              ${self.funds:04d}",
+                f"GRADE {grade}{warn:>17}"]
 
     def get(self, x, y):
         return self.w[y][x] if 0 <= x < WW and 0 <= y < WH else 0
@@ -394,9 +423,9 @@ class Town:
 
     def use(self, tool, x, y):
         """The player uses tool number `tool` on the lot at x, y. -> done?"""
-        if self.bankrupt:
-            return False
         name, kind, cost = TOOLS[tool]
+        if tool == T_REPORT or self.bankrupt:
+            return False
         if kind is None:
             new = self.rate + (1 if tool == T_TAXUP else -1)
             if not 0 <= new <= 9:
@@ -463,13 +492,17 @@ class Town:
             self.year = min(99, self.year + 1)
             tax = 2 * sizes * self.rate
             keep = self.croad * KEEP_ROAD + self.stn * KEEP_STATION + self.cpark * KEEP_PARK
-            self.net = tax - keep
+            self.tax, self.keep, self.net = tax, keep, tax - keep
             if self.funds + self.net < 0:
                 self.funds = 0
                 self.debt += 1
             else:
                 self.funds = min(MAX_FUNDS, self.funds + self.net)
                 self.debt = 0
+            self.grade = (self.net < 0) + (self.debt > 0) + (not self.powok) + (self.pop <= self.then[0])
+            if self.bankrupt:
+                self.grade = 4
+            self.then = (self.pop, self.shops, self.works)
         self.cnt = [0, 0, 0]
         self.cstn = self.croad = self.cpark = 0
 
@@ -498,8 +531,9 @@ def main(out):
         f.write("ToolKind .byte " + ",".join(str(k or 0) for _, k, _ in TOOLS) + "\n")
         f.write("CostLo  .byte " + ",".join(str(c & 255) for _, _, c in TOOLS) + "\n")
         f.write("CostHi  .byte " + ",".join(str(c >> 8) for _, _, c in TOOLS) + "\n")
-        f.write(f"NTOOLS = {len(TOOLS)}\nT_TAXUP = {T_TAXUP}\nPOWER_CAP = {CAP}\n")
+        f.write(f"NTOOLS = {len(TOOLS)}\nT_TAXUP = {T_TAXUP}\nT_REPORT = {T_REPORT}\nPOWER_CAP = {CAP}\n")
         f.write(f"START_FUNDS = {START_FUNDS}\nMAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\n")
+        f.write("".join(f"RANK_{name} = {least}\n" for least, name in RANKS if least))
         f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\n")
     with open(os.path.join(out, "names.inc"), "w") as f:
         f.write("; Written by tools/town.py. A tool's line is 12 characters, a kind's name 10.\nToolName\n")

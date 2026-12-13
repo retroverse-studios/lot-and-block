@@ -5,13 +5,14 @@ tools/town.py (class Town).
 
 After every frame the model is stepped to the lot the cartridge has reached,
 and the two must be the same: all 864 lots, the counts, the needs, the funds,
-the rate of tax and the debt. What the player does is given to the model at
+the rate of tax, the debt, and the numbers kept for the report card. What the player does is given to the model at
 the moment the cartridge does it. The picture and the text must be the
 model's too, and every frame 262 lines.
 
 The script founds a town on bare land, lets it grow for three years, puts
 the tax up, then spends everything and stops taxing until the town is
-bankrupt.
+bankrupt. It asks for the report card at the start, after three years and
+when bankrupt.
 """
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,6 +27,7 @@ import town                         # noqa: E402
 RAM_WORLD = 1
 ROM = os.path.join(ROOT, "build", "growtown.bin")
 SYM = os.path.join(ROOT, "build", "growtown.sym")
+STATS = 0x3E0                               # the kept numbers, in the world's RAM bank
 TOOL = {name: i for i, (name, _, _) in enumerate(town.TOOLS)}
 
 
@@ -61,6 +63,11 @@ def main():
             bad.append((lab.n, "needs differ"))
         if (word("FUNDS"), lab.z("RATE"), lab.z("DEBT")) != (t.funds, t.rate, t.debt):
             bad.append((lab.n, "money differs", (word("FUNDS"), lab.z("RATE"), lab.z("DEBT")), (t.funds, t.rate, t.debt)))
+        kept = lab.m.e3ram[RAM_WORLD][STATS:STATS + 11]
+        got = [kept[i] + 256 * kept[i + 1] for i in range(0, 10, 2)] + [kept[10]]
+        want = list(t.then) + [t.tax, t.keep, 5 if t.grade is None else t.grade]
+        if got != want:
+            bad.append((lab.n, "kept numbers differ", got, want))
 
     def frame(*a, **k):
         lab.frame(*a, **k)
@@ -136,11 +143,35 @@ def main():
         money = f" ${t.funds:04d} P{t.pop:04d}"
         r.append((top[12:] == money and low[12:] == need, f"{what}: the text says {top[12:]!r} and {low[12:]!r}"))
 
+    def card_ok(what):
+        """Ask for the report card, read it, and put the block back."""
+        tool("REPORT")
+        for _ in range(3):
+            frame(fire=True)
+        frames(30)
+        at = (lab.z("SWX"), lab.z("SWY"), lab.z("MSG"))
+        frames(60)
+        got = [lab.text(row, G) for row in range(0, 80, 8)]
+        want = t.card()
+        r.append((got == want, f"{what}, the report card is the model's: " + " / ".join(" ".join(g.split()) for g in got)
+                  + ("" if got == want else f"; WANTED {want}")))
+        stray = [d for d in lab.picture() if d[1] % 8 >= 5]
+        r.append((not stray, f"and nothing of the block shows between its lines ({len(stray)} stray dots)"))
+        r.append(((lab.z("SWX"), lab.z("SWY"), lab.z("MSG")) == at and lab.z("CARD") == CARD_DONE, "and the town waits while it is up"))
+        for _ in range(3):
+            frame(fire=True)
+        frames(3)
+        r.append((lab.z("CARD") == 0, "fire puts the block back"))
+        picture_ok("after the card")
+        text_ok("and")
+
+    CARD_DONE = lab.sym["CARD_PIECES"] + 1
     lab.frames(60)
     sync()
     r.append((lab.z("room") == 1 and not bad and t.w == town.world(), "it starts on bare land: a river and woods, nothing built"))
     r.append((t.funds == town.START_FUNDS and lab.text(64, G) == "ROAD     $10 $2000 P0000", f"with $2000: {lab.text(64, G)!r}"))
     picture_ok("at the start")
+    card_ok("at the start")
 
     # found a town: a road, houses above it, shops and works below, a power station
     tool("ROAD")
@@ -181,9 +212,10 @@ def main():
     y1 = t.funds
     r.append((not bad and t.net != 0, f"the first year's end: tax less upkeep is {t.net:+d}, and the funds are ${y1}"))
     settle()
-    news = f"YR{t.year:02d} {'-' if t.net < 0 else '+'}{abs(t.net):04d}  "
+    news = f"YR{t.year:02d} {'-' if t.net < 0 else '+'}{abs(t.net):04d} {town.GRADES[t.grade]}"
     r.append((lab.text(72, G)[:12] == news, f"the year's news: {lab.text(72, G)[:12]!r}"))
     frames(260)
+    card_ok("part way through year 2")
     r.append((lab.text(72, G)[:10] == "ON WATER  ", f"which gives way to the lot's name: {lab.text(72, G)[:12]!r}"))
     while t.year < 3:
         frame()
@@ -191,6 +223,7 @@ def main():
               f"after three years: people {t.pop}, shops {t.shops}, works {t.works}, ${t.funds}, {t.net:+d} a year"))
     picture_ok("with the town grown")
     text_ok("then")
+    card_ok("after three years")
 
     # tax: up to 9, and no further
     tool("TAX UP")
@@ -200,9 +233,13 @@ def main():
     settle()
     r.append((t.rate == 9 and refused and lab.text(64, G)[:12] == "TAX UP    9%", f"tax up four times: {lab.text(64, G)[:12]!r}, and no higher"))
     pop = t.pop
+    while t.pop >= t.then[0] and t.year < 6:
+        frame()
+    card_ok("with people leaving")
     while t.year < 6:
         frame()
     r.append((not bad and t.pop < pop, f"three years at 9: people leave, {pop} down to {t.pop}; the year brought {t.net:+d}"))
+    r.append((t.grade >= 1, f"and the grade is {town.GRADES[t.grade]}, since the people did not go up"))
 
     # ruin: no tax, and everything spent
     tool("TAX DOWN")
@@ -230,6 +267,7 @@ def main():
     use()
     frames(120)
     r.append((not bad and (lab.z("SWX"), lab.z("SWY")) == at and t.w == was, "the rules have stopped, and nothing more can be built"))
+    card_ok("bankrupt")
     lab.press(reset=True)
     lab.frames(60)
     r.append((ram_world(lab) == town.world() and word("FUNDS") == town.START_FUNDS and lab.z("DEBT") == 0,

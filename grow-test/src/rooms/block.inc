@@ -4,10 +4,13 @@
 ; The stick moves a cursor from lot to lot, and off an edge to the next
 ; block. Fire builds with the tool chosen. Fire held with left or right, or
 ; SELECT, chooses the tool. RESET lays the sample world out again.
+; The REPORT tool puts the report card (card.inc) over the block until fire
+; is pressed again, and the town waits while it is up.
 
 B_DRAW_TICKS    = 17            ; drawing one lot: 15 ticks at most, measured by run_rom.py, and 2 to spare
 B_SIM_TICKS     = 32            ; one step of the rules, the year's sums with it: measured the same way
 B_TEXT_TICKS    = TEXT_TICKS+10 ; half a line of text made of several pieces
+B_CARD_TICKS    = 29            ; a piece of the report card: 26.3 ticks at most, measured the same way
 B_SPEED         = 8             ; lots a frame: a month, 864 lots, takes 108 frames, nearly two seconds
 
 ; Called once when the room is entered. The picture is already clear.
@@ -27,6 +30,7 @@ BlockInit
         sta FDOWN
         sta FUSED
         sta SND
+        sta CARD
         ldx #SIMZP_END-SIMZP-1  ; the rules start afresh
 .zero   sta SIMZP,x
         dex
@@ -59,9 +63,22 @@ BlockWork
         lda SPEED
         sta SIMN
         jsr BlockSwitches
-        jsr BlockInput
+        lda CARD
+        beq .play
+        jsr CardInput           ; the report card is up: the town waits
+        jmp .units
+.play   jsr BlockInput
         jsr BlockTick
-.units  lda QN                  ; lots that changed come first
+.units  lda CARD
+        beq .lots
+        cmp #CARD_PIECES+1      ; the card, a piece a unit, until it is all drawn
+        bcs .done
+        TIME_LEFT B_CARD_TICKS
+        bcc .done
+        jsr CardCall
+        jmp .units
+.done   rts
+.lots   lda QN                  ; lots that changed come first
         beq .full
         TIME_LEFT B_DRAW_TICKS
         bcc .out
@@ -304,6 +321,24 @@ BlockPrevTool
         sta TOOL
         bne .ok
 
+; The controls while the report card is up: fire puts the block back, and
+; RESET starts again.
+        SUBROUTINE
+CardInput
+        lda btnNew
+        and #$01
+        beq .noreset
+        lda #ROOM_SEED
+        sta nextroom
+        rts
+.noreset
+        lda btnNew
+        bpl .stay
+        lda #0
+        sta CARD
+        jmp BlockFlip
+.stay   rts
+
 ; BlockQueue: draw the lot at X, Y again soon. Lots off the block, and more
 ; than the queue holds, are let go.
         SUBROUTINE
@@ -323,15 +358,24 @@ BlockQueue
         inc QN
 .no     rts
 
-; BlockBuild: use the tool. The last two tools move the rate of tax. The
-; rest put their kind of lot under the cursor, if the town can pay, and not
+; BlockBuild: use the tool. REPORT shows the report card, bankrupt or not.
+; TAX UP and TAX DOWN move the rate of tax. The rest put their kind of lot under the cursor, if the town can pay, and not
 ; on water. A bankrupt town builds nothing.
         SUBROUTINE
 BlockBuild
-        lda DEBT
+        ldx TOOL
+        cpx #T_REPORT
+        bne .tool
+        lda #1                  ; the report card, from its first piece
+        sta CARD
+        lda #0
+        sta QN
+        sta SND
+        sta AUDV0
+        rts
+.tool   lda DEBT
         cmp #2
         bcs .no1
-        ldx TOOL
         cpx #T_TAXUP
         bcc .lot
         beq .up

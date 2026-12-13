@@ -8,7 +8,8 @@ CX      ds 1                    ; the cursor's lot in it, 0-11 and 0-7
 CY      ds 1
 OX      ds 1                    ; where the cursor was
 OY      ds 1
-FLIP    ds 1                    ; not 0: this move went to another block
+FLIP    = t0                    ; not 0: this move went to another block
+CARD    ds 1                    ; not 0: the report card is shown. 1 on: its next piece to draw, and 1
 DX      ds 1                    ; drawing the whole block: the next lot. DY = 8: done
 DY      ds 1
 QN      ds 1                    ; lots waiting to be drawn again
