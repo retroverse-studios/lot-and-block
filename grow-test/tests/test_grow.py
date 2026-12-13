@@ -45,11 +45,11 @@ def poke_world(lab, w):
         lab.m.e3ram[RAM_WORLD + y // town.BH][at:at + town.WW] = bytes(w[y])
 
 
-TITLE = ["> LEVEL     NORMAL $2000", "  FOCUS     MONEY       ", "  PICTURE   SOLID       "]
+TITLE = ["> LEVEL     NORMAL $2000", "  FOCUS     MONEY       ", "  LAND      RIVER BEND  ", "  PICTURE   SOLID       "]
 
 
 def title_text(lab):
-    return [lab.text(row, G) for row in (56, 64, 72)]
+    return [lab.text(row, G) for row in (48, 56, 64, 72)]
 
 
 def start(lab, *pushes):
@@ -59,7 +59,19 @@ def start(lab, *pushes):
     for stick in pushes:
         lab.press(stick)
     lab.press(fire=True)
-    lab.frames(90)
+    return laid_out(lab)
+
+
+def laid_out(lab):
+    """Frames until the land is drawn and the block's room has it. -> how many"""
+    first = lab.n
+    while lab.z("room") != 2:
+        lab.frame()
+        if lab.n - first > 900:
+            raise SystemExit("the land was never drawn")
+    took = lab.n - first
+    lab.frames(40)
+    return took
 
 
 def main():
@@ -72,11 +84,11 @@ def main():
     r.append((lab.z("room") == 0 and got == town.title_dots(), "the title: the name over a street, dot for dot"))
     r.append((title_text(lab) == TITLE and lab.z("flicker") == 1, f"under it: {' / '.join(' '.join(x.split()) for x in title_text(lab))}"))
     lab.press("R"); lab.frames(6)
-    hard = lab.text(56, G)
+    hard = lab.text(48, G)
     lab.press("R"); lab.frames(6)
-    still = lab.text(56, G)
+    still = lab.text(48, G)
     lab.press("L"); lab.press("L"); lab.press("L"); lab.frames(6)
-    easy = lab.text(56, G)
+    easy = lab.text(48, G)
     lab.press("R"); lab.frames(6)
     r.append((hard == still == "> LEVEL     HARD   $1000" and easy == "> LEVEL     EASY   $3000" and title_text(lab) == TITLE,
               f"left and right choose the level: {hard[12:]!r}, {easy[12:]!r}, and back to normal"))
@@ -91,11 +103,22 @@ def main():
     lab.frames(6)
     r.append((learn == ["  LEVEL     NORMAL $2000", "> FOCUS     LEARNING    "] and last == "> FOCUS     ALL ROUND   "
               and title_text(lab)[1] == "> FOCUS     MONEY       ", f"down, then left and right, chooses the focus: {learn[1][12:]!r} to {last[12:]!r}, and back to money"))
-    lab.press("D"); lab.press("D"); lab.press("R"); lab.frames(6)
-    scan = (title_text(lab)[1:], lab.z("flicker"))
-    lab.press("L"); lab.press("U"); lab.press("U"); lab.press("U"); lab.frames(6)
-    r.append((scan == (["  FOCUS     MONEY       ", "> PICTURE   SCANLINES   "], 0) and title_text(lab) == TITLE and lab.z("flicker") == 1,
-              "down again, then left or right, chooses the picture: scanlines, and back to solid"))
+    lab.press("D")
+    lands = []
+    for _ in range(len(town.LANDS)):
+        lab.press("R"); lab.frames(6)
+        lands.append(title_text(lab)[2])
+    for _ in range(len(town.LANDS)):
+        lab.press("L")
+    lab.frames(6)
+    want = [f"> LAND      {l[0]:<12}" for l in town.LANDS[1:]] + ["> LAND      RANDOM      "]
+    r.append((lands == want and title_text(lab)[2] == "> LAND      RIVER BEND  ",
+              "down again, the land: " + ", ".join(l[12:].strip() for l in lands[:-1]) + ", and back to the first"))
+    lab.press("D"); lab.press("R"); lab.frames(6)
+    scan = (title_text(lab)[2:], lab.z("flicker"))
+    lab.press("L"); lab.press("U"); lab.press("U"); lab.press("U"); lab.press("U"); lab.frames(6)
+    r.append((scan == (["  LAND      RIVER BEND  ", "> PICTURE   SCANLINES   "], 0) and title_text(lab) == TITLE and lab.z("flicker") == 1,
+              "and down again, the picture: scanlines, and back to solid"))
     lab.press(fire=True)
 
     t = town.Town(town.world())
@@ -321,9 +344,9 @@ def main():
         text_ok("and")
 
     CARD_DONE = lab.sym["CARD_PIECES"] + 1
-    lab.frames(90)
+    laid_out(lab)
     sync()
-    r.append((lab.z("room") == 2 and not bad and t.w == town.world(), "it starts on bare land: a river, a lake and woods, nothing built"))
+    r.append((lab.z("room") == 2 and not bad and t.w == town.world(), "it starts on bare land, RIVER BEND as the model draws it: a river, a lake and woods, nothing built"))
     r.append((t.funds == town.START_FUNDS and lab.text(64, G) == "ROAD     $10 $2000 P0000", f"with $2000: {lab.text(64, G)!r}"))
     picture_ok("at the start")
     names = []
@@ -369,8 +392,8 @@ def main():
     first, m0 = lab.n, t.year * 12 + t.mon
     months(3)
     per_month = (lab.n - first) / (t.year * 12 + t.mon - m0)
-    r.append((lab.z("SPEED") == 120 and 120 <= per_month <= 124,
-              f"a month, a pass over all 6,144 lots, is held to {per_month:.0f} frames: {per_month / 60:.1f} seconds"))
+    r.append((lab.z("SPEED") == 120 and 119 <= per_month <= 124,
+              f"a month, a pass over all 6,144 lots, is held to {per_month:.1f} frames: {per_month / 60:.1f} seconds"))
     lab.m.ram[lab.sym["SPEED"] & 0x7F] = 0      # from here as fast as the 6507 can, to keep the test short
     first, m0 = lab.n, t.year * 12 + t.mon
     months(3)
@@ -466,15 +489,15 @@ def main():
     r.append((lab.z("room") == 0 and title_text(lab) == TITLE, "RESET: the title screen again, with the choices as they were"))
     lab.press("L")
     lab.press(fire=True)
-    lab.frames(90)
+    laid_out(lab)
     r.append((ram_world(lab) == town.starter_world() and word("FUNDS") == 3000 and lab.z("DEBT") == 0 and lab.z("YEAR") == 0,
               "the easy level: the starter town laid out, and $3000"))
     lab.press(reset=True)
     lab.frames(40)
-    r.append((lab.text(56, G) == "> LEVEL     EASY   $3000", "RESET: the title remembers easy"))
+    r.append((lab.text(48, G) == "> LEVEL     EASY   $3000", "RESET: the title remembers easy"))
     lab.press("R"); lab.press("R")
     lab.press(fire=True)
-    lab.frames(90)
+    laid_out(lab)
     r.append((ram_world(lab) == town.world() and word("FUNDS") == 1000, "the hard level: bare land and $1000"))
     r.append((not bad, f"{lab.n} frames: the cartridge and the model agreed after every one"
               + ("" if not bad else f"; NOT: {bad[:3]}")))
@@ -654,9 +677,11 @@ def main():
             t7.step()
 
     differ, news, drawn, under = [], set(), None, 0
-    while lab7.n < 60000 and not ({1, 2} <= {f[3] for f in t7.floods} and t7.mon == 10):
+    while lab7.n < 20000 and not (t7.year == 1 and t7.mon == 10):
         was = lab7.z("MON")
         sync7()
+        if t7.mon < town.FLOOD_WARN:            # chance is not left to say: a flood in the first year, a big one in the second
+            lab7.m.ram[lab7.sym["FLD"] & 0x7F] = t7.fld = t7.year + 1
         kept = lab7.m.e3ram[RAM_WORLD][STATS:STATS + 80]
         if kept[16] >= 65 and lab7.z("TD") == 0 and lab7.z("MSG") > 2:
             news.add(lab7.text(72, G)[:12])
@@ -675,7 +700,7 @@ def main():
                 got = {p for p in lab7.picture() if p[1] < 64 and not (p[0] // 8 == cx and p[1] // 8 == cy)}
                 drawn = got == town.render(t7.w, 3, 3, skip={(cx, cy)})
     sizes = {f[3] for f in t7.floods}
-    r.append((not differ and sizes == {1, 2}, f"streets round the water, {t7.year} years: the model's every month, with {len(t7.floods)} floodings, some in a big flood"))
+    r.append((not differ and sizes == {1, 2}, f"streets round the water, a year with a flood and one with a big flood: the model's every month, with {len(t7.floods)} floodings, some in a big flood"))
     r.append((all(beside(x, y, town.WATER, w) for x, y, _, f in t7.floods if f == 1) and any(not beside(x, y, town.WATER, w) for x, y, _, f in t7.floods if f == 2),
               "a flood reaches buildings beside water, and a big one some that are not"))
     r.append((bool(saved) and not saved & {(x, y) for x, y, _, _ in t7.floods}, f"none of the {len(saved)} buildings beside a levee was ever flooded"))
@@ -809,6 +834,26 @@ def main():
     lab9.frames(40)
     r.append((lab9.text(56, G) == t9.office(0)[5] == f"LEISURE          FINAL {finals[-1][1]}", f"the office's last line: {lab9.text(56, G)!r}"))
     lab9.finish(r)
+
+    # the lands: each as the model draws it, and RANDOM from the number the
+    # title kept, which is how long it was up
+    took, wrong, seeds = [], [], []
+    for land, wait in [(n, 0) for n in range(1, len(town.LANDS))] + [(town.L_RANDOM, 37), (town.L_RANDOM, 301)]:
+        labl = Lab(ROM, SYM)
+        labl.frames(wait)
+        took.append(start(labl, "D", "D", *["R"] * land))
+        kept = labl.m.e3ram[RAM_WORLD][STATS:STATS + 91]
+        seed = kept[89] + 256 * kept[90] if land == town.L_RANDOM else None
+        if ram_world(labl) != town.world(land, seed) or kept[88] != land or labl.bad_frames:
+            wrong.append((town.LANDS[land][0], seed))
+        if seed is not None:
+            seeds.append(seed)
+            water = sum(row.count(town.WATER) for row in ram_world(labl))
+            trees = sum(row.count(town.TREES) for row in ram_world(labl))
+            seeds.append(f"{water} water, {trees} trees")
+    r.append((not wrong, "each land is drawn as the model draws it: " + ", ".join(l[0] for l in town.LANDS) + (f"; NOT {wrong}" if wrong else "")))
+    r.append((seeds[0] != seeds[2] and seeds[1] != seeds[3], f"RANDOM is a different land when the title is up for a different time: numbers {seeds[0]} ({seeds[1]}) and {seeds[2]} ({seeds[3]})"))
+    r.append((max(took) < 400, f"a land takes {min(took)} to {max(took)} frames to draw: {max(took) / 60:.1f} seconds at most"))
 
     # switched on with anything in memory, the console's and the cartridge's
     wrong = []

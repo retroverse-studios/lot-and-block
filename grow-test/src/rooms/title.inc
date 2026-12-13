@@ -1,10 +1,11 @@
 ; Title: the game's name in big letters over a street of its own buildings,
-; and three choices under it.
+; and four choices under it.
 ;
 ;   > LEVEL     NORMAL $2000        easy, normal or hard: the money to start with.
 ;                                   Easy also starts with a small town laid out
 ;     FOCUS     MONEY               what the final grade, in year 25, is for:
 ;                                   money, learning, leisure or all round
+;     LAND      RIVER BEND          one of five lands, or RANDOM: a new one each game
 ;     PICTURE   SOLID
 ;
 ; Up and down choose the line, left and right change it, fire starts. The
@@ -35,6 +36,11 @@ TitleInit
         sta TFOC
         cmp #4
         bcs .fresh
+        ldx #S_LAND
+        jsr StatRd
+        sta TLAND
+        cmp #NLANDS
+        bcs .fresh
         ldx #S_PICT
         jsr StatRd
         sta TPIC
@@ -44,6 +50,7 @@ TitleInit
         sta TLEVEL
         lda #0
         sta TFOC
+        sta TLAND
         lda #1
         sta TPIC
 .set    lda TPIC
@@ -52,7 +59,7 @@ TitleInit
         sta TSEL
         sta TX
         sta TY
-        lda #$3F
+        lda #$FF
         sta TTD
         lda #<TitlePic
         sta TSRC
@@ -66,7 +73,10 @@ TitleWork
         cmp #0
         beq .first
         jmp .units
-.first  ldx #LAMP               ; the TV type switch: yellow, or green
+.first  inc TRND                ; how long the title has been up
+        bne .lamp
+        inc TRND+1
+.lamp   ldx #LAMP               ; the TV type switch: yellow, or green
         lda SWCHB
         and #$08
         bne .col
@@ -84,6 +94,15 @@ TitleWork
         ldx #S_FOCUS
         lda TFOC
         jsr StatWr
+        ldx #S_LAND
+        lda TLAND
+        jsr StatWr
+        inx                     ; S_RSEED
+        lda TRND
+        jsr StatWr
+        inx
+        lda TRND+1
+        jsr StatWr
         ldx #S_MAGIC
         lda #KEPT
         jsr StatWr
@@ -97,7 +116,7 @@ TitleWork
         and #$20                ; down: the next line
         beq .up
         lda TSEL
-        cmp #2
+        cmp #3
         bcs .side
         inc TSEL
         bne .marks
@@ -107,8 +126,8 @@ TitleWork
         lda TSEL
         beq .side
         dec TSEL
-.marks  lda TTD                 ; the three lines' names again, with the mark
-        ora #$15
+.marks  lda TTD                 ; the four lines' names again, with the mark
+        ora #$55
         sta TTD
 .side   lda joyNew
         and #$C0
@@ -117,11 +136,25 @@ TitleWork
         beq .lvl
         dex
         beq .focus
+        dex
+        beq .land
         lda TPIC                ; the picture: either way is the other one
         eor #1
         sta TPIC
         sta flicker
-        lda #$20
+        lda #$80
+        bne .ask
+.land   bit joyNew              ; the land: RANDOM is the last
+        bpl .lleft
+        lda TLAND
+        cmp #NLANDS-1
+        bcs .units
+        inc TLAND
+        bne .ldraw
+.lleft  lda TLAND
+        beq .units
+        dec TLAND
+.ldraw  lda #$20
         bne .ask
 .focus  bit joyNew              ; the focus: four of them
         bpl .fleft
@@ -188,9 +221,9 @@ TitleTile
         inc TY
 .out    rts
 
-; TitleText: draw the lowest piece asked for in TTD. Pieces 0, 2 and 4 are
-; the three lines' names, with the mark on the stick's line; 1 is the level,
-; 3 the focus and 5 the picture.
+; TitleText: draw the lowest piece asked for in TTD. Pieces 0, 2, 4 and 6
+; are the four lines' names, with the mark on the stick's line; 1 is the
+; level, 3 the focus, 5 the land and 7 the picture.
         SUBROUTINE
 TitleText
         ldx #0
@@ -229,9 +262,15 @@ TitleText
 .value  cpy #1
         bcc .level
         beq .focus
+        cpy #2
+        beq .land
         ldy TPIC
         lda #<TitlePict
         ldx #>TitlePict
+        bne .twelve
+.land   ldy TLAND
+        lda #<LandNames
+        ldx #>LandNames
         bne .twelve
 .focus  ldy TFOC
         lda #<FocusNames
@@ -249,9 +288,10 @@ TitleText
 .draw   jmp DrawStr
 
 TitleBit    .byte 1, 2, 4, 8, 16, 32, 64, 128
-TitleRow    .byte 56, 64, 72
-TitleMul12  .byte 0, 12, 24, 36, 48, 60
+TitleRow    .byte 48, 56, 64, 72
+TitleMul12  .byte 0, 12, 24, 36, 48, 60, 72, 84
 TitleNames  .byte "  LEVEL     ", "> LEVEL     "
             .byte "  FOCUS     ", "> FOCUS     "
+            .byte "  LAND      ", "> LAND      "
             .byte "  PICTURE   ", "> PICTURE   "
 TitlePict   .byte "SCANLINES   ", "SOLID       "

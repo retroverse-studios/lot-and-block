@@ -70,6 +70,8 @@ S_SRV           = 80            ; 6 bytes: the people in blocks each service ser
 S_FINAL         = 86            ; the final grade + 1, once given: 0 before
 S_END           = 87
 S_FOCUS         = 87            ; the focus chosen on the title screen: kept with the level
+S_LAND          = 88            ; and the land,
+S_RSEED         = 89            ; and 2 bytes: the number a RANDOM land is drawn from
 KEPT            = $A5
 KEPT2           = $3C
 NO_GRADE        = 5
@@ -96,6 +98,10 @@ SEEDZP_END
         org SHAREDZP_END
         include "rooms/block_zp.inc"
 BLOCKZP_END
+        IF SEEDZP_END > WX
+            ECHO "Seed's variables reach WX and WY, which it uses to find a lot"
+            ERR
+        ENDIF
         IF SEEDZP_END > $F4 || BLOCKZP_END > $F4
             ECHO "a room's variables leave under 12 bytes for the stack"
             ERR

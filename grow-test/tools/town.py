@@ -399,24 +399,104 @@ def zone_tiles():
     return [rows_of(PICS[n]) for n in ZONES]
 
 
-def world():
-    """The starting world: a river, a lake and woods, and nothing built."""
-    rnd = random.Random(2600)
+# The lands. The cartridge keeps no map: it draws each land from a number,
+# woods first, then lakes, then rivers, and this is the same sum. A land is
+# its name, the number, how many clumps of woods and how many lakes, what
+# to add to a lake's size (0 to 2), and its rivers: bit 0 one down the west,
+# 1 down the east, 2 across the north, 3 across the south, and bit 4 makes
+# them three lots wide, not two. The last land is RANDOM: the number comes
+# from how long the title screen was up, and the rest from the number.
+# Nothing is ever drawn on the block the game starts in.
+LANDS = [("RIVER BEND", 0x2600, 50, 1, 2, 0b00001),
+         ("LAKELAND", 0x1977, 40, 5, 2, 0b00000),
+         ("FOREST", 0x6507, 150, 1, 0, 0b01000),
+         ("CROSSING", 0x0C0D, 45, 0, 0, 0b10110),
+         ("PLAINS", 0x4B1D, 12, 0, 0, 0b00000),
+         ("RANDOM", 0, 0, 0, 0, 0)]
+L_RANDOM = len(LANDS) - 1
+CLUMP = 12                  # trees in a clump of woods
+BANDS = [(24, 42), (64, 86), (4, 19), (38, 56)]     # where each river may run: its first lot's least and most
+HOME = (46, 61, 22, 33)     # no lake comes within this: columns, then rows
+CIRC = {r: [int(math.sqrt(r * r - d * d) + 0.5) for d in range(r + 1)] for r in range(3, 9)}   # half a lake's width, by row from its middle
+
+
+class Rng:
+    """The cartridge's chance for lands: a 16-bit shift register."""
+
+    def __init__(self, seed):
+        self.s = seed or 1
+
+    def step(self):
+        c = self.s & 1
+        self.s >>= 1
+        if c:
+            self.s ^= 0xB400
+
+    def byte(self):
+        for _ in range(8):
+            self.step()
+        return self.s & 255
+
+    def two(self):
+        self.step()
+        self.step()
+        return self.s & 3
+
+
+def land_params(land, seed=None):
+    """-> the chance, clumps, lakes, size, rivers of a land."""
+    name, number, clumps, lakes, size, rivers = LANDS[land]
+    rng = Rng(number if seed is None else seed)
+    if land == L_RANDOM:
+        clumps = rng.byte() & 127
+        lakes = (rng.byte() & 3) + (rng.byte() & 1)
+        size = rng.byte() & 1
+        rivers = rng.byte() & 31
+    return rng, clumps, lakes, size, rivers
+
+
+def world(land=0, seed=None):
+    """A land: woods, lakes and rivers, and nothing built."""
+    rng, clumps, lakes, size, rivers = land_params(land, seed)
     w = [[GRASS] * WW for _ in range(WH)]
-    for _ in range(170):                                    # woods, in clumps
-        cx, cy = rnd.randrange(WW), rnd.randrange(WH)
-        for _ in range(rnd.randrange(3, 12)):
-            x, y = cx + rnd.randrange(-2, 3), cy + rnd.randrange(-1, 2)
-            if 0 <= x < WW and 0 <= y < WH:
-                w[y][x] = TREES
-    for y in range(WH):                                     # the river, top to bottom
-        x = 40 + round(4 * math.sin(y / 6.0) + 1.5 * math.sin(y / 2.3))
-        for dx in (0, 1):
-            w[y][x + dx] = WATER
-    for y in range(WH):                                     # a lake in the south-east
-        for x in range(WW):
-            if ((x - 76) / 8.0) ** 2 + ((y - 47) / 4.5) ** 2 + 0.25 * math.sin(x * 1.7 + y) < 1:
-                w[y][x] = WATER
+
+    def put(x, y, kind):
+        if 0 <= x < WW and 0 <= y < WH:
+            w[y][x] = kind
+
+    for _ in range(clumps):                                 # woods: each clump a short walk
+        while True:
+            x = rng.byte() & 127
+            if x < WW:
+                break
+        y = rng.byte() & 63
+        for _ in range(CLUMP):
+            put(x, y, TREES)
+            d = rng.two()
+            x, y = ((x, y - 1), (x + 1, y), (x, y + 1), (x - 1, y))[d]
+            x, y = x & 255, y & 255
+    while lakes:                                            # lakes: a row at a time
+        cx = 8 + (rng.byte() & 63) + (rng.byte() & 15)
+        cy = 8 + (rng.byte() & 31) + (rng.byte() & 15)
+        r = 3 + (rng.byte() & 3) + size
+        if cx + r + 1 >= HOME[0] and cx - r - 1 <= HOME[1] and cy + r >= HOME[2] and cy - r <= HOME[3]:
+            continue                                        # too near the start: another
+        for dy in range(-r, r + 1):
+            hw = CIRC[r][abs(dy)] + (rng.two() & 1)
+            for x in range(cx - hw, cx + hw + 1):
+                put(x, cy + dy, WATER)
+        lakes -= 1
+    wide = 2 + (rivers >> 4 & 1)
+    for bit in range(4):                                    # rivers: each wanders in its band
+        if not rivers >> bit & 1:
+            continue
+        lo, hi = BANDS[bit]
+        p = lo + (rng.byte() & 15)
+        for t in range(WH if bit < 2 else WW):
+            for k in range(wide):
+                put(*((p + k, t) if bit < 2 else (t, p + k)), WATER)
+            d = rng.two()
+            p = max(lo, min(hi, p + (-1 if d == 0 else 1 if d == 1 else 0)))
     return w
 
 
@@ -865,7 +945,7 @@ BIG = {
 ##..##""",
     " ": "\n" + "\n".join(["......"] * 8),
 }
-TITLE_ROWS = 56             # the title's picture: 7 rows of 12 tiles. The menu is text, under it
+TITLE_ROWS = 48             # the title's picture: 6 rows of 12 tiles. The menu is text, under it
 STREET = ["trees0", "house3", "house3", "shop3", "park", "house", "works3", "power", "shop", "house3", "house1", "trees1"]
 
 
@@ -873,7 +953,7 @@ def title_dots():
     """The title screen's picture: the name in big letters over a street of
     the game's own buildings. {(column, row)}."""
     lit = set()
-    for line, top in (("LOT &", 2), ("BLOCK", 22)):
+    for line, top in (("LOT &", 0), ("BLOCK", 18)):
         for i, ch in enumerate(line):
             for y, row in enumerate(BIG[ch].strip("\n").split("\n")):
                 assert len(row) == 6, (ch, row)
@@ -882,8 +962,8 @@ def title_dots():
                         lit |= {(10 + i * 16 + x * 2 + dx, top + y * 2 + dy) for dx in (0, 1) for dy in (0, 1)}
     for i, name in enumerate(STREET):
         for y, b in enumerate(rows_of(PICS[name])):
-            lit |= {(i * 8 + x, 42 + y) for x in range(8) if b & (0x80 >> x)}
-    lit |= {(x, 51) for x in range(BW * 8)}                 # the ground
+            lit |= {(i * 8 + x, 36 + y) for x in range(8) if b & (0x80 >> x)}
+    lit |= {(x, 45) for x in range(BW * 8)}                 # the ground
     assert all(0 <= x < 96 and 0 <= y < TITLE_ROWS for x, y in lit)
     return lit
 
@@ -892,7 +972,7 @@ def main(out):
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "title.inc"), "w") as f:
         lit = title_dots()
-        f.write("; Written by tools/town.py. The title's picture as 7 rows of 12 tiles, 8 rows each, top row first.\n")
+        f.write("; Written by tools/town.py. The title's picture as rows of 12 tiles, 8 rows each, top row first.\n")
         f.write(f"TITLE_TILE_ROWS = {TITLE_ROWS // 8}\nTitlePic\n")
         for ty in range(TITLE_ROWS // 8):
             for tx in range(BW):
@@ -901,6 +981,9 @@ def main(out):
         f.write("; A level's line on the title screen, 12 characters.\nLevelNames\n")
         for name, funds, _ in LEVELS:
             f.write(f'        .byte "{name:<7}${funds:<4}"\n')
+        f.write("LandNames\n")
+        for land in LANDS:
+            f.write(f'        .byte "{land[0]:<12}"\n')
         f.write("FocusNames\n")
         for name in FOCUS:
             f.write(f'        .byte "{name:<12}"\n')
@@ -912,12 +995,21 @@ def main(out):
         for i, rows in enumerate(zone_tiles()):
             f.write("        .byte " + ",".join(f"${b:02X}" for b in rows) + f"   ; {ZONES[i]}\n")
     with open(os.path.join(out, "world.inc"), "w") as f:
-        f.write(f"; Written by tools/town.py. The starting world, {WW} lots by {WH}: 2 bits a lot,\n"
-                "; the first in a byte's top bits, a row a line.\nWorld\n")
-        for row in world():
-            assert max(row) < 4
-            packed = [row[i] << 6 | row[i + 1] << 4 | row[i + 2] << 2 | row[i + 3] for i in range(0, WW, 4)]
-            f.write("        .byte " + ",".join(f"${b:02X}" for b in packed) + "\n")
+        f.write("; Written by tools/town.py. The lands (see LANDS there), and the starter town.\n")
+        f.write(f"NLANDS = {len(LANDS)}\nL_RANDOM = {L_RANDOM}\nCLUMP = {CLUMP}\n")
+        f.write(f"HOME_X0 = {HOME[0]}\nHOME_X1 = {HOME[1]}\nHOME_Y0 = {HOME[2]}\nHOME_Y1 = {HOME[3]}\n")
+        for label, i in (("LandLo", None), ("LandHi", None), ("LandClumps", 2), ("LandLakes", 3), ("LandSize", 4), ("LandRivers", 5)):
+            vals = [(l[1] & 255 if label == "LandLo" else l[1] >> 8) if i is None else l[i] for l in LANDS]
+            f.write(f"{label} .byte " + ",".join(str(v) for v in vals) + "\n")
+        f.write("BandLo  .byte " + ",".join(str(lo) for lo, _ in BANDS) + "\n")
+        f.write("BandHi  .byte " + ",".join(str(hi) for _, hi in BANDS) + "\n")
+        f.write("; Half a lake's width by row from its middle, for sizes 3 to 8, and where each size's rows start.\n")
+        offs, data = [], []
+        for r in range(3, 9):
+            offs.append(len(data))
+            data += CIRC[r]
+        f.write("CircOff .byte " + ",".join(str(o) for o in offs) + "\n")
+        f.write("Circ    .byte " + ",".join(str(d) for d in data) + "\n")
         st = starter()
         at = [0xF000 + (y % BH) * WW + x for x, y, _ in st]
         f.write("; The starter town: each lot's RAM bank (less the first), where it is read there, and the lot.\n")

@@ -8,9 +8,9 @@ The second ROM. The look test's block of lots, with a town that grows by itself,
 
 ![The report card](shots/card.png)
 
-![The survey map: a river, a lake and one short road](shots/map.png)
+![The survey map of RIVER BEND: a river and a lake](shots/map.png)
 
-The world is the full size: 8 blocks by 8, which is 6,144 lots. It has a title screen and three levels. There are no disasters yet.
+The world is the full size: 8 blocks by 8, which is 6,144 lots. It has a title screen with three levels, four things to aim for and six lands, and fires and floods.
 
 ## Play it
 
@@ -43,7 +43,22 @@ FOCUS is what the game is about. A month into year 25 the town gets a final grad
 | LEISURE | The report card's LEISURE grade; F if the town is in debt |
 | ALL ROUND | The worst of MONEY, SAFE, LEARN and LEISURE on the report card |
 
-The focus cannot be changed during a game: a goal you can swap stops being a goal. The three choices are remembered until the console is switched off. The title no longer says FIRE TO START, to make room for the third line.
+LAND is the ground the game is played on. Five are always the same, and RANDOM is a new one each game.
+
+| Land | What it has |
+| --- | --- |
+| RIVER BEND | A river down the west, one large lake, some woods |
+| LAKELAND | Five lakes, no river |
+| FOREST | Thick woods, a river across the south, a small lake |
+| CROSSING | Wide rivers: one down the east and one across the north |
+| PLAINS | Almost nothing: a few trees, no water, so no floods |
+| RANDOM | Woods, up to four lakes and up to four rivers, by chance |
+
+![The survey map of CROSSING: two wide rivers](shots/map-crossing.png) ![The survey map of LAKELAND: five lakes](shots/map-lakeland.png)
+
+No map is stored in the cartridge. It draws each land from a number: clumps of woods, then lakes, then rivers that wander inside a band. A named land has its own number; RANDOM takes its number from how long the title screen was up, so it is different every game. Nothing is drawn across the block the game starts in. Michael asked for a choice of lands with one random, on 2026-12-13, so that games differ and each land asks for a different town.
+
+The focus cannot be changed during a game: a goal you can swap stops being a goal. The four choices are remembered until the console is switched off. The title no longer says FIRE TO START, to make room for the lines.
 
 In the game:
 
@@ -174,7 +189,7 @@ A month is held to **at least 120 frames, two seconds** (`B_SPEED` in `src/rooms
 7. Are fires too many or too few, and is $200 for a fire house a fair price? Is "FIRE IN E4" on the news line enough to notice, with no sound yet?
 8. Are floods too often, and too hard or too soft? Is a levee at $30 a lot worth it against staying back from the water?
 9. Do the four grades and the focus make four different games? Are the MONEY marks ($8000 for an A) and year 25 right?
-10. Is the title clear without FIRE TO START?
+10. Is the title clear without FIRE TO START? Do the lands play differently, and is a RANDOM land ever unfair (too much water)?
 11. Does the grade feel fair? And is a city by year 25 too easy or too hard? The year is a guess.
 12. Is the map readable? Woods are not shown, and a marked lot looks the same as a full building.
 13. Does a month of two seconds still feel right on the big world?
