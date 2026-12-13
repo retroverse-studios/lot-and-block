@@ -20,14 +20,14 @@ START_BX, START_BY = 4, 3   # the block shown first
 WW, WH = BW * NBX, BH * NBY
 
 GRASS, TREES, WATER, ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE, LEVEE, SCHOOL = range(12)
-KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK", "FIRE HS", "LEVEE", "SCHOOL"]
+KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK", "SAFETY", "LEVEE", "SCHOOL"]
 # The three services. Each serves the block it stands in, and has a rank, 0
 # to 2, where a building has its size: the player builds rank 0, and the
 # town promotes one in four to rank 1 and one in sixteen to rank 2. Rank 1
 # also serves the blocks touching its own, rank 2 two blocks each way.
 SERVICES = [PARK, FIRE, SCHOOL]
 S_PARK, S_FIRE, S_SCHOOL = range(3)
-SVC_NAMES = ["PARK", "SPORTS GND", "ARENA", "FIRE HOUSE", "FIRE STN", "HOSPITAL", "SCHOOL", "COLLEGE", "UNIVERSITY"]
+SVC_NAMES = ["PARK", "SPORTS GND", "ARENA", "WATCH HSE", "STATION", "HEADQTRS", "SCHOOL", "COLLEGE", "UNIVERSITY"]
 SVC_KEEP = [1, 4, 2]        # what each costs to keep a year, in KEEP_PARKs
 # What the town does about a service's ranks, decided once a year: nothing,
 # or change one building from a rank to another. Chance picks which.
@@ -49,7 +49,7 @@ FINAL_FUNDS = [8000, 6000, 4000, 2000]      # MONEY: the funds for an A, B, C an
 # four make nothing: two change the rate of tax, one shows the report card
 # and one the survey map.
 TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 20), ("WORKS", WORKS, 30),
-         ("POWER", POWER, 500), ("PARK", PARK, 50), ("FIRE HS", FIRE, 200), ("SCHOOL", SCHOOL, 100), ("LEVEE", LEVEE, 30), ("CLEAR", GRASS, 5),
+         ("POWER", POWER, 500), ("PARK", PARK, 50), ("SAFETY", FIRE, 200), ("SCHOOL", SCHOOL, 100), ("LEVEE", LEVEE, 30), ("CLEAR", GRASS, 5),
          ("OFFICE", None, 0)]
 T_OFFICE = 10                # opens the town office: the tax, the report card and the survey map
 OFFICE = ["      TOWN OFFICE       ", "    TAX RATE       %    ", "    REPORT CARD         ",
@@ -64,6 +64,8 @@ START_RATE = 5              # the rate of tax, 0 to 9
 KEEP_ROAD, KEEP_STATION, KEEP_PARK = 1, 20, 5       # what each costs to keep, a year
 KEEP_FIRE = 20              # a fire house, and a school: counted in parks (SVC_KEEP)
 KEEP_SCHOOL = 10
+CRIME_R = 0xA3              # a shop is robbed when chance gives this, in a town of CRIME_POP people or more
+CRIME_POP = 200
 FIRE_R = 0x5D               # a building catches fire when chance gives this: one visit in 255
 GOAL_YEAR = 25              # the goal: a city, 120 people, by the end of this year
 RANKS = [(120, "CITY"), (40, "TOWN"), (10, "VILLAGE"), (0, "CAMP")]     # a town's rank, by its people
@@ -642,6 +644,7 @@ class Town:
         self.pend = [0, 0, 0]                       # the change waiting for each service: an index of P_FROM
         self.srv = [0, 0, 0]                        # people in blocks each service serves, counted in month SUBJ_MON
         self.subj = [None, None, None]              # and the grade that gives each: leisure, safety, learning
+        self.rob, self.robs = 0, []         # the sizes of shops robbed this year, and (wx, wy, months) of every robbery
         self.fires = []                     # (wx, wy, months) of every fire, in order
         self.fld = 0                        # this year's flood: 0 none, 1 a flood, 2 a big one
         self.floods = []                    # (wx, wy, months, fld) of every building flooded
@@ -764,10 +767,15 @@ class Town:
                         self.srv[s] += size
             r = self.random()
             if r == FIRE_R:
-                if size and not self.served(S_FIRE, x, y):
-                    self.w[y][x] = k | view
+                if size and not self.served(S_FIRE, x, y):      # a fire takes a size off it
+                    self.w[y][x] = k | size - 1 << 4 | view
                     self.changed.append((x, y))
                     self.fires.append((x, y, self.months))
+            elif r == CRIME_R:
+                if z == 1 and size and self.pop >= CRIME_POP and not self.served(S_FIRE, x, y):
+                    if self.rob + size < 256:           # a robbed shop pays no tax this year
+                        self.rob += size
+                    self.robs.append((x, y, self.months))
             elif (self.fld and self.mon == FLOOD_MON and size and self.wet(x, y)):
                 self.w[y][x] = k | size << 4 | FLOODED | self.view(z, x, y)
                 self.changed.append((x, y))
@@ -857,7 +865,8 @@ class Town:
         if self.mon == 12:
             self.mon = 0
             self.year = min(99, self.year + 1)
-            tax = min(MAX_SUM, 2 * (sizes + self.cval) * self.rate)
+            tax = min(MAX_SUM, 2 * max(0, sizes + self.cval - self.rob) * self.rate)
+            self.rob = 0
             keep = min(MAX_SUM, self.croad * KEEP_ROAD + self.stn * KEEP_STATION + self.cpark * KEEP_PARK)
             self.tax, self.keep, self.net = tax, keep, tax - keep
             if self.funds + self.net < 0:

@@ -473,7 +473,7 @@ SeedStats
         ldy #S_END
         jsr StatZero
         ldx #S_VAL
-        ldy #S_VAL+2
+        ldy #S_ROB+1
         jsr StatZero
         ldx #S_SUBJ+2           ; no grades yet
 .none   lda #NO_GRADE

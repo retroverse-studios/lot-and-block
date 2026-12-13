@@ -136,7 +136,11 @@ SimLot  ldx SWX
         cmp #FIRE_R             ; one visit in 255: fire
         bne .nofire
         jmp .fire
-.nofire jsr SimFloodMon         ; in a flood's month every building looks about it,
+.nofire cmp #CRIME_R            ; and as often, a robbery
+        bne .nocrime
+        jmp .crime
+.nocrime
+        jsr SimFloodMon         ; in a flood's month every building looks about it,
         bcs .look
         lda RND                 ; in others one in four, by chance
         and #3
@@ -328,7 +332,19 @@ SimLot  ldx SWX
         jmp SimMonth
 .out    rts
 
-.fire   lda LVL                 ; a bare lot has nothing to burn
+.crime  lda ZK                  ; a robbery: a shop, in a town of some size
+        cmp #2
+        bne .fout
+        lda POP+1
+        bne .city
+        lda POP
+        cmp #CRIME_POP
+        bcc .fout
+.city   lda #$80
+        bne .hit
+.fire   lda #0
+.hit    sta DIRT                ; bit 7: a robbery, not a fire
+        lda LVL                 ; a bare lot has nothing to burn or to take
         beq .fout
         jsr SimBlock
         stx SLOT
@@ -339,15 +355,16 @@ SimLot  ldx SWX
         ldx SLOT
         lda tbuf+1
         and SimBit,x
-        bne .fout               ; a fire house serves the block, and puts it out
+        bne .fout               ; safety serves the block: nothing happens
         lda MSG                 ; the news, unless there is news up already
-        bne .burn
+        bne .done
         lda DIG+1
         asl
         asl
         asl
         sec                     ; + 1
         adc SLOT
+        ora DIRT
         ldx #S_NEWS
         jsr StatWr
         lda #NEWS_FRAMES
@@ -355,9 +372,16 @@ SimLot  ldx SWX
         lda TD
         ora #$14
         sta TD
-.burn   lda #0                  ; it burns down to the bare lot
-        sta LVL
+.done   lda DIRT
+        bmi .robbed
+        dec LVL                 ; a fire takes a size off the building
         jmp .write
+.robbed ldx #S_ROB              ; a robbed shop pays no tax this year
+        jsr StatRd
+        clc
+        adc LVL
+        bcs .fout               ; (255 sizes are counted, and no more)
+        jsr StatWr
 .fout   jmp .next
 
 .service
@@ -810,7 +834,22 @@ SimYear lda #0
         plp
         adc UH
         sta UH
-        asl U                   ; U = sizes x 2
+        ldx #S_ROB              ; and a robbed shop not at all
+        jsr StatRd
+        sta DIG
+        lda #0
+        jsr StatWr
+        sec
+        lda U
+        sbc DIG
+        sta U
+        bcs .robd
+        dec UH
+        bpl .robd
+        lda #0
+        sta U
+        sta UH
+.robd   asl U                   ; U = sizes x 2
         rol UH
         lda #0                  ; NET = U x the rate
         sta NET

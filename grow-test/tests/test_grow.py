@@ -557,10 +557,14 @@ def main():
         if lab4.z("MON") != was:
             starts.append(lab4.n)
             kept = lab4.m.e3ram[RAM_WORLD][STATS:STATS + 11]
+            if lab4.m.e3ram[RAM_WORLD][STATS + 93] != t4.rob:
+                differ.append(-lab4.n)
             got = (lab4.z("POP") + 256 * lab4.z("POP", 1), lab4.z("FUNDS") + 256 * lab4.z("FUNDS", 1),
                    kept[6] + 256 * kept[7], kept[8] + 256 * kept[9], kept[10])
             if got != (t4.pop, t4.funds, t4.tax, t4.keep, 5 if t4.grade is None else t4.grade) or ram_world(lab4) != t4.w:
                 differ.append(lab4.n)
+    r.append((len(t4.robs) > 5 and all(t4.w[y][x] & 15 == town.SHOP for x, y, _ in t4.robs),
+              f"crime: {len(t4.robs)} robberies in the city's two years, all of shops, and the sizes robbed match the model's every month"))
     pass_frames = (starts[-1] - starts[1]) / (len(starts) - 2)
     built = sum(1 for row in w for lot in row if lot & 15 >= town.ROAD)
     lab4.frames(40)

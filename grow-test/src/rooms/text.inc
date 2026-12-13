@@ -9,6 +9,7 @@
 ;   NOW A CITY!                     in the year the town reaches 120 people: the goal
 ; when a building burns down, and no other news is up:
 ;   FIRE IN E4                      the block it was in
+;   ROBBERY E4                      a shop robbed, and the block
 ; and in a flood year:
 ;   WATER RISING                    a month before the flood
 ;   FLOOD!  or  BIG FLOOD!          when it comes
@@ -25,6 +26,7 @@
 ; while it is 18 to 15.
 ;   the year's: rising for a profit, falling for a loss, low in debt
 ;   a fire: an alarm     water rising: two low notes     a flood: a rumble
+;   a robbery: low, and a step down
 ;   the final grade: a fanfare
 ; A note is one byte: the pitch in its low 5 bits, the kind of sound in its
 ; top 3, and 0 is silence. Each tune is stored last note first.
@@ -58,6 +60,7 @@ SndStep lda TD
         jsr StatRd
         tax
         beq .quiet              ; the year's news, on its way out
+        bmi .rob
         lda #12                 ; a fire
         cpx #65
         bcc .add
@@ -68,6 +71,8 @@ SndStep lda TD
         cpx #68
         bcc .add
         lda #24                 ; the final grade
+        bne .add
+.rob    lda #28
 .add    ora t0
 .play   tax
         lda SndNote,x
@@ -91,6 +96,7 @@ SndNote .byte $8B, $8F, $93, $97        ; a profit: rising
         .byte $00, $C3, $00, $C3        ; water rising: two low notes
         .byte $FA, $F2, $EC, $E8        ; a flood: a rumble, falling
         .byte $87, $8F, $8B, $8F        ; the final grade
+        .byte $C9, $00, $C5, $C5        ; a robbery: low, and a step down
 
         SUBROUTINE
 BlockText
@@ -158,9 +164,12 @@ BlockText
         jsr StatRd
         cmp #0
         beq .year
+        bmi .rob
         cmp #NEWS_RISING
         bcs .flood
         STR TextFire, 8
+        rts
+.rob    STR TextRob, 8
         rts
 .flood  sbc #NEWS_RISING        ; carry is set
         tax
@@ -341,6 +350,7 @@ BlockText
         jsr StatRd
         cmp #0
         beq .sum2
+        and #$7F                ; (a robbery's: the block's name too)
         cmp #NEWS_RISING
         bcc .fire4
         sbc #NEWS_RISING        ; a flood's: the rest of its words
@@ -503,6 +513,7 @@ TextNoPwr   .byte "    "
 TextGrade   .byte "ABCDF-"
 TextCity    .byte "NOW A CITY! "
 TextFire    .byte "FIRE IN "
+TextRob     .byte "ROBBERY "
 TextBankrupt .byte "BANKRUPT    "
 TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120
         IF NTOOLS > 11

@@ -17,6 +17,7 @@ In the order built. All of it is in `grow-test/`, and its test checks each item.
 - [x] Parks worth something: a house beside one grows whatever the tax
 - [x] A goal: a city, 120 people, by year 25
 - [x] Fire, and fire houses: a building burns down now and then, unless its block has a fire house
+- [x] Safety: fire and police in one building. A fire takes a size off; shops in a town of 200 or more are robbed and pay no tax that year
 - [x] Floods, and levees: a flood year in four, a big flood now and then, and a building beside a levee stays dry
 - [x] Services that grow: parks, fire houses and schools serve their block and are promoted by ratio
 - [x] Four subjects on the report card (MONEY, SAFE, LEARN, LEISURE), and a focus chosen on the title that decides the final grade in year 25
@@ -36,7 +37,11 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 2. [x] **A choice of lands.** Five named lands and one RANDOM, chosen on the title screen. The cartridge draws them from a number; no map is stored.
 3. [x] **Land value:** a house beside water, woods or a park has a view. The lot reads `HOUSE +2`, and its size counts twice for tax. It fitted: every frame still keeps time. Not yet done: nothing on the block's picture marks a view, and the `+` in the lot's name is not checked by the test.
 4. [x] **Sound:** a four-note tune with the news: rising for a year in profit, falling for a loss, low in debt, an alarm for a fire, two low notes for water rising, a rumble for a flood, a fanfare for the final grade. A soft tick when a building in view changes. Not done: bankruptcy and reaching the goal have no tune of their own, and nobody has listened to any of it yet: the test only checks which notes are sent to the sound chip.
-5. [ ] **Crime, and police,** as a third thing that goes wrong. Michael asked on 2026-12-13 for it to be kept as a possible later addition; not agreed to build.
+5. [ ] **Four services, agreed 2026-12-14.** Safety (fire and police together), health, learning, leisure.
+   - [x] Safety and crime
+   - [ ] Health: DOCTOR, CLINIC, HOSPITAL, with a wide reach. Sickness comes from works nearby; a park prevents it and health cures it
+   - [ ] Windfalls: STATE GRANT, BOOM YEAR, TOWN FAIR
+   - [ ] Against formula building (put to Michael 2026-12-14, not yet agreed): power stations and top-rank buildings hold the houses beside them small; fire starts in works more often; ranks earned by people and not by the count of buildings; an upgrade goes to a building with houses beside it
 6. [ ] **Traffic:** one car on the roads, drawn with the ball. After the rules are in.
 7. [ ] **Tune the numbers** by playing: costs, tax, the goal's year, the levels.
 8. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.

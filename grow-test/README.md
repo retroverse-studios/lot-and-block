@@ -85,7 +85,7 @@ On the normal level you start on bare land with $2000. Nothing is built until yo
 | HOUSE, SHOP, WORKS | $10, $20, $30 | Marks a lot, shown by four pegs and a sign. People build on it if the town wants one. A building has three sizes |
 | POWER | $500 | A power station |
 | PARK | $50 | A park. Houses in its block grow whatever the tax, and their people do not leave because of tax |
-| FIRE HS | $200 | A fire house. No building in its block burns down |
+| SAFETY | $200 | A watch house: fire and police in one. In its block nothing burns and no shop is robbed |
 | SCHOOL | $100 | A school. Houses in its block can reach full size; elsewhere they stop at size 2 |
 | LEVEE | $30 | A levee. A building beside one is never flooded |
 | CLEAR | $5 | Back to grass |
@@ -123,6 +123,7 @@ The rules, each with what it is for. Every number is a first guess and easy to c
 | A park serves the block it stands in: houses there grow whatever the tax, and their people never leave because of it. $5 a year to keep | A park has to be worth its $50. It makes high tax a plan: served blocks put up with it |
 | Now and then a building catches fire and burns down to its bare marked lot, which is built on again in time. About one building in 255 burns each month, so a town of 20 buildings loses one a year or so. The news says FIRE IN and the block, such as E4 | Something has to go wrong, or a town that makes money needs no more thought |
 | A fire house serves the block it stands in: nothing there burns. It costs $200, and $20 a year to keep | Fire needs an answer that costs money |
+| Fire and police are one building, SAFETY, which grows from watch house to station to headquarters. A fire now takes one size off a building and no longer razes it. In a town of 200 people or more, a shop outside a safety building's blocks is robbed now and then: the news says `ROBBERY E4`, and the shop pays no tax that year | Michael, 2026-12-14: two buildings placed the same way would be one decision made twice, and a real city has police. Crime costs money; fire costs buildings |
 | A school serves the block it stands in: houses there can reach size 3. Elsewhere a house stops at size 2. It costs $100, and $10 a year to keep | It gives the biggest houses, and so the most people and tax, a price |
 | The three services work the same way. Each serves its own block, from the month after it is built: "cover your blocks" is a rule you can see on the map | One rule to learn for three buildings |
 | Services grow with their numbers. You build only the basic one. Of every 4 of a kind the town makes one the middle rank, and of every 16 one the top rank: park, sports ground, arena; fire house, fire station, hospital; school, college, university. One change a year for each kind, and chance picks the building. Clear some and one comes back down | Michael asked for a mix that follows the town's size, on 2026-12-13: more schools give more colleges, and more colleges a university |
