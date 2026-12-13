@@ -139,7 +139,13 @@ SimLot  ldx SWX
         cmp #FIRE_R             ; one visit in 255: fire
         bne .nofire
         jmp .fire
-.nofire cmp #CRIME_R            ; and as often, a robbery
+.nofire cmp #FIRE_R2            ; a works catches fire twice as often
+        bne .nof2
+        ldx ZK
+        cpx #4
+        bne .nof2
+        jmp .fire
+.nof2   cmp #CRIME_R            ; and as often as a fire, a robbery
         bne .nocrime
         jmp .crime
 .nocrime
@@ -224,8 +230,12 @@ SimLot  ldx SWX
         bne .stay
         lda LVL
         beq .stay
+        ldx #S_LUCK             ; (not in the year of a town fair)
+        jsr StatRd
+        cmp #2
+        beq .stay
         dec LVL
-        bpl .write
+        jmp .write
 .stay   lda ZK                  ; sickness: a house, one look in eight,
         bne .well
         lda LVL
@@ -268,15 +278,24 @@ SimLot  ldx SWX
         lda DIRT                ; and a house beside a works stays small
         and #$07
         bne .same
-        lda LVL                 ; and grows past size 2 only where a school serves
+        lda LVL                 ; and grows past size 2 only where a school serves,
         cmp #2
         bcc .grow
+        lda DIRT                ; and not beside an arena or a hospital
+        and #$08
+        bne .same
         lda tbuf+2
         and DIG
         beq .same
 .grow   jsr SimParked           ; the higher the tax, the more luck it takes,
-        bcs .up                 ; but none for a house beside a park
-        clc
+        bcs .up                 ; but none for a house beside a park,
+        lda ZK
+        bne .taxed
+        ldx #S_LUCK             ; or any house in a boom year
+        jsr StatRd
+        cmp #1
+        beq .up
+.taxed  clc
         lda SLOT
         adc #3
         cmp RATE
@@ -434,19 +453,39 @@ SimLot  ldx SWX
         tax
         jsr StatRd
         tay
-        beq .serve
-        lda SvcFrom,y
+        bne .waits
+.toserve
+        jmp .serve
+.waits  lda SvcFrom,y
         cmp LVL
-        bne .serve
+        bne .toserve
+        sty DIG+3
+        jsr SimBeside           ; is it well placed?
         lda RND
         lsr
         bcc .sr
         eor #$B8
 .sr     sta RND
+        ldy DIG+3
+        cpy #3
+        bcs .down
+        lda ACC                 ; up: only a well placed one, one visit in four
+        beq .toserve
+        lda RND
         and #3
-        bne .serve
-        lda SvcTo,y
+        bne .toserve
+        beq .take
+.down   lda ACC                 ; down: a badly placed one at once, another one visit in 16
+        beq .take
+        lda RND
+        and #15
+        bne .toserve
+.take   lda SvcTo,y
         sta LVL
+        clc
+        lda ZK
+        adc #S_PEND
+        tax
         lda #0
         jsr StatWr
         jsr SimGet
@@ -650,20 +689,69 @@ SimLook jsr SimGet
 .notlevee
         cmp #K_TREES
         beq .view
+        cmp #K_POWER            ; a power station is as bad a neighbour as a works
+        beq .dirt
+        cmp #K_HEALTH+$20       ; a hospital is busy
+        beq .busy
         tax
         and #$0F
         cmp #K_PARK             ; a park of any rank
-        beq .view
+        beq .park
         cmp #K_WORKS            ; a works of size 1 or more
         bne .out
         cpx #$16
         bcc .out
-        inc DIRT
+.dirt   inc DIRT
 .out    rts
-.view   lda DIRT
-        ora #$10
+.park   cpx #K_PARK+$20         ; an arena: a view, and busy
+        bne .view
+        lda #$18
+        bne .or
+.busy   lda #$08
+        bne .or
+.view   lda #$10
+.or     ora DIRT
         sta DIRT
         rts
+
+; SimBeside: ACC = how many of the four lots beside the service at WX, WY
+; hold what it is for: a built shop or works for safety, a built house for
+; the others.
+        SUBROUTINE
+SimBeside
+        lda #0
+        sta ACC
+        dec WY
+        jsr .one
+        inc WY
+        inc WX
+        jsr .one
+        dec WX
+        inc WY
+        jsr .one
+        dec WY
+        dec WX
+        jsr .one
+        inc WX
+        rts
+.one    jsr SimGet
+        tax
+        and #$30
+        beq .no
+        txa
+        and #$0F
+        ldy ZK
+        cpy #1
+        beq .safety
+        cmp #K_HOUSE
+        beq .yes
+        rts
+.safety cmp #K_HOUSE+1          ; a shop
+        beq .yes
+        cmp #K_WORKS
+        bne .no
+.yes    inc ACC
+.no     rts
 
 ; SimMonth: the month's sums. This pass's counts become the town's, and
 ; from them what the town wants next month:
@@ -770,7 +858,8 @@ SimMonth
 .nofl   lda MON
         cmp #12
         bcc .month
-        jsr SimYear
+        ldy #3                  ; the year's end, in the sums' slice
+        jsr Sim2Call
 .month  lda MON                 ; the subjects: the people served are counted in one
         cmp #SUBJ_MON           ; month's pass, and graded at its end
         bne .nosrv
@@ -809,7 +898,17 @@ SimMonth
         bne .nofin
         ldy #2
         jsr Sim2Call
-.nofin  ldx #S_VAL              ; the next pass counts the views again
+.nofin  lda MON                 ; two months in, the year's windfall is the news
+        cmp #2
+        bne .noluck
+        ldx #S_LUCK
+        jsr StatRd
+        cmp #0
+        beq .noluck
+        clc
+        adc #NEWS_SICK
+        jsr SimPost
+.noluck ldx #S_VAL              ; the next pass counts the views again
         ldy #S_VAL+2
         jsr StatZero
         lda #0
@@ -829,240 +928,6 @@ SimShift
         rol TH
         dex
         bne .s
-        rts
-
-; SimYear: the year's end. Tax comes in: the rate x 2 for every size in the
-; town, which U holds. Upkeep goes out: KEEP_ROAD for each road lot,
-; KEEP_STATION for each station, KEEP_PARK for each park. A town that cannot
-; pay has nothing left and is in debt; twice running, it is bankrupt.
-; The tax, the upkeep, the year's grade and the three counts are kept in
-; the cartridge's RAM for the report card (card.inc).
-        IF KEEP_ROAD != 1 || KEEP_STATION != 20 || KEEP_PARK != 5 || KEEP_FIRE != 4 * KEEP_PARK
-            ECHO "SimYear has the costs of upkeep built in: change it with them"
-            ERR
-        ENDIF
-        SUBROUTINE
-SimYear lda #0
-        sta MON
-        sta NETS
-        ldx #S_NEWS             ; the news is the year's
-        jsr StatWr
-        lda RND                 ; next year's flood: one year in four, and
-        lsr                     ; one flood in four a big one
-        bcc .fr
-        eor #$B8
-.fr     sta RND
-        ldx #0
-        and #3
-        bne .fset
-        inx
-        lda RND
-        and #$0C
-        bne .fset
-        inx
-.fset   stx FLD
-        lda YEAR
-        cmp #99
-        bcs .tax
-        inc YEAR
-.tax    ldx #S_VAL              ; a house with a view counts twice
-        jsr StatRd
-        clc
-        adc U
-        sta U
-        php
-        inx
-        jsr StatRd
-        plp
-        adc UH
-        sta UH
-        ldx #S_ROB              ; and a robbed shop not at all
-        jsr StatRd
-        sta DIG
-        lda #0
-        jsr StatWr
-        sec
-        lda U
-        sbc DIG
-        sta U
-        bcs .robd
-        dec UH
-        bpl .robd
-        lda #0
-        sta U
-        sta UH
-.robd   asl U                   ; U = sizes x 2
-        rol UH
-        lda #0                  ; NET = U x the rate
-        sta NET
-        sta NET+1
-        ldx RATE
-        beq .keep
-.mul    clc
-        lda NET
-        adc U
-        sta NET
-        lda NET+1
-        adc UH
-        sta NET+1
-        bcs .most               ; too much to count
-        dex
-        bne .mul
-        lda NET
-        cmp #<(MAX_SUM+1)
-        lda NET+1
-        sbc #>(MAX_SUM+1)
-        bcc .keep
-.most   lda #<MAX_SUM           ; a year's tax is counted no higher
-        sta NET
-        lda #>MAX_SUM
-        sta NET+1
-.keep   ldx #S_TAX              ; kept for the report card
-        lda NET
-        jsr StatWr
-        inx
-        lda NET+1
-        jsr StatWr
-        lda CROAD               ; U = upkeep: the roads,
-        sta U
-        lda CROAD+1
-        sta UH
-        lda STN                 ; the stations, 20 each: x 16 and x 4,
-        ldx #2
-        jsr SimShift
-        jsr SimAddT
-        asl T
-        rol TH
-        asl T
-        rol TH
-        jsr SimAddT
-        lda CPARK               ; and the parks, 5 each: x 4 and x 1
-        ldx #2
-        jsr SimShift
-        jsr SimAddT
-        clc
-        lda U
-        adc CPARK
-        sta U
-        bcc .net
-        inc UH
-.net    lda U                   ; nor is its upkeep
-        cmp #<(MAX_SUM+1)
-        lda UH
-        sbc #>(MAX_SUM+1)
-        bcc .kept2
-        lda #<MAX_SUM
-        sta U
-        lda #>MAX_SUM
-        sta UH
-.kept2  ldx #S_KEEP
-        lda U
-        jsr StatWr
-        inx
-        lda UH
-        jsr StatWr
-        sec                     ; NET = tax - upkeep
-        lda NET
-        sbc U
-        sta NET
-        lda NET+1
-        sbc UH
-        sta NET+1
-        bcs .gain
-        inc NETS                ; a loss: turn it over, and take it from the funds
-        sec
-        lda #0
-        sbc NET
-        sta NET
-        lda #0
-        sbc NET+1
-        sta NET+1
-        sec
-        lda FUNDS
-        sbc NET
-        sta FUNDS
-        lda FUNDS+1
-        sbc NET+1
-        sta FUNDS+1
-        bcs .paid
-        lda #0                  ; it cannot pay
-        sta FUNDS
-        sta FUNDS+1
-        inc DEBT
-        bne .news
-.gain   clc
-        lda FUNDS
-        adc NET
-        sta FUNDS
-        lda FUNDS+1
-        adc NET+1
-        sta FUNDS+1
-        bcs .full
-        lda FUNDS               ; no more than MAX_FUNDS
-        cmp #<(MAX_FUNDS+1)
-        lda FUNDS+1
-        sbc #>(MAX_FUNDS+1)
-        bcc .paid
-.full   lda #<MAX_FUNDS
-        sta FUNDS
-        lda #>MAX_FUNDS
-        sta FUNDS+1
-.paid   lda #0
-        sta DEBT
-.news   ldx #0                  ; the year's grade: A, and one lower for each of
-        lda NETS                ; a year that lost money,
-        beq .g1
-        inx
-.g1     lda DEBT                ; a bill the town could not pay,
-        beq .g2
-        inx
-.g2     lda POWOK               ; too little power,
-        bne .g3
-        inx
-.g3     stx SLOT
-        ldx #S_YPOP             ; and people no more than a year before
-        jsr StatRd
-        sta WX
-        inx
-        jsr StatRd
-        sta WY
-        lda WX
-        cmp POP
-        lda WY
-        sbc POP+1
-        bcc .g4
-        lda CROOM               ; unless every house lot is as big as it gets
-        beq .g4
-        inc SLOT
-.g4     lda DEBT                ; and a bankrupt town gets F
-        cmp #2
-        bcc .g5
-        lda #4
-        sta SLOT
-.g5     ldx #S_GRADE
-        lda SLOT
-        jsr StatWr
-        ldx #S_WON              ; the goal: a city. The year it became one is kept
-        jsr StatRd
-        cmp #0
-        bne .goal
-        lda POP+1
-        bne .city
-        lda POP
-        cmp #RANK_CITY
-        bcc .goal
-.city   lda YEAR
-        jsr StatWr
-.goal   ldx #5                  ; this year's end is the next one's year before
-.kept   lda POP,x
-        jsr StatWr
-        dex
-        bpl .kept
-        lda #200                ; the year's news, for a few seconds
-        sta MSG
-        lda TD
-        ora #$16                ; with the funds
-        sta TD
         rts
 
 ; SimAddT: U = U + T.

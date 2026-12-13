@@ -40,14 +40,18 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 5. [ ] **Four services, agreed 2026-12-14.** Safety (fire and police together), health, learning, leisure.
    - [x] Safety and crime
    - [x] Health: DOCTOR, CLINIC, HOSPITAL, with a wide reach: a block each way, then two, then the whole world. Sickness makes a house a size smaller. It comes from a works next door, which a park prevents, and from crowding at size 3, which only health answers
-   - [ ] Windfalls: STATE GRANT, BOOM YEAR, TOWN FAIR
-   - [ ] Against formula building (agreed 2026-12-14): a power station holds the houses beside it small; an ARENA or HOSPITAL holds them at size 2; fire starts in works twice as often; ranks are earned by the town's people, with a gap between earning and losing one; an upgrade goes to a building with the right thing beside it (a shop or works for safety, a house for the others) and a demotion to one with nothing beside it
+   - [x] Windfalls, posted as news two months into the year: STATE GRANT ($500, one year of grade A in four), BOOM YEAR (one year in eight when the town wants houses: houses grow whatever the tax), TOWN FAIR (one in eight when leisure is graded A or B: no one leaves over tax)
+   - [x] Against formula building (agreed 2026-12-14, after Michael put the design to a second model twice): a power station holds the houses beside it small; an ARENA or HOSPITAL holds them at size 2; a works catches fire twice as often; a middle rank is earned for every 64 people and lost under 32, a top rank for every 256 and lost under 128; a rank goes up only on a building with the right thing beside it (a built shop or works for safety, a built house for the others) and comes down first on one with nothing beside it
 6. [ ] **Traffic:** one car on the roads, drawn with the ball. After the rules are in.
 7. [ ] **Tune the numbers** by playing: costs, tax, the goal's year, the levels.
 8. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
 9. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.
 
 ## Small things known
+
+- [ ] A very small town grows more slowly under the new rules: the test's first town has 7 people after three years. For the tuning step.
+- [ ] The stack is full: the console has 12 bytes for it and the deepest call chain uses all 12. A new routine must not nest deeper, or push anything, inside the rules.
+- [ ] The report card's subjects are cut to SAF, HLT, LRN, FUN to fit four on a line.
 
 - [ ] Run the build from a Harmony cartridge on a real console (Michael). Its cartridge type, 3E with 9K of RAM, is untried there.
 - [ ] Drawing a land takes 1 to 4 seconds, with a black screen. A word or two on screen while it draws would help.

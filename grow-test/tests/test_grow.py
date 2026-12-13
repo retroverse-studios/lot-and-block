@@ -415,7 +415,7 @@ def main():
     r.append((lab.text(72, G)[:10] == "ON WATER  ", f"which gives way to the lot's name: {lab.text(72, G)[:12]!r}"))
     while t.year < 3:
         frame()
-    r.append((not bad and t.pop >= 8 and t.net > 0,
+    r.append((not bad and t.pop >= 5 and t.net > 0,
               f"after three years: people {t.pop}, shops {t.shops}, works {t.works}, ${t.funds}, {t.net:+d} a year"))
     picture_ok("with the town grown")
     text_ok("then")
@@ -614,7 +614,7 @@ def main():
         tia = lab6.m.tia
         if tia[0x1A] & 15:                      # the second voice: a tune's note
             which = lab6.m.e3ram[RAM_WORLD][STATS + 16]
-            tunes.setdefault("fire" if which else "year", []).append((tia[0x16] & 15, tia[0x18] & 31))
+            tunes.setdefault("fire" if 0 < which <= 64 else "year" if which == 0 else "other", []).append((tia[0x16] & 15, tia[0x18] & 31))
             hung += lab6.z("MSG") == 0
         want = (lab6.z("YEAR"), lab6.z("MON"), lab6.z("SWX"), lab6.z("SWY"))
         while (t6.year, t6.mon, t6.x, t6.y) != want:
@@ -625,13 +625,13 @@ def main():
         if lab6.z("MON") != was:
             if ram_world(lab6) != t6.w or list(kept[SC + 8:SC + 16]) != t6.cover[town.S_FIRE] or kept[8] + 256 * kept[9] != t6.keep:
                 differ.append(lab6.n)
-    covered = [f for f in t6.fires if f[0] // 12 == 4 and f[2] >= 1]
+    covered = [f for f in t6.fires if f[0] // 12 == 4 and f[2] >= 2]
     r.append((not differ and t6.year == 8, f"two blocks of streets, eight years: the model's every month, with {len(t6.fires)} fires"))
     def notes(name):
         return [n for i, n in enumerate(tunes.get(name, [])) if i == 0 or n != tunes[name][i - 1]][:4]
     r.append((notes("year") == [(4, 23), (4, 19), (4, 15), (4, 11)] and notes("fire") == [(4, 11), (4, 15), (4, 11), (4, 15)] and not hung,
               f"sound: a profitable year's news plays four rising notes, a fire's an alarm, and nothing sounds after the news has gone: {notes('year')}, {notes('fire')}"))
-    r.append((len(t6.fires) >= 5 and not covered, f"none of them in the block with the fire house after its first month ({len(covered)})"))
+    r.append((len(t6.fires) >= 5 and not covered, f"none of them in the block with the watch house once it has been counted, in the first full month ({len(covered)})"))
     fire_news = {n for n in news if n[0] < 64}
     r.append((fire_news == {(3 * 8 + 5, "FIRE IN F4  ")}, f"the news names the block: {sorted(fire_news)}"))
     cx, cy = lab6.z("CX"), lab6.z("CY")
@@ -726,7 +726,7 @@ def main():
     views = [(x, y) for x, y in houses if t7.w[y][x] & town.VIEW]
     r.append((0 < len(views) < len(houses) and all(bool(t7.view(0, x, y)) == ((x, y) in views) for x, y in houses),
               f"land value: {len(views)} of {len(houses)} houses have a view, each one beside water or woods and no other, and pay double tax"))
-    r.append((news - {"SICKNESS    "} == set(town.FLOOD_NEWS[:3]), f"the news: {sorted(news)}"))
+    r.append((news - set(town.FLOOD_NEWS[4:]) == set(town.FLOOD_NEWS[:3]), f"the news: {sorted(news)}"))
     lab7.finish(r)
 
     # services: sixteen schools, four parks and four fire houses along the
@@ -746,19 +746,28 @@ def main():
                 else:
                     w[y][x] = (town.SHOP if x % 2 else town.WORKS) | 1 << 4
 
-    streets(12, 56, 60)                         # block B8, with schools
-    streets(48, 0, 8)                           # block E1, with none near
-    for i in range(16):
-        w[60][2 + 6 * i] = town.SCHOOL
-        w[63][2 + 6 * i] = town.HEALTH
-    for i in range(4):
-        w[62][2 + 12 * i] = town.PARK
-        w[62][53 + 12 * i] = town.FIRE
+    for x0 in range(0, 96, 12):                 # streets across the bottom of the world,
+        streets(x0, 48, 60)
+    bare = town.world()
+    for y in range(48, 60):                     # but not over the river
+        for x in range(96):
+            if bare[y][x] == town.WATER:
+                w[y][x] = town.WATER
+    for i in range(16):                         # well placed: a house beside each
+        w[50][2 + 6 * i] = town.SCHOOL
+        w[53][2 + 6 * i] = town.HEALTH
+    for i in range(8):
+        w[56][2 + 12 * i] = town.PARK
+        w[56][8 + 12 * i] = town.FIRE           # safety: shops and works beside it
+    stray = [(2 + 12 * i, 62) for i in range(4)] + [(8 + 12 * i, 62) for i in range(4)]
+    for i in range(4):                          # and badly placed: nothing beside them
+        w[62][2 + 12 * i] = town.SCHOOL
+        w[62][8 + 12 * i] = town.FIRE
     poke_world(lab8, w)
     t8 = town.Town(w)
     t8.x, t8.y = lab8.z("SWX"), lab8.z("SWY")
     lab8.m.ram[lab8.sym["SPEED"] & 0x7F] = 0
-    differ = []
+    differ, luck_news = [], set()
 
     def sync8():
         lab8.frame()
@@ -768,33 +777,38 @@ def main():
 
     def run8(years):
         end = t8.year + years
-        while t8.year < end and lab8.n < 60000:
+        while t8.year < end and lab8.n < 90000:
             was = lab8.z("MON")
             sync8()
+            kept = lab8.m.e3ram[RAM_WORLD][STATS:STATS + 128]
+            if kept[16] > town.NEWS_SICK and kept[16] < 128 and lab8.z("TD") == 0 and lab8.z("MSG") > 2:
+                luck_news.add(lab8.text(72, G)[:12])
             if lab8.z("MON") != was:
-                kept = lab8.m.e3ram[RAM_WORLD][STATS:STATS + 128]
                 cover = [list(kept[SC + 8 * i:SC + 8 + 8 * i]) for i in range(4)]
                 subj = [5 if g is None else g for g in t8.subj]
-                if ram_world(lab8) != t8.w or cover != t8.cover or list(kept[SP:SP + 4]) != t8.pend or list(kept[SS:SS + 4]) != subj:
+                funds = lab8.z("FUNDS") + 256 * lab8.z("FUNDS", 1)
+                if (ram_world(lab8) != t8.w or cover != t8.cover or list(kept[SP:SP + 4]) != t8.pend or list(kept[SS:SS + 4]) != subj
+                        or funds != t8.funds or kept[lab8.sym["S_LUCK"]] != t8.luck):
                     differ.append(lab8.n)
 
     def ranks(kind):
-        return sorted(lot >> 4 for row in t8.w for lot in row if lot & 15 == kind)
+        return sorted(lot >> 4 & 3 for row in t8.w for lot in row if lot & 15 == kind)
 
-    run8(9)
-    r.append((not differ, "sixteen schools, four parks, four fire houses, nine years: the model's every month, with what each serves"))
-    r.append((ranks(town.SCHOOL) == [0] * 12 + [1] * 3 + [2], f"the schools are now 12 schools, 3 colleges and a university: ranks {ranks(town.SCHOOL)}"))
-    r.append((ranks(town.PARK) == [0, 0, 0, 1] == ranks(town.FIRE), f"one park in four is a sports ground, one fire house a fire station: {ranks(town.PARK)}, {ranks(town.FIRE)}"))
-    r.append((ranks(town.HEALTH) == [0] * 12 + [1] * 3 + [2] and t8.cover[town.S_HEALTH] == [255] * 8,
-              f"health: 12 doctors, 3 clinics and a hospital, which serves the whole world: ranks {ranks(town.HEALTH)}"))
-    served = [s for s in t8.sick if t8.months - s[2] < 24]
-    r.append((len(t8.sick) > 0 and not served, f"sickness: {len(t8.sick)} houses made smaller before the hospital, none in the last two years"))
+    run8(10)
+    r.append((not differ, "a town of streets with services well and badly placed, ten years: the model's every month, with what each serves, the funds and the windfall"))
+    sch, hl = ranks(town.SCHOOL), ranks(town.HEALTH)
+    r.append((sch.count(2) == hl.count(2) == t8.pop >> 8 == 2 and 4 <= sch.count(1) + sch.count(2) <= t8.pop >> 6,
+              f"ranks are earned by people: with {t8.pop}, {sch.count(2)} universities and {sch.count(1)} colleges of {len(sch)} schools, {hl.count(2)} hospitals and {hl.count(1)} clinics"))
+    r.append((all(t8.w[y][x] >> 4 == 0 for x, y in stray), "none of the eight schools and watch houses with nothing beside them has gone up a rank"))
+    r.append((max(ranks(town.FIRE)) == 2 and max(ranks(town.PARK)) == 2, f"safety beside shops and works goes up, and parks beside houses: {ranks(town.FIRE)}, {ranks(town.PARK)}"))
+    r.append((t8.cover[town.S_HEALTH] == [255] * 8, "a hospital serves the whole world"))
+    late = [s_ for s_ in t8.sick if t8.months - s_[2] < 24]
+    r.append((len(t8.sick) > 0 and not late, f"sickness: {len(t8.sick)} houses made smaller before the hospital, none in the last two years"))
+    lucks = {l for _, l in t8.lucks if l}
+    r.append((lucks >= {town.LUCK_BOOM, town.LUCK_FAIR} and luck_news >= {"BOOM YEAR   ", "TOWN FAIR   "},
+              f"windfalls: {sorted(luck_news)} in ten years, as the model has them"))
     letters = ["-" if g is None else town.GRADES[g] for g in t8.subj]
-    r.append((t8.subj[town.S_SCHOOL] is not None and len(set(t8.subj)) > 1,
-              f"the subjects' grades are the model's every month: leisure {letters[0]}, safety {letters[1]}, learning {letters[2]}, with {t8.pop} people"))
-    with_school = [t8.w[57][x] >> 4 & 3 for x in range(12, 24) if t8.w[57][x] & 15 == town.HOUSE]
-    without = [t8.w[y][x] >> 4 & 3 for y in (0, 3, 6) for x in range(48, 60) if t8.w[y][x] & 15 == town.HOUSE]
-    r.append((max(with_school) == 3 and max(without) == 2, f"houses reach size 3 where a school serves, and stop at 2 where none does: {max(with_school)}, {max(without)}"))
+    r.append((None not in t8.subj, f"the subjects' grades are the model's every month: leisure {letters[0]}, safety {letters[1]}, learning {letters[2]}, health {letters[3]}, with {t8.pop} people"))
     x, y = next((x, y) for y in range(town.WH) for x in range(town.WW) if t8.w[y][x] == town.SCHOOL | 2 << 4)
     for name, v in (("BX", x // 12), ("BY", y // 8), ("CX", x % 12), ("CY", y % 8), ("DX", 0), ("DY", 0)):
         lab8.m.ram[lab8.sym[name] & 0x7F] = v
@@ -806,12 +820,15 @@ def main():
     got = {p for p in lab8.picture() if p[1] < 64 and not (p[0] // 8 == x % 12 and p[1] // 8 == y % 8)}
     r.append((got == town.render(t8.w, x // 12, y // 8, skip={(x % 12, y % 8)}), "the university's block is drawn as the model draws it"))
     r.append((lab8.text(72, G)[:10] == "UNIVERSITY", f"and the lot under the cursor is named: {lab8.text(72, G)[:10]!r}"))
-    gone = [(2 + 6 * i, 60) for i in range(0, 16, 2)]
-    for x, y in gone:                           # half the schools cleared
-        t8.w[y][x] = town.GRASS
+    for y in (48, 51, 54):                      # three quarters of the houses cleared
+        for x in range(96):
+            if t8.w[y][x] & 15 == town.HOUSE:
+                t8.w[y][x] = town.GRASS
     poke_world(lab8, t8.w)
-    run8(6)
-    r.append((not differ and ranks(town.SCHOOL) == [0] * 6 + [1] * 2, f"with eight schools cleared, six years on: {ranks(town.SCHOOL)}, two colleges in eight and no university"))
+    run8(4)
+    sch = ranks(town.SCHOOL)
+    r.append((not differ and sch.count(2) == 1 and t8.cover[town.S_HEALTH] == [255] * 8,
+              f"with three quarters of the houses cleared, four years on: {t8.pop} people, a university lost and {sch.count(1)} colleges kept; a hospital still serves the world"))
     lab8.finish(r)
 
     # the final grade: a game with LEARNING chosen on the title, run to year

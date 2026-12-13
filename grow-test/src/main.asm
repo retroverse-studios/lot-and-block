@@ -76,7 +76,8 @@ S_LAND          = 111           ; and the land,
 S_RSEED         = 112           ; and 2 bytes: the number a RANDOM land is drawn from
 S_VAL           = 114           ; 2 bytes: this pass's count of the sizes of houses with a view
 S_ROB           = 116           ; the sizes of shops robbed this year
-        IF S_ROB > 127
+S_LUCK          = 117           ; this year's windfall: 0 none, 1 a boom year, 2 a town fair, 3 a state grant
+        IF S_LUCK > 127
             ECHO "the kept numbers have 128 bytes"
             ERR
         ENDIF

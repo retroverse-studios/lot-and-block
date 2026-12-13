@@ -39,7 +39,9 @@ VIEW = 0x80                 # this bit of a house: water, woods or a park is bes
 FLOODED = 0x40              # this bit of a house, shop or works: it is under water
 FLOOD_WARN, FLOOD_MON, FLOOD_END = 4, 5, 9      # the months of a flood year: the warning, the flood, the water gone
 NEWS_RISING = 65            # the news: 0 the year's, 1 to 64 a fire's block, then these
-FLOOD_NEWS = ["WATER RISING", "FLOOD!      ", "BIG FLOOD!  ", "FINAL:      ", "SICKNESS    "]
+FLOOD_NEWS = ["WATER RISING", "FLOOD!      ", "BIG FLOOD!  ", "FINAL:      ", "SICKNESS    ", "BOOM YEAR   ", "TOWN FAIR   ", "STATE GRANT "]
+LUCK_BOOM, LUCK_FAIR, LUCK_GRANT = 1, 2, 3     # the year's windfall, and the news is NEWS_SICK + it
+GRANT = 500
 NEWS_SICK = NEWS_RISING + 4
 NEWS_FINAL = NEWS_RISING + 3
 # The focus, chosen on the title screen: what the final grade, given a
@@ -68,6 +70,7 @@ KEEP_FIRE = 20              # a fire house, and a school: counted in parks (SVC_
 KEEP_SCHOOL = 10
 CRIME_R = 0xA3              # a shop is robbed when chance gives this, in a town of CRIME_POP people or more
 CRIME_POP = 200
+FIRE_R2 = 0x2B              # and a works on this too: twice as often
 FIRE_R = 0x5D               # a building catches fire when chance gives this: one visit in 255
 GOAL_YEAR = 25              # the goal: a city, 120 people, by the end of this year
 RANKS = [(120, "CITY"), (40, "TOWN"), (10, "VILLAGE"), (0, "CAMP")]     # a town's rank, by its people
@@ -673,6 +676,8 @@ class Town:
         self.pend = [0, 0, 0, 0]                       # the change waiting for each service: an index of P_FROM
         self.srv = [0, 0, 0, 0]                     # people in blocks each service serves, counted in month SUBJ_MON
         self.subj = [None, None, None, None]             # and the grade that gives each: leisure, safety, learning
+        self.lucks = []
+        self.luck = 0                       # this year's windfall
         self.sick = []                      # (wx, wy, months) of every house made smaller by sickness
         self.rob, self.robs = 0, []         # the sizes of shops robbed this year, and (wx, wy, months) of every robbery
         self.fires = []                     # (wx, wy, months) of every fire, in order
@@ -773,7 +778,7 @@ class Town:
             self.cpark = min(255, self.cpark + SVC_KEEP[s])
             self.scnt[s][rank] = min(255, self.scnt[s][rank] + 1)
             p = self.pend[s]
-            if p and P_FROM[p] == rank and self.random() & 3 == 0:
+            if p and P_FROM[p] == rank and self.placed(p, self.beside(s, x, y), self.random()):
                 rank = P_TO[p]
                 self.pend[s] = 0
                 self.w[y][x] = k | rank << 4
@@ -799,7 +804,7 @@ class Town:
                     if self.served(s, x, y):
                         self.srv[s] += size
             r = self.random()
-            if r == FIRE_R:
+            if r == FIRE_R or r == FIRE_R2 and z == 2:
                 if size and not self.served(S_FIRE, x, y):      # a fire takes a size off it
                     self.w[y][x] = k | size - 1 << 4 | view
                     self.changed.append((x, y))
@@ -817,21 +822,22 @@ class Town:
                 luck = (r >> 2) & 7
                 near = [self.get(x, y - 1), self.get(x + 1, y), self.get(x, y + 1), self.get(x - 1, y)]
                 road = any(n == ROAD for n in near)
-                dirty = any(n >= 0x16 and n & 15 == WORKS for n in near)
+                dirty = any(n == POWER or n >= 0x16 and n & 15 == WORKS for n in near)
+                busy = any(n in (PARK | 0x20, HEALTH | 0x20) for n in near)     # an arena or a hospital
                 parked = z == 0 and self.served(S_PARK, x, y)
                 taught = z != 0 or size < 2 or self.served(S_SCHOOL, x, y)
                 new = size
                 if not road:
                     if size:
                         new = size - 1
-                elif self.rate >= 8 and luck == 7 and size and not parked:
+                elif self.rate >= 8 and luck == 7 and size and not parked and self.luck != LUCK_FAIR:
                     new = size - 1
                 elif (z == 0 and size and luck == SICK_LUCK and not self.served(S_HEALTH, x, y)
                       and (size == 3 or dirty and not parked)):  # sickness: no health, and crowded, or a works beside it and no park
                     new = size - 1
                     self.sick.append((x, y, self.months))
-                elif self.want[z] and size < 3 and (parked or luck + 3 >= self.rate):
-                    if size == 0 or (self.powok and not (z == 0 and dirty) and taught):
+                elif self.want[z] and size < 3 and (parked or z == 0 and self.luck == LUCK_BOOM or luck + 3 >= self.rate):
+                    if size == 0 or (self.powok and not (z == 0 and dirty) and taught and not (z == 0 and size == 2 and busy)):
                         new = size + 1
                 now = self.view(z, x, y)
                 if new != size or now != view:
@@ -848,6 +854,21 @@ class Town:
             if self.y == WH:
                 self.y = 0
                 self.end_month()
+
+    def beside(self, s, x, y):
+        """How many of the four lots beside the service at x, y hold what it is for:
+        a built shop or works for safety, a built house for the others."""
+        near = [self.get(x, y - 1), self.get(x + 1, y), self.get(x, y + 1), self.get(x - 1, y)]
+        kinds = (SHOP, WORKS) if s == S_FIRE else (HOUSE,)
+        return sum(1 for n in near if n & 0x30 and n & 15 in kinds)
+
+    @staticmethod
+    def placed(p, good, r):
+        """Does a change of rank take this building? Up: only a well placed one,
+        one visit in four. Down: a badly placed one at once, another one visit in 16."""
+        if p <= 2:
+            return bool(good) and r & 3 == 0
+        return not good or r & 15 == 0
 
     def view(self, z, x, y):
         """VIEW if the lot at x, y is a house with water, woods or a park beside it."""
@@ -869,15 +890,16 @@ class Town:
     def rerank(self, s):
         """What to do about service s's ranks, from this pass's counts."""
         c0, c1, c2 = self.scnt[s]
-        n = min(255, c0 + c1 + c2)
         up = min(255, c1 + c2)
-        if c2 < n >> 4 and c1:
+        p5 = min(255, self.pop >> 5)            # the ranks are earned by the town's people
+        p6, p7, p8 = p5 >> 1, p5 >> 2, p5 >> 3
+        if c2 < p8 and c1:                      # a top rank for every 256 people,
             return 2
-        if c2 > n >> 4:
+        if c2 > p7:                             # lost under 128 for each
             return 3
-        if up < n >> 2 and c0:
+        if up < p6 and c0:                      # a middle rank or better for every 64,
             return 1
-        if up > n >> 2 and c1:
+        if up > p5 and c1:                      # lost under 32 for each
             return 4
         return 0
 
@@ -920,6 +942,16 @@ class Town:
                 self.won = self.year
             r = self.random()                   # next year's flood
             self.fld = 0 if r & 3 else 2 if r & 12 == 0 else 1
+            r = self.random()                   # and windfall
+            self.luck = 0
+            if self.grade == 0 and r & 0x18 == 0:
+                self.luck = LUCK_GRANT
+                self.funds = min(MAX_FUNDS, self.funds + GRANT)
+            elif r & 7 == 0:
+                self.luck = LUCK_BOOM if self.want[0] else 0
+            elif r & 7 == 1:
+                self.luck = LUCK_FAIR if self.subj[S_PARK] is not None and self.subj[S_PARK] <= 1 else 0
+            self.lucks.append((self.year, self.luck))
         if self.mon == 1 and self.year == GOAL_YEAR and self.final is None:
             self.final = self.final_grade()
         if self.mon == SUBJ_MON:
@@ -1085,7 +1117,7 @@ def main(out):
         f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nGOAL_YEAR = {GOAL_YEAR}\nMAX_SUM = {MAX_SUM}\n")
         f.write(f"START_BX = {START_BX}\nSTART_BY = {START_BY}\n")
         f.write("".join(f"RANK_{name} = {least}\n" for least, name in RANKS if least))
-        f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\nKEEP_FIRE = {KEEP_FIRE}\nKEEP_SCHOOL = {KEEP_SCHOOL}\nFIRE_R = {FIRE_R}\nSVC_TILE = {SVC_TILE}\n")
+        f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\nKEEP_FIRE = {KEEP_FIRE}\nKEEP_SCHOOL = {KEEP_SCHOOL}\nFIRE_R2 = {FIRE_R2}\nGRANT = {GRANT}\nFIRE_R = {FIRE_R}\nSVC_TILE = {SVC_TILE}\n")
     with open(os.path.join(out, "svc.inc"), "w") as f:
         f.write("; Written by tools/town.py. The services: upkeep in parks, and the changes of rank.\n")
         f.write(f"SUBJ_MON = {SUBJ_MON}\nNEWS_FINAL = {NEWS_FINAL}\n")
