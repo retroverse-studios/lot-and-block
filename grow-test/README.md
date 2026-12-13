@@ -1,12 +1,14 @@
 # The grow test
 
-The second ROM. The look test's block of lots, with a town that grows by itself, money to found it with, tax, upkeep, a way to lose, and a report card. It is where the game's rules are tried.
+The second ROM. The look test's block of lots, with a town that grows by itself, money to found it with, tax, upkeep, a way to lose, a report card and a survey map of the whole world. It is where the game's rules are tried.
 
 ![Bare land and $2000](shots/start.png)
 
 ![The report card](shots/card.png)
 
-The world is still nine blocks, and there is no title screen, no levels and no disasters yet.
+![The survey map: a river, a lake and one short road](shots/map.png)
+
+The world is the full size: 8 blocks by 8, which is 6,144 lots. There is no title screen, no levels and no disasters yet.
 
 ## Play it
 
@@ -43,6 +45,7 @@ You start on bare land with $2000. Nothing is built until you build it.
 | CLEAR | $5 | Back to grass |
 | TAX UP, TAX DOWN | free | The rate of tax, 0% to 9%. It starts at 5% |
 | REPORT | free | Shows the report card over the block. Fire again puts the block back. The town waits while the card is up |
+| MAP | free | Shows the survey map. The stick moves a blinking mark from block to block, and fire goes to the block marked. The town waits while the map is up |
 
 The rules, each with what it is for. Every number is a first guess and easy to change.
 
@@ -84,11 +87,26 @@ The grade starts at A and is one lower for each of these, so that it names what 
 
 A bankrupt town gets F. Bare land with nothing built gets a C: no power and no people.
 
+## The survey map
+
+The world is 96 lots by 64, and the picture is 96 dots by 64, so the map is one dot a lot with nothing left over. Roads and everything built are lit, water is every other dot, and land and woods are dark. Under it is the name of the block marked: columns A to H, rows 1 to 8. It takes about a second to draw.
+
+The map is a tool because every button is taken. It is also the quick way across the world: 8 blocks by stick is 96 pushes.
+
 ## What it measured
 
-Flat out, one pass over all 864 lots of the test world, which the rules call a month, takes **35 frames: a little over half a second**, in the time left over from drawing the picture. A step costs 841 cycles at most.
+The first test world was nine blocks. Flat out, one pass over its 864 lots, which the rules call a month, took **35 frames: a little over half a second**, in the time left over from drawing the picture. A step costs 841 cycles at most.
 
-Michael played it at that speed on 2026-12-13 and found it too fast. The rules now look at 8 lots a frame, so **a month takes 108 frames, nearly two seconds**. `B_SPEED` in `src/rooms/block.inc` sets it. The full game's world of 64 blocks is seven times the size: flat out, a month there would take about four seconds, so two seconds is not possible there without a change, such as working the town out a district at a time.
+Michael played it at that speed on 2026-12-13 and found it too fast, so a month was held to nearly two seconds.
+
+**The full world (2026-12-13).** The world is now seven times the size, in eight of the cartridge's RAM banks, a row of blocks to a bank. Looked at one lot at a time, a month there took 268 frames, 4.5 seconds. Most of the world is bare land or road, which the rules have nothing to work out for, so a step now goes over a whole run of those at once. With that:
+
+| Town | A pass over the world, flat out |
+| --- | --- |
+| A dozen lots | 36 frames, 0.6 seconds |
+| Nearly every lot built on: 5,905 of 6,144 | 390 frames, 6.5 seconds |
+
+A month is held to **at least 120 frames, two seconds** (`B_SPEED` in `src/rooms/block.inc`), and takes longer only when the pass does. A big town, a third of the world, should stay near two or three seconds; that is worked out from the two rows above and not yet measured.
 
 ## What to look at
 
@@ -99,7 +117,16 @@ Michael played it at that speed on 2026-12-13 and found it too fast. The rules n
 5. Choosing TAX UP and TAX DOWN as tools is a stopgap. Where should tax be set?
 6. What should a park do?
 7. Does the grade feel fair?
-8. REPORT as a tool costs no button. Is that where it belongs, and should the survey map go the same way?
+8. REPORT and MAP are tools, which costs no button. Is that where they belong?
+9. Is the map readable? Woods are not shown, and a marked lot looks the same as a full building.
+10. Does a month of two seconds still feel right on the big world?
+
+## Limits known
+
+- The people shown stop making sense past 9,999. A town would need over 3,300 full house lots to get there.
+- Power stations are counted to 255, so no more than 12,240 sizes of building can have power.
+- A year's tax and a year's upkeep are each counted to $9,999 and no higher.
+- The cartridge now uses 9K of its RAM. It has not been tried on a Harmony or UnoCart.
 
 ## How it is made
 
@@ -111,9 +138,9 @@ The look test, copied, and these additions.
 | `src/rooms/sim.inc` | The same rules in 6507 assembly, in a slice of their own. It looks at one lot each time it is called, and does the month's and the year's sums |
 | `src/rooms/text.inc` | The two lines of text |
 | `src/rooms/card.inc` | The report card, in a slice of its own |
-| `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 864 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it |
+| `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time |
 
-The console's 128 bytes of memory are full. What the report card needs from the last year's end (the three counts, the tax, the upkeep and the grade) is kept in the cartridge's RAM, after the world, and `StatRd` and `StatWr` in `src/cart_fixed.inc` reach it. The rest of the town's numbers can move there the same way.
+The console's 128 bytes of memory are full. What the report card needs from the last year's end (the three counts, the tax, the upkeep and the grade) is kept in the cartridge's RAM, after the first bank's lots, and `StatRd` and `StatWr` in `src/cart_fixed.inc` reach it. The rest of the town's numbers can move there the same way.
 
 ## A fault this found in the kit
 

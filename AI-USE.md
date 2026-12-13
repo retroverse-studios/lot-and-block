@@ -4,7 +4,7 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 
 ## Where the project is
 
-*Lot & Block* is a brief, a "coming soon" web page, one painting, and two test ROMs. The look test draws one block of the town, with a cursor and tools. The grow test adds a town that grows by itself, money, tax, upkeep, bankruptcy and a report card, on a small world. There is no title screen and no manual yet.
+*Lot & Block* is a brief, a "coming soon" web page, one painting, and two test ROMs. The look test draws one block of the town, with a cursor and tools. The grow test adds a town that grows by itself, money, tax, upkeep, bankruptcy, a report card and a survey map, on the full world of 64 blocks. There is no title screen and no manual yet.
 
 ## What generative AI models did
 
@@ -35,7 +35,7 @@ The image model and the programs that run it, which other people made. The lab k
 - I play the builds: in Stella, in the browser, and from a Harmony cartridge on a real Atari 2600, early in the build and again when it is finished. I also have an UnoCart and a Wi-Fi cartridge and plan to test on those. I played the look test in Stella on 2026-12-13, and what I said settled the size of a block, the colours, the solid picture and how a tool is chosen. I played the first grow test the same day: it was too fast, and its P for power could have meant a park, and both were changed. I played it again with money in it, did not go bankrupt, and asked for a report card: a short one each year and a full one when asked for.
 - I check the work by playing it. I do not review the code line by line; the automated checks below do that job.
 - The look test is run in a cycle-exact model of the 6507 with a script at the joystick. Every frame must be 262 TV lines, no read or write may stray, and the picture of each of the nine blocks must match a model written in Python, dot for dot. The script also builds roads and a shop and checks that nothing can be built on water.
-- The grow test is run beside the same rules written in Python. A script founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the cartridge must agree with the model: all 864 lots, the counts, the needs, the money and the numbers kept for the report card. Its picture and text must match too, and every line of the report card.
+- The grow test is run beside the same rules written in Python. A script founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the cartridge must agree with the model: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. Its picture and text must match too, and every line of the report card, and the survey map dot for dot. A second script runs a city that covers the whole world, as the worst case for time.
 
 Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/lot-and-block/issues) or send a pull request.
 

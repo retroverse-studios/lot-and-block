@@ -1,11 +1,15 @@
 ; The rules: how the town grows. tools/town.py has the same rules in Python
 ; (class Town), and the test runs the two side by side.
 ;
-; SimLot looks at one lot and moves on, left to right and top to bottom. A
-; pass over the whole world is a month, and SimMonth does the month's sums.
+; SimLot looks at the next lot, left to right and top to bottom. A building,
+; a power station or a park is one step. Bare land needs nothing and a road
+; only counting, so a step goes over a whole run of those: to the next
+; thing built, the row's end or SKIP_MAX lots. A pass over the whole world is a month, and SimMonth
+; does the month's sums.
 ; This slice is not the block's, so it has its own copies of the few small
 ; routines it shares with it.
 
+SKIP_MAX        = 32
         SUBROUTINE
 SimLot  ldx SWX
         stx WX
@@ -14,7 +18,33 @@ SimLot  ldx SWX
         jsr SimGet
         sta SLOT
         and #$0F
-        cmp #K_POWER
+        cmp #K_ROAD+1
+        bcs .built
+        sec                     ; bare land or road: over the run of it, to the row's end
+        lda #WORLD_W            ; or SKIP_MAX lots
+        sbc SWX
+        ldy SWY                 ; the world's last lot gets a step of its own:
+        cpy #WORLD_H-1          ; the month's sums come with it, and they are long
+        bne .cap
+        cmp #2
+        bcc .cap
+        sbc #1
+.cap    cmp #SKIP_MAX+1
+        bcc .run
+        lda #SKIP_MAX
+.run    tax
+        jsr LotSkip
+        tya
+        clc
+        adc SWX
+        sta SWX
+        cmp #WORLD_W
+        bcc .ran
+        lda #WORLD_W-1          ; the row's end: SimOn takes it from the last lot
+        sta SWX
+        jmp .next
+.ran    rts
+.built  cmp #K_POWER
         bne .notpower
         inc CSTN                ; counted to 255 and no further
         bne .tonext
@@ -28,15 +58,6 @@ SimLot  ldx SWX
         dec CPARK
         bne .tonext
 .notpark
-        cmp #K_ROAD
-        bne .notroad
-        inc CROAD
-        bne .tonext
-        inc CROAD+1
-        bne .tonext
-.notroad
-        cmp #K_HOUSE
-        bcc .tonext
         cmp #K_WORKS+1
         bcc .ours
 .tonext jmp .next
@@ -132,11 +153,6 @@ SimLot  ldx SWX
         bcc .next
         inc LVL
 .write  jsr SimGet              ; lp back on the lot
-        lda lp
-        sta lpw
-        lda lp+1
-        ora #$04
-        sta lpw+1
         lda LVL
         asl
         asl
@@ -215,6 +231,16 @@ SimGet  ldx WX
         ldy WY
         cpy #WORLD_H
         bcs .off
+        tya                     ; the row of blocks is the RAM bank
+        lsr
+        lsr
+        lsr
+        clc
+        adc #RAM_WORLD
+        sta lb
+        tya
+        and #7
+        tay
         txa
         clc
         adc SimRowLo,y
@@ -372,8 +398,18 @@ SimYear lda #0
         lda NET+1
         adc UH
         sta NET+1
+        bcs .most               ; too much to count
         dex
         bne .mul
+        lda NET
+        cmp #<(MAX_SUM+1)
+        lda NET+1
+        sbc #>(MAX_SUM+1)
+        bcc .keep
+.most   lda #<MAX_SUM           ; a year's tax is counted no higher
+        sta NET
+        lda #>MAX_SUM
+        sta NET+1
 .keep   ldx #S_TAX              ; kept for the report card
         lda NET
         jsr StatWr
@@ -403,7 +439,16 @@ SimYear lda #0
         sta U
         bcc .net
         inc UH
-.net    ldx #S_KEEP
+.net    lda U                   ; nor is its upkeep
+        cmp #<(MAX_SUM+1)
+        lda UH
+        sbc #>(MAX_SUM+1)
+        bcc .kept2
+        lda #<MAX_SUM
+        sta U
+        lda #>MAX_SUM
+        sta UH
+.kept2  ldx #S_KEEP
         lda U
         jsr StatWr
         inx
@@ -539,16 +584,16 @@ SimThrice
             ERR
         ENDIF
 
-SimMul12 .byte 0, 12, 24
+SimMul12 .byte 0, 12, 24, 36, 48, 60, 72, 84
 SimRowLo
 N       SET 0
-        REPEAT WORLD_H
+        REPEAT 8
         .byte <($F000 + N * WORLD_W)
 N       SET N + 1
         REPEND
 SimRowHi
 N       SET 0
-        REPEAT WORLD_H
+        REPEAT 8
         .byte >($F000 + N * WORLD_W)
 N       SET N + 1
         REPEND

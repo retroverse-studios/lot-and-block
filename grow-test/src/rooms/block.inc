@@ -3,22 +3,26 @@
 ; (sim.inc), which work the town out a lot at a time.
 ; The stick moves a cursor from lot to lot, and off an edge to the next
 ; block. Fire builds with the tool chosen. Fire held with left or right, or
-; SELECT, chooses the tool. RESET lays the sample world out again.
+; SELECT, chooses the tool. RESET lays the world out again.
 ; The REPORT tool puts the report card (card.inc) over the block until fire
-; is pressed again, and the town waits while it is up.
+; is pressed again, and the MAP tool the survey map: the whole world, a dot
+; a lot. The town waits while either is up.
 
-B_DRAW_TICKS    = 17            ; drawing one lot: 15 ticks at most, measured by run_rom.py, and 2 to spare
-B_SIM_TICKS     = 32            ; one step of the rules, the year's sums with it: measured the same way
+B_DRAW_TICKS    = 19            ; drawing one lot: 16.4 ticks at most, measured by run_rom.py, and 2 to spare
+B_STEP_TICKS    = 20            ; one step of the rules: 17.4 ticks at most, measured the same way
+B_SIM_TICKS     = 34            ; and the world's last lot, with the month's sums and the year's: 28.7 at 5% tax, more at 9%
 B_TEXT_TICKS    = TEXT_TICKS+10 ; half a line of text made of several pieces
 B_CARD_TICKS    = 29            ; a piece of the report card: 26.3 ticks at most, measured the same way
-B_SPEED         = 8             ; lots a frame: a month, 864 lots, takes 108 frames, nearly two seconds
+B_SPEED         = 120           ; a month is two seconds, or as long as a pass over the world takes
 
 ; Called once when the room is entered. The picture is already clear.
         SUBROUTINE
 BlockInit
-        lda #1
-        sta BX                  ; the middle block, where the town is
+        lda #START_BX
+        sta BX
+        lda #START_BY
         sta BY
+        lda #1
         sta RPT
         sta BLINK
         lda #5
@@ -39,6 +43,8 @@ BlockInit
         sta RND
         lda #B_SPEED
         sta SPEED
+        lda #255                ; the first month starts at once
+        sta MCLK
         lda #<START_FUNDS
         sta FUNDS
         lda #>START_FUNDS
@@ -60,19 +66,26 @@ BlockFlip
 BlockWork
         cmp #0
         bne .units
-        lda SPEED
-        sta SIMN
-        jsr BlockSwitches
+        lda MCLK                ; the month's clock, to 255
+        cmp #255
+        beq .late
+        inc MCLK
+.late   jsr BlockSwitches
         lda CARD
         beq .play
-        jsr CardInput           ; the report card is up: the town waits
+        jsr CardInput           ; the report card or the survey map is up: the town waits
         jmp .units
 .play   jsr BlockInput
         jsr BlockTick
 .units  lda CARD
         beq .lots
+        bmi .map
         cmp #CARD_PIECES+1      ; the card, a piece a unit, until it is all drawn
         bcs .done
+        bcc .piece
+.map    cmp #MAP_SHOWN          ; the survey map the same way
+        beq .done
+.piece
         TIME_LEFT B_CARD_TICKS
         bcc .done
         jsr CardCall
@@ -81,7 +94,7 @@ BlockWork
 .lots   lda QN                  ; lots that changed come first
         beq .full
         TIME_LEFT B_DRAW_TICKS
-        bcc .out
+        bcc .done
         dec QN
         ldx QN
         ldy QY,x
@@ -116,11 +129,26 @@ BlockWork
         lda DEBT
         cmp #2
         bcs .out                ; and the town is not bankrupt
-        lda SIMN                ; and only so many a frame, or the months fly by
-        beq .out
+        lda SWX                 ; a new month waits for the last to be long enough
+        ora SWY
+        bne .going
+        lda MCLK
+        cmp SPEED
+        bcc .out
+        lda #0
+        sta MCLK
+.going  lda SWY                 ; the world's last lot does the month's sums
+        cmp #WORLD_H-1
+        bne .quick
+        lda SWX
+        cmp #WORLD_W-1
+        bne .quick
         TIME_LEFT B_SIM_TICKS
         bcc .out
-        dec SIMN
+        bcs .step
+.quick  TIME_LEFT B_STEP_TICKS
+        bcc .out
+.step
         jsr SimCall
         lda TD
         beq .sim
@@ -238,7 +266,7 @@ BlockInput
         cmp #11
         bcc .r1
         lda BX
-        cmp #2
+        cmp #NBX-1
         bcs .nr                 ; the world's edge
         inc BX
         lda #0
@@ -265,7 +293,7 @@ BlockInput
         cmp #7
         bcc .d1
         lda BY
-        cmp #2
+        cmp #NBY-1
         bcs .nd
         inc BY
         lda #0
@@ -321,8 +349,10 @@ BlockPrevTool
         sta TOOL
         bne .ok
 
-; The controls while the report card is up: fire puts the block back, and
-; RESET starts again.
+; The controls while the report card or the survey map is up. RESET starts
+; again. On the card, fire puts the block back. On the map, once it is
+; drawn, the stick moves the block's mark from block to block and fire goes
+; to the block marked.
         SUBROUTINE
 CardInput
         lda btnNew
@@ -332,12 +362,89 @@ CardInput
         sta nextroom
         rts
 .noreset
+        lda CARD
+        bmi .map
         lda btnNew
         bpl .stay
-        lda #0
+.back   lda #0
         sta CARD
         jmp BlockFlip
 .stay   rts
+.map    cmp #MAP_SHOWN
+        bne .stay
+        lda btnNew
+        bmi .back
+        inc BLINK               ; the mark blinks: it is on while bit 4 is 0
+        lda BLINK
+        and #$0F
+        bne .stick
+        jsr MapMark
+.stick  lda joyNew
+        beq .stay
+        lda BLINK
+        and #$10
+        bne .off
+        jsr MapMark             ; off, where it was
+.off    lda joyNew
+        bpl .nr
+        lda BX
+        cmp #NBX-1
+        bcs .nr
+        inc BX
+.nr     bit joyNew
+        bvc .nl
+        lda BX
+        beq .nl
+        dec BX
+.nl     lda joyNew
+        and #$20
+        beq .nd
+        lda BY
+        cmp #NBY-1
+        bcs .nd
+        inc BY
+.nd     lda joyNew
+        and #$10
+        beq .nu
+        lda BY
+        beq .nu
+        dec BY
+.nu     jsr MapMark             ; and on, where it is
+        lda #1
+        sta BLINK
+        lda #MAP_NAME           ; the block's name again
+        sta CARD
+        rts
+
+; MapMark: turn over the 12 by 8 dots of the block BX, BY on the survey map.
+; Two blocks are three column strips: an even block has a strip and the
+; left half of the next, an odd one the right half of a strip and the next.
+        SUBROUTINE
+MapMark lda BX
+        lsr
+        sta WX
+        asl
+        adc WX                  ; carry is clear: 3 x half the block
+        sta WX
+        lda BX
+        lsr
+        bcs .odd
+        ldx WX
+        lda #$FF
+        jsr MapXor
+        ldx WX
+        inx
+        lda #$F0
+        jmp MapXor
+.odd    ldx WX
+        inx
+        lda #$0F
+        jsr MapXor
+        ldx WX
+        inx
+        inx
+        lda #$FF
+        jmp MapXor
 
 ; BlockQueue: draw the lot at X, Y again soon. Lots off the block, and more
 ; than the queue holds, are let go.
@@ -358,18 +465,24 @@ BlockQueue
         inc QN
 .no     rts
 
-; BlockBuild: use the tool. REPORT shows the report card, bankrupt or not.
+; BlockBuild: use the tool. REPORT shows the report card and MAP the survey
+; map, bankrupt or not.
 ; TAX UP and TAX DOWN move the rate of tax. The rest put their kind of lot under the cursor, if the town can pay, and not
 ; on water. A bankrupt town builds nothing.
         SUBROUTINE
 BlockBuild
         ldx TOOL
         cpx #T_REPORT
-        bne .tool
-        lda #1                  ; the report card, from its first piece
-        sta CARD
+        bcc .tool
+        beq .card
+        lda #MAP_FIRST          ; the survey map, from its first piece
+        bne .show
+.card   lda #1                  ; the report card, from its first piece
+.show   sta CARD
         lda #0
         sta QN
+        sta DX
+        sta DY
         sta SND
         sta AUDV0
         rts
@@ -410,11 +523,6 @@ BlockBuild
         lda FUNDS+1
         sbc CostHi,x
         sta FUNDS+1
-        lda lp
-        sta lpw
-        lda lp+1
-        ora #$04                ; the same lot in the write half
-        sta lpw+1
         lda ToolKind,x
         jsr LotWr
         ldx CX                  ; the lot, and its neighbours: a road joins up
@@ -480,6 +588,16 @@ BlockGet
         ldy WY
         cpy #WORLD_H
         bcs .off
+        tya                     ; the row of blocks is the RAM bank
+        lsr
+        lsr
+        lsr
+        clc
+        adc #RAM_WORLD
+        sta lb
+        tya
+        and #7
+        tay
         txa
         clc
         adc RowLo,y
@@ -610,13 +728,13 @@ BlockDrawLot
 Mul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96
 RowLo
 N       SET 0
-        REPEAT WORLD_H
+        REPEAT 8
         .byte <($F000 + N * WORLD_W)
 N       SET N + 1
         REPEND
 RowHi
 N       SET 0
-        REPEAT WORLD_H
+        REPEAT 8
         .byte >($F000 + N * WORLD_W)
 N       SET N + 1
         REPEND

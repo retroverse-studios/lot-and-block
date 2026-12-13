@@ -2,7 +2,7 @@
 
 A city-building game for the Atari 2600. You found a town on empty land and grow it one lot at a time: roads, houses, shops, works, power. The town is too big for one screen, so it is cut into blocks, and each block is a screen. The name is Lot & Block, chosen 2026-12-12.
 
-**Status, 2026-12-13:** this brief, a "coming soon" web page in `site/`, one painting in `art/`, and two test ROMs: `look-test/`, which draws a block of lots, and `grow-test/`, where marked lots are built on by themselves, everything costs money, tax comes in each year, a town that cannot pay goes bankrupt, and a report card grades each year. It is a small game on a small world, with no title screen yet.
+**Status, 2026-12-13:** this brief, a "coming soon" web page in `site/`, one painting in `art/`, and two test ROMs: `look-test/`, which draws a block of lots, and `grow-test/`, where marked lots are built on by themselves, everything costs money, tax comes in each year, a town that cannot pay goes bankrupt, and a report card grades each year. Its world is the full 64 blocks, with a survey map. It has no title screen yet.
 
 The name is the surveyor's term for how town land is written down: every parcel is a lot inside a block. It is also the shape of the game.
 
@@ -73,7 +73,7 @@ There is no winning screen in the usual sense. Proposed: the town is ranked by h
 
 The 6507 processor is slow, about a million small steps a second, and most of each frame goes on drawing. The spare time each frame is enough to work out one block. With 64 blocks, the whole town is worked through in about a second, so a month of game time can pass every second or two. Finding which lots have power is the costly sum, and is spread over many frames.
 
-**Measured (2026-12-13).** The grow test works out one lot at a time in the time left after drawing. A pass over its world of 864 lots takes 35 frames flat out, a little over half a second. Michael found that too fast to follow, so the test now holds a month to nearly two seconds. The full world of 64 blocks is seven times the size, so flat out a month there would take about four seconds, which he has said is fine. Power there is a count (one station serves so many buildings), not a search along the lines; a search would cost more and is not yet tried.
+**Measured (2026-12-13).** The grow test works out one lot at a time in the time left after drawing. A pass over its first world of 864 lots took 35 frames flat out, a little over half a second. Michael found that too fast to follow, so the test now holds a month to nearly two seconds. The full world of 64 blocks is seven times the size, and the grow test now has it: a month is held to two seconds, and a pass takes longer than that only for a very big town (6.5 seconds with nearly every lot built on). He has said about four seconds is fine. Power there is a count (one station serves so many buildings), not a search along the lines; a search would cost more and is not yet tried.
 
 The rules the grow test uses are in `grow-test/README.md`. They are guesses, there to be played with.
 
@@ -111,4 +111,4 @@ Lot & Block takes a kind of game, the city builder, and nothing from any one pub
 
 ## Next step
 
-Michael plays the grow test with its report card (`grow-test/README.md` says what to look at). Then the full world: 64 blocks in the cartridge's RAM, and the survey map on held fire. The title screen and the levels come after that.
+Michael plays the grow test on the full world, with its report card and survey map (`grow-test/README.md` says what to look at). Then the title screen and the levels. After those it is a first build to put on the web page.

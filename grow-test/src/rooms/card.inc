@@ -21,7 +21,10 @@ CARD_PIECES     = CARD_WIPE + CARD_STATIC + 15
 
         SUBROUTINE
 CardStep
-        ldx CARD
+        lda CARD
+        bpl .card
+        jmp MapStep
+.card   ldx CARD
         inc CARD
         dex
         cpx #CARD_WIPE
@@ -294,3 +297,127 @@ CardLines
         .byte "LAST YEAR GA", "IN      0000"
         .byte "FUNDS       ", "       $0000"
         .byte "GRADE -     ", "            "
+
+; The survey map: the whole world on one screen, a dot a lot, 96 by 64. Roads
+; and everything built are lit, water is every other dot, land is dark. The
+; block the player is in is marked, and the mark blinks. Under it:
+;
+;   SURVEY MAP      BLOCK E4        columns A to H, rows 1 to 8
+;   STICK: BLOCK    FIRE: GO
+;
+; CARD from MAP_FIRST says what to draw next: the four half lines, then the
+; dots, MAP_BYTES bytes of 8 a step, then the block's name. At MAP_SHOWN the
+; block's room moves the mark (block.inc, CardInput).
+MAP_FIRST       = $80
+MAP_DOTS        = $84
+MAP_NAME        = $85
+MAP_SHOWN       = $86
+MAP_BYTES       = 4
+
+        SUBROUTINE
+MapStep and #$7F
+        cmp #MAP_DOTS-MAP_FIRST
+        bcs .dots
+        tax
+        inc CARD
+        lda MapRow,x
+        sta trow
+        lda MapCol,x
+        sta tcol
+        clc
+        lda #<MapLines
+        adc MapCol,x            ; the second and fourth halves are 12 on,
+        sta tptr
+        lda #>MapLines
+        adc #0
+        sta tptr+1
+        cpx #2
+        bcc .draw
+        clc                     ; and the second line 24
+        lda tptr
+        adc #24
+        sta tptr
+        bcc .draw
+        inc tptr+1
+.draw   lda #12
+        sta tlen
+        jmp DrawStr
+.dots   bne .name
+        lda #MAP_BYTES
+        sta SLOT
+.byte   lda DY
+        sta WY
+        and #7
+        tay
+        ldx DX
+        clc
+        lda CardRowLo,y
+        adc CardMul8,x
+        sta lp
+        lda CardRowHi,y
+        adc #0
+        sta lp+1
+        lda DY                  ; the row of blocks is the RAM bank
+        lsr
+        lsr
+        lsr
+        clc
+        adc #RAM_WORLD
+        sta lb
+        lda ColWLo,x
+        sta wp
+        lda ColWHi,x
+        sta wp+1
+        jsr MapByte
+        inc DX
+        lda DX
+        cmp #12
+        bcc .more
+        lda #0
+        sta DX
+        inc DY
+        lda DY
+        cmp #WORLD_H
+        bcc .more
+        lda #$1F                ; the mark comes on with the next frame
+        sta BLINK
+        inc CARD
+        rts
+.more   dec SLOT
+        bne .byte
+        rts
+.name   clc
+        lda BX
+        adc #"A"
+        sta DIG
+        clc
+        lda BY
+        adc #"1"
+        sta DIG+1
+        lda #ST_ROW
+        sta trow
+        lda #22
+        sta tcol
+        lda #MAP_SHOWN
+        sta CARD
+        lda #2
+        jmp CardZp
+
+MapRow  .byte ST_ROW, ST_ROW, KN_ROW, KN_ROW
+MapCol  .byte 0, 12, 0, 12
+MapLines
+        .byte "SURVEY MAP  ", "    BLOCK   "
+        .byte "STICK: BLOCK", "    FIRE: GO"
+CardMul8 .byte 0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88
+CardRowLo
+N       SET 0
+        REPEAT 8
+        .byte <($F000 + N * WORLD_W)
+N       SET N + 1
+        REPEND
+CardRowHi
+N       SET 0
+        REPEAT 8
+        .byte >($F000 + N * WORLD_W)
+N       SET N + 1
+        REPEND

@@ -58,5 +58,5 @@ NETS    ds 1                    ; and its sign: not 0 is a loss
 MSG     ds 1                    ; frames the year's news still shows
 SIMZP_END
 DIG     ds 4                    ; a number as characters
-SPEED   ds 1                    ; lots the rules may look at in a frame: the game's pace
-SIMN    ds 1                    ; and how many are left this frame
+SPEED   ds 1                    ; the fewest frames a month may take: the game's pace
+MCLK    ds 1                    ; frames since this month began, to 255

@@ -22,7 +22,7 @@ KIT_DISPLAY_SWITCH  = 1         ; the left difficulty switch chooses scanlines o
 
 ROOM_SEED       = 0
 ROOM_BLOCK      = 1
-RAM_WORLD       = 1             ; the RAM bank that holds the world, a byte a lot
+RAM_WORLD       = 1             ; the first RAM bank of the world, a byte a lot: a row of blocks to a bank
 
 K_WATER         = 2             ; kinds of lot, as tools/town.py numbers them
 K_ROAD          = 3
@@ -31,10 +31,13 @@ K_WORKS         = 6
 K_POWER         = 7
 K_PARK          = 8
 ROAD_BASE       = 16            ; the first of the sixteen road tiles
-WORLD_W         = 36            ; the test world: 3 blocks by 3
-WORLD_H         = 24
+WORLD_W         = 96            ; the world: 8 blocks by 8, each 12 lots by 8
+WORLD_H         = 64
+NBX             = 8
+NBY             = 8
+BANK_UNITS      = 24            ; a bank's lots, 32 at a time
 
-; The town's kept numbers, in the world's RAM bank after the world: the
+; The town's kept numbers, in the world's first RAM bank after its lots: the
 ; last year's end, for the report card. StatRd and StatWr reach them.
 STATS           = $F3E0
 S_YPOP          = 0             ; people, shops and works at the last year's end, 16 bits each
@@ -45,7 +48,7 @@ S_KEEP          = 8             ; and upkeep
 S_GRADE         = 10            ; and grade: 0 is A, down to 4, F. NO_GRADE: no year has ended
 NSTATS          = 11
 NO_GRADE        = 5
-        IF STATS < $F000 + WORLD_W * WORLD_H
+        IF STATS < $F000 + WORLD_W * 8
             ECHO "the kept numbers lie over the world"
             ERR
         ENDIF
@@ -56,8 +59,8 @@ GREEN           = CELL_COL      ; and with it at black and white: the kit's gree
 ; Variables. The first few are used by the routines in the fixed slice, so
 ; both rooms have them in the same place.
         org ROOMZP
-lp      ds 2                    ; a lot in the world's RAM, to read
-lpw     ds 2                    ; and to write
+lp      ds 2                    ; a lot in the world's RAM, where it is read
+lb      ds 1                    ; and its RAM bank
 tbuf    ds 8                    ; a tile on its way to the picture, top row first
 SHAREDZP_END
         org SHAREDZP_END

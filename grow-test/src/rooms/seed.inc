@@ -1,10 +1,10 @@
-; Seed: copy the starting world from ROM to the world's RAM, 12 lots a unit,
-; clear the town's kept numbers, then go to the block. RESET in the block comes back here. The world is
-; bare land. With the right difficulty switch at A the starter town is laid
-; over it: a road, a power station and ten marked lots.
+; Seed: lay the starting world out in the world's RAM, 32 lots a unit, clear
+; the town's kept numbers, then go to the block. RESET in the block comes
+; back here. The world is bare land, kept in ROM at 2 bits a lot. With the
+; right difficulty switch at A the starter town is laid over it: a road, a
+; power station and ten marked lots.
 
-SEED_TICKS      = 20
-SEED_UNITS      = WORLD_W * WORLD_H / 12
+SEED_TICKS      = 24            ; a unit is 21.2 ticks at most, measured by run_rom.py
 
         SUBROUTINE
 SeedInit
@@ -13,52 +13,75 @@ SeedInit
         lda #>World
         sta SSRC+1
         lda #$00
-        sta lpw
-        lda #$F4                ; the write half of the RAM
-        sta lpw+1
-        lda #SEED_UNITS
+        sta lp
+        lda #$F0
+        sta lp+1
+        lda #RAM_WORLD
+        sta lb
+        lda #BANK_UNITS
         sta SLEFT
+        lda #NBY
+        sta SBANKS
         rts
 
         SUBROUTINE
 SeedWork
-.again  lda SLEFT
+.again  lda SBANKS
         bmi .out                ; done
-        bne .more
-        TIME_LEFT 36
-        bcc .out
-        jsr SeedStats
-        bit SWCHB               ; bit 7: the right difficulty switch
-        bpl .go
-        jsr SeedStarter
-.go     lda #$80
-        sta SLEFT
-        lda #ROOM_BLOCK
-        sta nextroom
-        rts
-.more   TIME_LEFT SEED_TICKS
+        beq .stats
+        cmp #$40
+        beq .town
+        TIME_LEFT SEED_TICKS
         bcc .out
         jsr SeedUnit
         jmp .again
+.stats  TIME_LEFT 12
+        bcc .out
+        jsr SeedStats
+        lda #$40
+        sta SBANKS
+.town   bit SWCHB               ; bit 7: the right difficulty switch
+        bpl .go
+        TIME_LEFT 34
+        bcc .out
+        jsr SeedStarter
+.go     lda #$FF
+        sta SBANKS
+        lda #ROOM_BLOCK
+        sta nextroom
 .out    rts
 
         SUBROUTINE
 SeedUnit
-        dec SLEFT
-        lda #12
-        sta SCNT
-.lot    ldy #0
-        lda (SSRC),y
-        jsr LotWr
-        inc SSRC
-        bne .a
+        ldy #7
+.copy   lda (SSRC),y
+        sta tbuf,y
+        dey
+        bpl .copy
+        clc
+        lda SSRC
+        adc #8
+        sta SSRC
+        bcc .a
         inc SSRC+1
-.a      inc lpw
-        bne .b
-        inc lpw+1
-.b      dec SCNT
-        bne .lot
-        rts
+.a      jsr LotFill
+        clc
+        lda lp
+        adc #32
+        sta lp
+        bcc .b
+        inc lp+1
+.b      dec SLEFT
+        bne .out
+        lda #BANK_UNITS         ; the next bank, from its start
+        sta SLEFT
+        lda #$00
+        sta lp
+        lda #$F0
+        sta lp+1
+        inc lb
+        dec SBANKS
+.out    rts
 
         SUBROUTINE
 SeedStarter
@@ -66,9 +89,13 @@ SeedStarter
         sta SCNT
 .lot    ldx SCNT
         lda StartLo,x
-        sta lpw
+        sta lp
         lda StartHi,x
-        sta lpw+1
+        sta lp+1
+        clc
+        lda StartB,x
+        adc #RAM_WORLD
+        sta lb
         lda StartLot,x
         jsr LotWr
         dec SCNT
@@ -79,11 +106,9 @@ SeedStarter
         SUBROUTINE
 SeedStats
         ldx #NSTATS-2
-        stx SCNT
-.zero   ldx SCNT
-        lda #0
+.zero   lda #0
         jsr StatWr
-        dec SCNT
+        dex
         bpl .zero
         ldx #S_GRADE
         lda #NO_GRADE

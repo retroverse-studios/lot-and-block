@@ -8,24 +8,29 @@ Town works the town out a lot at a time exactly as the cartridge does.
 
 A lot is one byte: its kind in the low four bits and, for a house, shop or
 works, its size 0 to 3 in the next two. Size 0 is a lot marked out and not
-yet built on. A block is 12 lots across and 8 down; the test world is
-3 blocks by 3, so 36 lots by 24.
+yet built on. A block is 12 lots across and 8 down; the world is 8 blocks
+by 8, so 96 lots by 64: one dot a lot fills the picture, which is the
+survey map.
 """
 import math, os, random, sys
 
 BW, BH = 12, 8              # lots in a block
-NBX, NBY = 3, 3             # blocks in the test world
+NBX, NBY = 8, 8             # blocks in the world
+START_BX, START_BY = 4, 3   # the block shown first
 WW, WH = BW * NBX, BH * NBY
 
 GRASS, TREES, WATER, ROAD, HOUSE, SHOP, WORKS, POWER, PARK = range(9)
 KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK"]
 # A tool: its name, the kind of lot it makes, and what it costs. The last two
-# three make nothing: two change the rate of tax, one shows the report card.
+# four make nothing: two change the rate of tax, one shows the report card
+# and one the survey map.
 TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 20), ("WORKS", WORKS, 30),
          ("POWER", POWER, 500), ("PARK", PARK, 50), ("CLEAR", GRASS, 5),
-         ("TAX UP", None, 0), ("TAX DOWN", None, 0), ("REPORT", None, 0)]
+         ("TAX UP", None, 0), ("TAX DOWN", None, 0), ("REPORT", None, 0), ("MAP", None, 0)]
 T_TAXUP = 7
 T_REPORT = 9                # shows the report card, and makes nothing
+T_MAP = 10                  # shows the survey map, and makes nothing
+MAX_SUM = 9999              # a year's tax, and its upkeep, are counted no higher
 START_FUNDS = 2000
 MAX_FUNDS = 9999
 START_RATE = 5              # the rate of tax, 0 to 9
@@ -272,31 +277,36 @@ def zone_tiles():
 
 
 def world():
-    """The starting world: a river and woods, and nothing built."""
+    """The starting world: a river, a lake and woods, and nothing built."""
     rnd = random.Random(2600)
     w = [[GRASS] * WW for _ in range(WH)]
-    for _ in range(26):                                     # woods, in clumps
+    for _ in range(170):                                    # woods, in clumps
         cx, cy = rnd.randrange(WW), rnd.randrange(WH)
-        for _ in range(rnd.randrange(3, 9)):
+        for _ in range(rnd.randrange(3, 12)):
             x, y = cx + rnd.randrange(-2, 3), cy + rnd.randrange(-1, 2)
             if 0 <= x < WW and 0 <= y < WH:
                 w[y][x] = TREES
     for y in range(WH):                                     # the river, top to bottom
-        x = 14 + round(2.2 * math.sin(y / 3.1))
+        x = 40 + round(4 * math.sin(y / 6.0) + 1.5 * math.sin(y / 2.3))
         for dx in (0, 1):
             w[y][x + dx] = WATER
+    for y in range(WH):                                     # a lake in the south-east
+        for x in range(WW):
+            if ((x - 76) / 8.0) ** 2 + ((y - 47) / 4.5) ** 2 + 0.25 * math.sin(x * 1.7 + y) < 1:
+                w[y][x] = WATER
     return w
 
 
 def starter():
     """The lots of the starter town, laid over the world when the right
-    difficulty switch is at A: [(wx, wy, lot)]. A road in from the east, a
-    power station, and ten lots marked out."""
-    lots = [(x, 11, ROAD) for x in range(18, WW)] + [(20, y, ROAD) for y in range(9, 15) if y != 11]
-    lots += [(x, y, HOUSE) for x, y in ((19, 9), (21, 9), (19, 10), (21, 10), (19, 12), (21, 12))]
-    lots += [(x, y, SHOP) for x, y in ((19, 13), (21, 13))]
-    lots += [(x, y, WORKS) for x, y in ((27, 10), (28, 10))]
-    lots.append((30, 12, POWER))
+    difficulty switch is at A: [(wx, wy, lot)]. A road across the block
+    shown first, a power station, and ten lots marked out."""
+    lots = [(x, 27, ROAD) for x in range(48, 60)] + [(52, y, ROAD) for y in range(25, 31) if y != 27]
+    lots += [(x, y, HOUSE) for x, y in ((51, 25), (53, 25), (51, 26), (53, 26), (51, 28), (53, 28))]
+    lots += [(x, y, SHOP) for x, y in ((51, 29), (53, 29))]
+    lots += [(x, y, WORKS) for x, y in ((56, 26), (57, 26))]
+    lots.append((58, 28, POWER))
+    assert all(world()[y][x] != WATER for x, y, _ in lots), "the starter town is in the water"
     return lots
 
 
@@ -323,6 +333,21 @@ def lot_rows(w, wx, wy):
     if k in KIND_TILE:
         return tiles()[KIND_TILE[k]]
     return zone_tiles()[(k - HOUSE) * 4 + size]
+
+
+MAP_LIT = (ROAD, HOUSE, SHOP, WORKS, POWER, PARK)
+
+
+def map_dots(w):
+    """The survey map: a dot a lot. Roads and everything built are lit,
+    water is every other dot, land is dark."""
+    return {(x, y) for y in range(WH) for x in range(WW)
+            if w[y][x] & 15 in MAP_LIT or (w[y][x] == WATER and (x ^ y) & 1)}
+
+
+def block_dots(bx, by):
+    """The dots of block bx, by on the survey map."""
+    return {(bx * BW + x, by * BH + y) for y in range(BH) for x in range(BW)}
 
 
 def render(w, bx, by, skip=()):
@@ -425,7 +450,7 @@ class Town:
     def use(self, tool, x, y):
         """The player uses tool number `tool` on the lot at x, y. -> done?"""
         name, kind, cost = TOOLS[tool]
-        if tool == T_REPORT or self.bankrupt:
+        if tool >= T_REPORT or self.bankrupt:
             return False
         if kind is None:
             new = self.rate + (1 if tool == T_TAXUP else -1)
@@ -493,8 +518,8 @@ class Town:
         if self.mon == 12:
             self.mon = 0
             self.year = min(99, self.year + 1)
-            tax = 2 * sizes * self.rate
-            keep = self.croad * KEEP_ROAD + self.stn * KEEP_STATION + self.cpark * KEEP_PARK
+            tax = min(MAX_SUM, 2 * sizes * self.rate)
+            keep = min(MAX_SUM, self.croad * KEEP_ROAD + self.stn * KEEP_STATION + self.cpark * KEEP_PARK)
             self.tax, self.keep, self.net = tax, keep, tax - keep
             if self.funds + self.net < 0:
                 self.funds = 0
@@ -520,22 +545,28 @@ def main(out):
         for i, rows in enumerate(zone_tiles()):
             f.write("        .byte " + ",".join(f"${b:02X}" for b in rows) + f"   ; {ZONES[i]}\n")
     with open(os.path.join(out, "world.inc"), "w") as f:
-        f.write(f"; Written by tools/town.py. The starting world, {WW} lots by {WH}, a row a line.\nWorld\n")
+        f.write(f"; Written by tools/town.py. The starting world, {WW} lots by {WH}: 2 bits a lot,\n"
+                "; the first in a byte's top bits, a row a line.\nWorld\n")
         for row in world():
-            f.write("        .byte " + ",".join(str(k) for k in row) + "\n")
+            assert max(row) < 4
+            packed = [row[i] << 6 | row[i + 1] << 4 | row[i + 2] << 2 | row[i + 3] for i in range(0, WW, 4)]
+            f.write("        .byte " + ",".join(f"${b:02X}" for b in packed) + "\n")
         st = starter()
-        f.write("; The starter town: where each lot goes in the RAM's write half, and the lot.\n")
+        at = [0xF000 + (y % BH) * WW + x for x, y, _ in st]
+        f.write("; The starter town: each lot's RAM bank (less the first), where it is read there, and the lot.\n")
         f.write(f"STARTER_N = {len(st)}\n")
-        f.write("StartLo .byte " + ",".join(f"${(0xF400 + y * WW + x) & 255:02X}" for x, y, _ in st) + "\n")
-        f.write("StartHi .byte " + ",".join(f"${(0xF400 + y * WW + x) >> 8:02X}" for x, y, _ in st) + "\n")
+        f.write("StartB  .byte " + ",".join(str(y // BH) for _, y, _ in st) + "\n")
+        f.write("StartLo .byte " + ",".join(f"${a & 255:02X}" for a in at) + "\n")
+        f.write("StartHi .byte " + ",".join(f"${a >> 8:02X}" for a in at) + "\n")
         f.write("StartLot .byte " + ",".join(str(k) for _, _, k in st) + "\n")
     with open(os.path.join(out, "tools.inc"), "w") as f:
         f.write("; Written by tools/town.py. What each tool makes and costs.\n")
         f.write("ToolKind .byte " + ",".join(str(k or 0) for _, k, _ in TOOLS) + "\n")
         f.write("CostLo  .byte " + ",".join(str(c & 255) for _, _, c in TOOLS) + "\n")
         f.write("CostHi  .byte " + ",".join(str(c >> 8) for _, _, c in TOOLS) + "\n")
-        f.write(f"NTOOLS = {len(TOOLS)}\nT_TAXUP = {T_TAXUP}\nT_REPORT = {T_REPORT}\nPOWER_CAP = {CAP}\n")
-        f.write(f"START_FUNDS = {START_FUNDS}\nMAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\n")
+        f.write(f"NTOOLS = {len(TOOLS)}\nT_TAXUP = {T_TAXUP}\nT_REPORT = {T_REPORT}\nT_MAP = {T_MAP}\nPOWER_CAP = {CAP}\n")
+        f.write(f"START_FUNDS = {START_FUNDS}\nMAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nMAX_SUM = {MAX_SUM}\n")
+        f.write(f"START_BX = {START_BX}\nSTART_BY = {START_BY}\n")
         f.write("".join(f"RANK_{name} = {least}\n" for least, name in RANKS if least))
         f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\n")
     with open(os.path.join(out, "names.inc"), "w") as f:

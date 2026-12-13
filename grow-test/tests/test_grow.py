@@ -4,7 +4,7 @@ tools/town.py (class Town).
     python3 tests/test_grow.py        (from grow-test/, after make)
 
 After every frame the model is stepped to the lot the cartridge has reached,
-and the two must be the same: all 864 lots, the counts, the needs, the funds,
+and the two must be the same: all 6,144 lots, the counts, the needs, the funds,
 the rate of tax, the debt, and the numbers kept for the report card. What the player does is given to the model at
 the moment the cartridge does it. The picture and the text must be the
 model's too, and every frame 262 lines.
@@ -12,7 +12,7 @@ model's too, and every frame 262 lines.
 The script founds a town on bare land, lets it grow for three years, puts
 the tax up, then spends everything and stops taxing until the town is
 bankrupt. It asks for the report card at the start, after three years and
-when bankrupt.
+when bankrupt, and for the survey map once the town has grown.
 """
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -32,8 +32,15 @@ TOOL = {name: i for i, (name, _, _) in enumerate(town.TOOLS)}
 
 
 def ram_world(lab):
-    ram = lab.m.e3ram[RAM_WORLD]
-    return [list(ram[y * town.WW:(y + 1) * town.WW]) for y in range(town.WH)]
+    """The world: a row of blocks to a RAM bank."""
+    return [list(lab.m.e3ram[RAM_WORLD + y // town.BH][(y % town.BH) * town.WW:(y % town.BH + 1) * town.WW])
+            for y in range(town.WH)]
+
+
+def poke_world(lab, w):
+    for y in range(town.WH):
+        at = (y % town.BH) * town.WW
+        lab.m.e3ram[RAM_WORLD + y // town.BH][at:at + town.WW] = bytes(w[y])
 
 
 def main():
@@ -86,7 +93,7 @@ def main():
         return lab.z("BX") * 12 + lab.z("CX"), lab.z("BY") * 8 + lab.z("CY")
 
     def goto(x, y):
-        for _ in range(80):
+        for _ in range(300):
             cx, cy = cursor_lot()
             if (cx, cy) == (x, y):
                 return
@@ -165,37 +172,97 @@ def main():
         picture_ok("after the card")
         text_ok("and")
 
+    def map_ok():
+        """Ask for the survey map, move its mark, and go to the block marked."""
+        shown = lab.sym["MAP_SHOWN"]
+
+        def wait():
+            for _ in range(300):
+                frame()
+                if lab.z("CARD") == shown:
+                    frames(2)
+                    return
+            raise SystemExit("the survey map was never drawn")
+
+        def dots_ok():
+            want = town.map_dots(t.w)
+            if not lab.z("BLINK") & 0x10:
+                want ^= town.block_dots(lab.z("BX"), lab.z("BY"))
+            return {d for d in lab.picture() if d[1] < 64} == want
+
+        def name():
+            return f"SURVEY MAP      BLOCK {'ABCDEFGH'[lab.z('BX')]}{lab.z('BY') + 1}"
+
+        tool("MAP")
+        for _ in range(3):
+            frame(fire=True)
+        first = lab.n
+        wait()
+        took = lab.n - first
+        at = (lab.z("SWX"), lab.z("SWY"))
+        r.append((dots_ok(), f"the survey map is the model's, a dot a lot, with the block marked; drawn in {took} frames"))
+        r.append((lab.text(64, G) == name() and lab.text(72, G) == "STICK: BLOCK    FIRE: GO",
+                  f"under it: {lab.text(64, G)!r} and {lab.text(72, G)!r}"))
+        seen = set()
+        for _ in range(40):
+            frame()
+            seen.add(bool(lab.z("BLINK") & 0x10))
+            if not dots_ok():
+                seen.add("wrong")
+        r.append((seen == {True, False}, "the mark blinks, and the map under it stays right"))
+        was = (lab.z("BX"), lab.z("BY"))
+        push("R"); wait()
+        push("D"); wait()
+        now = (lab.z("BX"), lab.z("BY"))
+        r.append((now == (was[0] + 1, was[1] + 1) and dots_ok() and lab.text(64, G) == name(),
+                  f"right and down move the mark a block: {lab.text(64, G)[16:]!r}"))
+        for _ in range(9):
+            push("R")
+        for _ in range(9):
+            push("U")
+        wait()
+        r.append(((lab.z("BX"), lab.z("BY")) == (7, 0) and dots_ok() and lab.text(64, G) == name(),
+                  f"and it stops at the world's edge: {lab.text(64, G)[16:]!r}"))
+        r.append(((lab.z("SWX"), lab.z("SWY")) == at, "the town waits while the map is up"))
+        for _ in range(3):
+            frame(fire=True)
+        frames(3)
+        r.append((lab.z("CARD") == 0 and (lab.z("BX"), lab.z("BY")) == (7, 0), "fire goes to the block marked"))
+        picture_ok("there")
+        text_ok("and")
+
     CARD_DONE = lab.sym["CARD_PIECES"] + 1
-    lab.frames(60)
+    lab.frames(90)
     sync()
-    r.append((lab.z("room") == 1 and not bad and t.w == town.world(), "it starts on bare land: a river and woods, nothing built"))
+    r.append((lab.z("room") == 1 and not bad and t.w == town.world(), "it starts on bare land: a river, a lake and woods, nothing built"))
     r.append((t.funds == town.START_FUNDS and lab.text(64, G) == "ROAD     $10 $2000 P0000", f"with $2000: {lab.text(64, G)!r}"))
     picture_ok("at the start")
     card_ok("at the start")
 
     # found a town: a road, houses above it, shops and works below, a power station
     tool("ROAD")
-    for x in range(17, 22):
-        goto(x, 11); use()
+    for x in range(49, 54):
+        goto(x, 27); use()
     tool("HOUSE")
-    for x in range(17, 21):
-        goto(x, 10); use()
+    for x in range(49, 53):
+        goto(x, 26); use()
     tool("SHOP")
-    for x in (17, 18):
-        goto(x, 12); use()
+    for x in (49, 50):
+        goto(x, 28); use()
     tool("WORKS")
-    for x in (20, 21):
-        goto(x, 12); use()
+    for x in (52, 53):
+        goto(x, 28); use()
     tool("POWER")
-    goto(21, 10); use()
+    goto(53, 26); use()
     spent = 5 * 10 + 4 * 10 + 2 * 20 + 2 * 30 + 500
     r.append((not bad and t.funds == town.START_FUNDS - spent,
               f"five roads, four house lots, two shop lots, two works lots and a power station cost ${spent}: ${t.funds} left"))
-    goto(14, 11)
+    wet = max(x for x in range(49) if t.w[27][x] == town.WATER)
+    goto(wet, 27)
     was = t.funds
     tool("ROAD")
     done = use()
-    r.append((not done and t.funds == was and t.w[11][14] == town.WATER, "nothing is built on water, and nothing is charged"))
+    r.append((not done and t.funds == was and t.w[27][wet] == town.WATER, "nothing is built on water, and nothing is charged"))
     picture_ok("with the town laid out")
     text_ok("then")
 
@@ -203,9 +270,13 @@ def main():
     first, m0 = lab.n, t.year * 12 + t.mon
     months(3)
     per_month = (lab.n - first) / (t.year * 12 + t.mon - m0)
-    r.append((lab.z("SPEED") == 8 and 100 <= per_month <= 112,
-              f"at {lab.z('SPEED')} lots a frame a month takes about {per_month:.0f} frames: {per_month / 60:.1f} seconds"))
-    lab.m.ram[lab.sym["SPEED"] & 0x7F] = 255     # from here as fast as the 6507 can, to keep the test short
+    r.append((lab.z("SPEED") == 120 and 120 <= per_month <= 124,
+              f"a month, a pass over all 6,144 lots, is held to {per_month:.0f} frames: {per_month / 60:.1f} seconds"))
+    lab.m.ram[lab.sym["SPEED"] & 0x7F] = 0      # from here as fast as the 6507 can, to keep the test short
+    first, m0 = lab.n, t.year * 12 + t.mon
+    months(3)
+    flat = (lab.n - first) / (t.year * 12 + t.mon - m0)
+    r.append((flat < 60, f"flat out, with this small town, a pass takes about {flat:.0f} frames: {flat / 60:.2f} seconds"))
 
     while t.year < 1:
         frame()
@@ -224,6 +295,7 @@ def main():
     picture_ok("with the town grown")
     text_ok("then")
     card_ok("after three years")
+    map_ok()
 
     # tax: up to 9, and no further
     tool("TAX UP")
@@ -246,7 +318,7 @@ def main():
     for _ in range(9):
         use()
     r.append((t.rate == 0 and not use(), "tax down to 0, and no lower"))
-    spots = [(x, y) for y in (13, 14, 15) for x in range(17, 36) if t.w[y][x] == town.GRASS]
+    spots = [(x, y) for y in (29, 30, 31) for x in range(49, 68) if t.w[y][x] == town.GRASS]
     for name in ("POWER", "PARK", "ROAD"):
         tool(name)
         while t.funds >= town.TOOLS[TOOL[name]][2]:
@@ -279,18 +351,17 @@ def main():
     # a finished town: its one house lot is as big as it gets, so a year
     # with no more people still earns an A
     lab3 = Lab(ROM, SYM)
-    lab3.frames(60)
+    lab3.frames(90)
     w = town.world()
-    for x, lot in ((20, town.ROAD), (21, town.POWER)):
-        w[11][x] = lot
-    w[10][20] = town.HOUSE | 3 << 4
-    for y in range(town.WH):
-        lab3.m.e3ram[RAM_WORLD][y * town.WW:(y + 1) * town.WW] = bytes(w[y])
+    for x, lot in ((54, town.ROAD), (55, town.POWER)):
+        w[27][x] = lot
+    w[26][54] = town.HOUSE | 3 << 4
+    poke_world(lab3, w)
     t3 = town.Town(w)
     t3.x, t3.y = lab3.z("SWX"), lab3.z("SWY")
-    lab3.m.ram[lab3.sym["SPEED"] & 0x7F] = 255
+    lab3.m.ram[lab3.sym["SPEED"] & 0x7F] = 0
     grades = []
-    while lab3.z("YEAR") < 2 and lab3.n < 2000:
+    while lab3.z("YEAR") < 2 and lab3.n < 9000:
         was = lab3.z("YEAR")
         lab3.frame()
         if lab3.z("YEAR") != was:
@@ -300,9 +371,49 @@ def main():
     r.append((grades == [0, 0] and t3.grade == 0 and t3.pop == 3,
               f"a town whose only house lot is full size, two years: grades {[town.GRADES[g] for g in grades]}, people still {t3.pop}"))
 
+    # a city over the whole world: streets of houses, shops and works. The
+    # worst case for time, and for the size of the year's sums
+    lab4 = Lab(ROM, SYM)
+    lab4.frames(90)
+    w = town.world()
+    for y in range(town.WH):
+        for x in range(town.WW):
+            if w[y][x] == town.WATER:
+                continue
+            if y % 3 == 1:
+                w[y][x] = town.ROAD
+            elif y % 3 == 0:
+                w[y][x] = town.POWER if x % 16 == 5 else town.HOUSE | 2 << 4
+            else:
+                w[y][x] = (town.SHOP if x % 2 else town.WORKS) | 1 << 4
+    poke_world(lab4, w)
+    t4 = town.Town(w)
+    t4.x, t4.y = lab4.z("SWX"), lab4.z("SWY")
+    lab4.m.ram[lab4.sym["SPEED"] & 0x7F] = 0
+    differ, starts = [], []
+    while lab4.z("YEAR") < 2 and lab4.n < 20000:
+        was = lab4.z("MON")
+        lab4.frame()
+        want = (lab4.z("YEAR"), lab4.z("MON"), lab4.z("SWX"), lab4.z("SWY"))
+        while (t4.year, t4.mon, t4.x, t4.y) != want:
+            t4.step()
+        if lab4.z("MON") != was:
+            starts.append(lab4.n)
+            kept = lab4.m.e3ram[RAM_WORLD][STATS:STATS + 11]
+            got = (lab4.z("POP") + 256 * lab4.z("POP", 1), lab4.z("FUNDS") + 256 * lab4.z("FUNDS", 1),
+                   kept[6] + 256 * kept[7], kept[8] + 256 * kept[9], kept[10])
+            if got != (t4.pop, t4.funds, t4.tax, t4.keep, 5 if t4.grade is None else t4.grade) or ram_world(lab4) != t4.w:
+                differ.append(lab4.n)
+    pass_frames = (starts[-1] - starts[1]) / (len(starts) - 2)
+    built = sum(1 for row in w for lot in row if lot & 15 >= town.ROAD)
+    r.append((not differ and t4.year == 2 and t4.tax == town.MAX_SUM,
+              f"a city of {built} built lots, two years: the model's every month; people {t4.pop}, tax counted to ${t4.tax}, upkeep ${t4.keep}"))
+    r.append((pass_frames < 420, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
+    lab4.finish(r)
+
     # the other start: the right difficulty switch at A lays out the starter town
     lab2 = Lab(ROM, SYM)
-    for _ in range(60):
+    for _ in range(90):
         lab2.run.frame(right_a=True)
     r.append((ram_world(lab2) == town.starter_world(), "with the right difficulty switch at A, the starter town is laid out"))
     report(r)

@@ -29,10 +29,10 @@ PutTile lda ColWLo,x
         sta $3F
         rts
 
-; LotRd: A = the lot at lp. LotWr: A to the lot at lpw. Y is 0, so neither
-; index crosses a page.
+; LotRd: A = the lot at lp in RAM bank lb. LotWr: A to that lot. Y is 0,
+; so neither index crosses a page.
         SUBROUTINE
-LotRd   ldx #RAM_WORLD
+LotRd   ldx lb
         stx $3E
         ldy #0
         lda (lp),y
@@ -40,12 +40,140 @@ LotRd   ldx #RAM_WORLD
         stx $3F
         rts
 
-LotWr   ldx #RAM_WORLD
-        stx $3E
+LotWr   tax
+        lda lp+1
+        ora #$04                ; the same lot in the write half
+        sta lp+1
+        lda lb
+        sta $3E
+        txa
         ldy #0
-        sta (lpw),y
-        ldx curslice
-        stx $3F
+        sta (lp),y
+        lda lp+1
+        and #$FB
+        sta lp+1
+        lda curslice
+        sta $3F
+        rts
+
+; LotSkip: Y = how many lots of bare land or road there are from lp in RAM
+; bank lb, X at most. The roads among them are counted into CROAD.
+        SUBROUTINE
+LotSkip stx tbuf
+        lda lb
+        sta $3E
+        ldy #0
+.lot    lda (lp),y
+        cmp #K_ROAD
+        bcc .on
+        bne .done
+        inc CROAD
+        bne .on
+        inc CROAD+1
+.on     iny
+        cpy tbuf
+        bne .lot
+.done   lda curslice
+        sta $3F
+        rts
+
+; LotFill: the 8 bytes in tbuf, 2 bits a lot and the first lot in a byte's
+; top bits, to the 32 lots from lp in RAM bank lb. The world starts so.
+        SUBROUTINE
+LotFill lda lp+1
+        ora #$04
+        sta lp+1
+        lda lb
+        sta $3E
+        ldx #0
+        ldy #0
+.byte   lda tbuf,x
+        sta wp
+.lot    lda #0
+        asl wp
+        rol
+        asl wp
+        rol
+        sta (lp),y
+        iny
+        tya
+        and #3
+        bne .lot
+        inx
+        cpx #8
+        bne .byte
+        lda lp+1
+        and #$FB
+        sta lp+1
+        lda curslice
+        sta $3F
+        rts
+
+; MapByte: 8 dots of the survey map, a dot a lot: the 8 lots from lp in RAM
+; bank lb, which are in row WY of the world, to row WY of the picture's
+; column strip at wp. MapDot says what each kind of lot shows: $80 lit, $40
+; every other dot, 0 dark.
+        SUBROUTINE
+MapByte lda lb
+        sta $3E
+        ldy #0
+.lot    lda (lp),y
+        and #$0F
+        tax
+        lda MapDotF,x
+        asl                     ; carry: lit
+        bpl .set
+        tya                     ; every other dot: the lot's column and row, one odd
+        eor WY
+        lsr
+.set    rol tbuf
+        iny
+        cpy #8
+        bne .lot
+        lda #RAM_PIC
+        sta $3E
+        lda #79                 ; the kernel counts down
+        sec
+        sbc WY
+        tay
+        lda tbuf
+        sta (wp),y
+        lda curslice
+        sta $3F
+        rts
+MapDotF .byte 0, 0, $40, $80, $80, $80, $80, $80, $80, 0, 0, 0, 0, 0, 0, 0
+
+; MapXor: turn over the dots of mask A in the 8 rows of block row BY, in
+; column strip X of the picture. Twice puts them back.
+        SUBROUTINE
+MapXor  sta tbuf
+        lda ColWLo,x
+        sta wp
+        sta lp
+        lda ColWHi,x
+        sta wp+1
+        sec
+        sbc #>WOFF              ; the same bytes where they are read
+        sta lp+1
+        lda #RAM_PIC
+        sta $3E
+        lda BY
+        asl
+        asl
+        asl
+        eor #$FF
+        sec
+        adc #79                 ; 79 - the block's top row
+        tay
+        ldx #8
+.row    lda (lp),y
+        eor tbuf
+        sta (wp),y
+        dey
+        dex
+        bne .row
+        lda curslice
+        sta $3F
         rts
 
 ; SimCall: one step of the rules, which live in a slice of their own. The
