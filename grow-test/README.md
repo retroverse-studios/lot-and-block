@@ -80,7 +80,7 @@ The grade starts at A and is one lower for each of these, so that it names what 
 | The year lost money | The town has to pay its way |
 | The town could not pay | Debt is one year from losing |
 | The power stations cannot serve the town | Nothing grows past the smallest size without power |
-| The people are no more than a year before | A town that has stopped growing, or is driving people out with tax, should not get an A |
+| The people are no more than a year before, while some house lot is below its largest size | A town that has stopped growing, or is driving people out with tax, should not get an A. A town whose house lots are all full size has nowhere to put more people, so it is let off: Michael asked for that on 2026-12-13 |
 
 A bankrupt town gets F. Bare land with nothing built gets a C: no power and no people.
 
@@ -98,7 +98,7 @@ Michael played it at that speed on 2026-12-13 and found it too fast. The rules n
 4. Is going bankrupt fair, and does the game tell you clearly enough that you are in debt?
 5. Choosing TAX UP and TAX DOWN as tools is a stopgap. Where should tax be set?
 6. What should a park do?
-7. Does the grade feel fair? A full town that cannot grow any more can never get an A.
+7. Does the grade feel fair?
 8. REPORT as a tool costs no button. Is that where it belongs, and should the survey map go the same way?
 
 ## How it is made

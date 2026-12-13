@@ -24,7 +24,7 @@ FUSED   ds 1                    ; and has changed the tool, so letting go builds
 SND     ds 1                    ; frames of sound left
 WX      ds 1                    ; a lot in the world
 WY      ds 1
-MASK    ds 1
+MASK    = pSL                   ; a road's neighbours, while its lot is drawn
 PX      = pDL                   ; the lot being drawn
 PY      = pDH
 ; The rules' variables: the block's room shows some of them.
@@ -43,6 +43,7 @@ CNT     ds 6                    ; this pass's count of sizes: houses, shops, wor
 CSTN    ds 1                    ; and of power stations,
 CROAD   ds 2                    ; road lots
 CPARK   ds 1                    ; and parks
+CROOM   ds 1                    ; not 0: this pass saw a house lot below the largest size
 POP     ds 2                    ; the last pass's counts
 SHOPS   ds 2
 WORKS   ds 2

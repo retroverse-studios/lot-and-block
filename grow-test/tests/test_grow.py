@@ -276,6 +276,30 @@ def main():
               + ("" if not bad else f"; NOT: {bad[:3]}")))
     lab.finish(r)
 
+    # a finished town: its one house lot is as big as it gets, so a year
+    # with no more people still earns an A
+    lab3 = Lab(ROM, SYM)
+    lab3.frames(60)
+    w = town.world()
+    for x, lot in ((20, town.ROAD), (21, town.POWER)):
+        w[11][x] = lot
+    w[10][20] = town.HOUSE | 3 << 4
+    for y in range(town.WH):
+        lab3.m.e3ram[RAM_WORLD][y * town.WW:(y + 1) * town.WW] = bytes(w[y])
+    t3 = town.Town(w)
+    t3.x, t3.y = lab3.z("SWX"), lab3.z("SWY")
+    lab3.m.ram[lab3.sym["SPEED"] & 0x7F] = 255
+    grades = []
+    while lab3.z("YEAR") < 2 and lab3.n < 2000:
+        was = lab3.z("YEAR")
+        lab3.frame()
+        if lab3.z("YEAR") != was:
+            grades.append(lab3.m.e3ram[RAM_WORLD][STATS + 10])
+    while t3.year < 2:
+        t3.step()
+    r.append((grades == [0, 0] and t3.grade == 0 and t3.pop == 3,
+              f"a town whose only house lot is full size, two years: grades {[town.GRADES[g] for g in grades]}, people still {t3.pop}"))
+
     # the other start: the right difficulty switch at A lays out the starter town
     lab2 = Lab(ROM, SYM)
     for _ in range(60):

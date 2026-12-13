@@ -56,7 +56,15 @@ SimLot  ldx SWX
         bcc .counted
         inc CNT+1,x
 .counted
-        lda RND                 ; one pass in four, by chance
+        txa                     ; a house lot with room to grow: the grade wants to know
+        bne .chance
+        lda LVL
+        cmp #3
+        bcs .chance
+        inc CROOM
+        bne .chance
+        dec CROOM               ; counted to 255 and no further
+.chance lda RND                 ; one pass in four, by chance
         lsr
         bcc .r
         eor #$B8
@@ -317,6 +325,7 @@ SimMonth
         sta CROAD
         sta CROAD+1
         sta CPARK
+        sta CROOM
         rts
 
 ; SimShift: T = A, shifted left X times.
@@ -470,6 +479,8 @@ SimYear lda #0
         lda WY
         sbc POP+1
         bcc .g4
+        lda CROOM               ; unless every house lot is as big as it gets
+        beq .g4
         inc SLOT
 .g4     lda DEBT                ; and a bankrupt town gets F
         cmp #2

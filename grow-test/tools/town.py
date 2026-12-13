@@ -362,7 +362,8 @@ class Town:
 
     Each year's end gives a grade. It starts at A and is one lower for each
     of: the year lost money, the town could not pay, the power stations
-    cannot serve the town, and the people are no more than a year before.
+    cannot serve the town, and the people are no more than a year before
+    while some house lot is below the largest size.
     A bankrupt town gets F.
     """
 
@@ -371,7 +372,7 @@ class Town:
         self.x = self.y = 0
         self.rnd = 0xA5
         self.cnt = [0, 0, 0]
-        self.cstn = self.croad = self.cpark = 0
+        self.cstn = self.croad = self.cpark = self.croom = 0
         self.pop = self.shops = self.works = self.stn = 0
         self.want = [0, 0, 0]
         self.powok = 0
@@ -452,6 +453,8 @@ class Town:
         elif HOUSE <= k <= WORKS:
             z = k - HOUSE
             self.cnt[z] += size
+            if z == 0 and size < 3:
+                self.croom = 1              # a house lot with room to grow
             r = self.random()
             if r & 3 == 0:
                 luck = (r >> 2) & 7
@@ -499,12 +502,12 @@ class Town:
             else:
                 self.funds = min(MAX_FUNDS, self.funds + self.net)
                 self.debt = 0
-            self.grade = (self.net < 0) + (self.debt > 0) + (not self.powok) + (self.pop <= self.then[0])
+            self.grade = (self.net < 0) + (self.debt > 0) + (not self.powok) + (self.pop <= self.then[0] and self.croom > 0)
             if self.bankrupt:
                 self.grade = 4
             self.then = (self.pop, self.shops, self.works)
         self.cnt = [0, 0, 0]
-        self.cstn = self.croad = self.cpark = 0
+        self.cstn = self.croad = self.cpark = self.croom = 0
 
 
 def main(out):
