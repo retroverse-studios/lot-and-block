@@ -299,5 +299,9 @@ TextPwr     .byte " PWR"
 TextNoPwr   .byte "    "
 TextGrade   .byte "ABCDF-"
 TextBankrupt .byte "BANKRUPT    "
-TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96
+TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120
+        IF NTOOLS > 11
+            ECHO "TextMul12 is too short for the tools"
+            ERR
+        ENDIF
 TextMul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80

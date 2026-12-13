@@ -278,6 +278,16 @@ def main():
     r.append((lab.z("room") == 2 and not bad and t.w == town.world(), "it starts on bare land: a river, a lake and woods, nothing built"))
     r.append((t.funds == town.START_FUNDS and lab.text(64, G) == "ROAD     $10 $2000 P0000", f"with $2000: {lab.text(64, G)!r}"))
     picture_ok("at the start")
+    names = []
+    for name, kind, cost in town.TOOLS:
+        tool(name)
+        settle()
+        names.append(lab.text(64, G)[:12])
+    want = [f"{n:<10}{town.START_RATE}%" if n.startswith("TAX") else f"{n:<12}" if k is None else f"{n:<7}{'$' + str(c):>5}"
+            for n, k, c in town.TOOLS]
+    r.append((names == want, "SELECT goes through the tools, each with its name: " + ", ".join(" ".join(n.split()) for n in names)
+              + ("" if names == want else f"; WANTED {want}")))
+    tool("ROAD")
     card_ok("at the start")
 
     # found a town: a road, houses above it, shops and works below, a power station
