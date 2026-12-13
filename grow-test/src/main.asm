@@ -12,6 +12,7 @@ SL_BLOCK        = 1             ; the room that shows a block
 SL_SIM          = 2             ; the rules that work the town out, and the text: both called from the block's room
 SL_CARD         = 3             ; the report card, called from the block's room too
 SL_SEED         = 4             ; the room that lays out the world
+SL_SIM2         = 6             ; the rules' sums that come once a month or less
 SL_TEXT         = 5             ; the two lines of text under the block, called from the block's room
 
 KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
@@ -66,7 +67,9 @@ S_SUBJ          = 29            ; 3 bytes: the grade of each service's subject, 
 S_COVER         = 32            ; 24 bytes, 8 a service, one a row of blocks: bit bx is set if the block is served
 S_NEXT          = 56            ; and 24 for the services the rules have passed this month
 S_SRV           = 80            ; 6 bytes: the people in blocks each service serves, counted in month SUBJ_MON
-S_END           = 86
+S_FINAL         = 86            ; the final grade + 1, once given: 0 before
+S_END           = 87
+S_FOCUS         = 87            ; the focus chosen on the title screen: kept with the level
 KEPT            = $A5
 KEPT2           = $3C
 NO_GRADE        = 5
@@ -117,7 +120,6 @@ ZPEND   = BLOCKZP_END
         org SL_SIM * $800
         rorg $F000
         include "rooms/sim.inc"
-        include "svc.inc"
         ECHO "slice 2, the rules:", [$F800 - *]d, "bytes free"
 
         org SL_CARD * $800
@@ -137,9 +139,14 @@ ZPEND   = BLOCKZP_END
         include "names.inc"
         ECHO "slice 5, the text:", [$F800 - *]d, "bytes free"
 
-        org 6 * $800
+        org SL_SIM2 * $800
         rorg $F000
-        ds (SLICES - 7) * $800, $FF
+        include "rooms/sim2.inc"
+        ECHO "slice 6, the sums:", [$F800 - *]d, "bytes free"
+
+        org 7 * $800
+        rorg $F000
+        ds (SLICES - 8) * $800, $FF
 
         SUBROUTINE              ; the kit's first local labels get a scope of their own
         include "kit_fixed.inc"

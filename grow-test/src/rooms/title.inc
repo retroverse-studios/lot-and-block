@@ -1,9 +1,11 @@
 ; Title: the game's name in big letters over a street of its own buildings,
-; and two choices under it.
+; and three choices under it.
 ;
 ;   > LEVEL     NORMAL $2000        easy, normal or hard: the money to start with.
-;     PICTURE   SOLID               Easy also starts with a small town laid out
-;        FIRE TO START
+;                                   Easy also starts with a small town laid out
+;     FOCUS     MONEY               what the final grade, in year 25, is for:
+;                                   money, learning, leisure or all round
+;     PICTURE   SOLID
 ;
 ; Up and down choose the line, left and right change it, fire starts. The
 ; choices are kept in the cartridge's RAM, so RESET in the game comes back
@@ -28,13 +30,20 @@ TitleInit
         sta TLEVEL
         cmp #3
         bcs .fresh
+        ldx #S_FOCUS
+        jsr StatRd
+        sta TFOC
+        cmp #4
+        bcs .fresh
         ldx #S_PICT
         jsr StatRd
         sta TPIC
         cmp #2
         bcc .set
-.fresh  lda #LEVEL_NORMAL       ; switched on: normal, and the solid picture
+.fresh  lda #LEVEL_NORMAL       ; switched on: normal, money, and the solid picture
         sta TLEVEL
+        lda #0
+        sta TFOC
         lda #1
         sta TPIC
 .set    lda TPIC
@@ -43,7 +52,7 @@ TitleInit
         sta TSEL
         sta TX
         sta TY
-        lda #$FF
+        lda #$3F
         sta TTD
         lda #<TitlePic
         sta TSRC
@@ -55,8 +64,9 @@ TitleInit
         SUBROUTINE
 TitleWork
         cmp #0
-        bne .units
-        ldx #LAMP               ; the TV type switch: yellow, or green
+        beq .first
+        jmp .units
+.first  ldx #LAMP               ; the TV type switch: yellow, or green
         lda SWCHB
         and #$08
         bne .col
@@ -71,6 +81,9 @@ TitleWork
         ldx #S_PICT
         lda TPIC
         jsr StatWr
+        ldx #S_FOCUS
+        lda TFOC
+        jsr StatWr
         ldx #S_MAGIC
         lda #KEPT
         jsr StatWr
@@ -81,20 +94,48 @@ TitleWork
         sta nextroom
         rts
 .stick  lda joyNew
-        and #$30                ; up or down: the other line
+        and #$20                ; down: the next line
+        beq .up
+        lda TSEL
+        cmp #2
+        bcs .side
+        inc TSEL
+        bne .marks
+.up     lda joyNew
+        and #$10                ; up: the one before
         beq .side
         lda TSEL
-        eor #1
-        sta TSEL
-        lda TTD
-        ora #$C0
+        beq .side
+        dec TSEL
+.marks  lda TTD                 ; the three lines' names again, with the mark
+        ora #$15
         sta TTD
 .side   lda joyNew
         and #$C0
         beq .units
-        lda TSEL
-        bne .pict
-        bit joyNew              ; the level: right is harder, left easier
+        ldx TSEL
+        beq .lvl
+        dex
+        beq .focus
+        lda TPIC                ; the picture: either way is the other one
+        eor #1
+        sta TPIC
+        sta flicker
+        lda #$20
+        bne .ask
+.focus  bit joyNew              ; the focus: four of them
+        bpl .fleft
+        lda TFOC
+        cmp #3
+        bcs .units
+        inc TFOC
+        bne .fdraw
+.fleft  lda TFOC
+        beq .units
+        dec TFOC
+.fdraw  lda #$08
+        bne .ask
+.lvl    bit joyNew              ; the level: right is harder, left easier
         bpl .left
         lda TLEVEL
         cmp #2
@@ -104,16 +145,8 @@ TitleWork
 .left   lda TLEVEL
         beq .units
         dec TLEVEL
-.level  lda TTD
-        ora #$02
-        sta TTD
-        bne .units
-.pict   lda TPIC                ; the picture: either way is the other one
-        eor #1
-        sta TPIC
-        sta flicker
-        lda TTD
-        ora #$08
+.level  lda #$02
+.ask    ora TTD
         sta TTD
 .units  lda TY                  ; the picture first, a tile a unit
         cmp #TITLE_TILE_ROWS
@@ -155,9 +188,9 @@ TitleTile
         inc TY
 .out    rts
 
-; TitleText: draw the lowest piece asked for in TTD. Pieces 0, 2, 4 and 5
-; are the lines as written below; 1 is the level, 3 the picture, and 6 and
-; 7 the mark beside the line the stick is on.
+; TitleText: draw the lowest piece asked for in TTD. Pieces 0, 2 and 4 are
+; the three lines' names, with the mark on the stick's line; 1 is the level,
+; 3 the focus and 5 the picture.
         SUBROUTINE
 TitleText
         ldx #0
@@ -170,40 +203,43 @@ TitleText
         eor #$FF
         and TTD
         sta TTD
-        lda TitleRow,x
-        sta trow
-        lda TitleCol,x
-        sta tcol
-        lda TitleLen,x
+        lda #12
         sta tlen
-        ldy #0
-        cpx #1
-        bne .n1
-        ldy TLEVEL              ; the level's name and money
-        lda #<LevelNames
-        ldx #>LevelNames
+        txa
+        lsr                     ; the line, and carry: the right half
+        tay
+        lda #0
+        bcc .col
+        lda #12
+.col    sta tcol
+        lda TitleRow,y
+        sta trow
+        txa
+        lsr
+        bcs .value
+        tya                     ; a name: line x 2, and 1 with the mark
+        asl
+        cpy TSEL
+        bne .plain
+        ora #1
+.plain  tay
+        lda #<TitleNames
+        ldx #>TitleNames
         bne .twelve
-.n1     cpx #3
-        bne .n3
+.value  cpy #1
+        bcc .level
+        beq .focus
         ldy TPIC
         lda #<TitlePict
         ldx #>TitlePict
         bne .twelve
-.n3     cpx #6
-        bcc .line
-        txa                     ; the mark, on the stick's line only
-        and #1
-        cmp TSEL
-        bne .blank
-        iny
-.blank  lda #<TitleMark
-        ldx #>TitleMark
+.focus  ldy TFOC
+        lda #<FocusNames
+        ldx #>FocusNames
         bne .twelve
-.line   lda TitleLo,x
-        sta tptr
-        lda TitleHi,x
-        sta tptr+1
-        jmp DrawStr
+.level  ldy TLEVEL              ; the level's name and money
+        lda #<LevelNames
+        ldx #>LevelNames
 .twelve stx tptr+1              ; A and X + 12 x Y
         clc
         adc TitleMul12,y
@@ -213,15 +249,9 @@ TitleText
 .draw   jmp DrawStr
 
 TitleBit    .byte 1, 2, 4, 8, 16, 32, 64, 128
-TitleRow    .byte 56, 56, 64, 64, 72, 72, 56, 64
-TitleCol    .byte 0, 12, 0, 12, 0, 12, 0, 0
-TitleLen    .byte 12, 12, 12, 12, 12, 12, 2, 2
-TitleLo     .byte <TitleL0, 0, <TitleL1, 0, <TitleL2, <TitleL3
-TitleHi     .byte >TitleL0, 0, >TitleL1, 0, >TitleL2, >TitleL3
-TitleMul12  .byte 0, 12, 24
-TitleL0     .byte "  LEVEL     "
-TitleL1     .byte "  PICTURE   "
-TitleL2     .byte "     FIRE TO"
-TitleL3     .byte " START      "
+TitleRow    .byte 56, 64, 72
+TitleMul12  .byte 0, 12, 24, 36, 48, 60
+TitleNames  .byte "  LEVEL     ", "> LEVEL     "
+            .byte "  FOCUS     ", "> FOCUS     "
+            .byte "  PICTURE   ", "> PICTURE   "
 TitlePict   .byte "SCANLINES   ", "SOLID       "
-TitleMark   .byte "            ", "> "

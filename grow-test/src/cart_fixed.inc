@@ -393,3 +393,14 @@ ServedAdd
         ldy curslice
         sty $3F
         rts
+
+; Sim2Call: the rules call their once-a-month sums, in another slice.
+Sim2Call
+        lda #SL_SIM2
+        sta curslice
+        sta $3F
+        jsr Sim2
+        lda #SL_SIM
+        sta curslice
+        sta $3F
+        rts

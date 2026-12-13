@@ -37,7 +37,13 @@ P_TO = [None, 1, 2, 1, 0]
 FLOODED = 0x40              # this bit of a house, shop or works: it is under water
 FLOOD_WARN, FLOOD_MON, FLOOD_END = 4, 5, 9      # the months of a flood year: the warning, the flood, the water gone
 NEWS_RISING = 65            # the news: 0 the year's, 1 to 64 a fire's block, then these
-FLOOD_NEWS = ["WATER RISING", "FLOOD!      ", "BIG FLOOD!  "]
+FLOOD_NEWS = ["WATER RISING", "FLOOD!      ", "BIG FLOOD!  ", "FINAL:      "]
+NEWS_FINAL = NEWS_RISING + 3
+# The focus, chosen on the title screen: what the final grade, given a
+# month into year GOAL_YEAR, is for.
+FOCUS = ["MONEY", "LEARNING", "LEISURE", "ALL ROUND"]
+F_MONEY, F_LEARNING, F_LEISURE, F_ALL = range(4)
+FINAL_FUNDS = [8000, 6000, 4000, 2000]      # MONEY: the funds for an A, B, C and D
 # A tool: its name, the kind of lot it makes, and what it costs. The last two
 # four make nothing: two change the rate of tax, one shows the report card
 # and one the survey map.
@@ -529,7 +535,9 @@ class Town:
     A bankrupt town gets F.
     """
 
-    def __init__(self, w, funds=START_FUNDS):
+    def __init__(self, w, funds=START_FUNDS, focus=F_MONEY):
+        self.focus = focus
+        self.final = None                   # the final grade, 0 (A) to 4 (F), once given
         self.w = [row[:] for row in w]
         self.x = self.y = 0
         self.rnd = 0xA5
@@ -615,11 +623,24 @@ class Town:
         return True
 
     def office(self, line):
-        """The town office's five lines, with the mark on item `line`."""
+        """The town office's six lines, with the mark on item `line`. The last
+        is the focus, and the final grade once it is given."""
         out = OFFICE[:]
         out[1] = out[1][:18] + f"{self.rate}%" + out[1][20:]
         out[1 + line] = "  > " + out[1 + line][4:]
+        out.append(f"{FOCUS[self.focus]:<12}" + (f"    BY YR {GOAL_YEAR:02d}" if self.final is None else f"     FINAL {GRADES[self.final]}"))
         return out
+
+    def final_grade(self):
+        """The final grade, by the focus. A subject with no grade counts as F."""
+        subj = [4 if g is None else g for g in self.subj]
+        if self.focus == F_MONEY:
+            return next((i for i, least in enumerate(FINAL_FUNDS) if self.funds >= least), 4)
+        if self.focus == F_ALL:
+            return max(subj + [4 if self.grade is None else self.grade])
+        if self.debt:
+            return 4
+        return subj[S_SCHOOL if self.focus == F_LEARNING else S_PARK]
 
     def step(self):
         self.changed = []
@@ -763,6 +784,8 @@ class Town:
                 self.won = self.year
             r = self.random()                   # next year's flood
             self.fld = 0 if r & 3 else 2 if r & 12 == 0 else 1
+        if self.mon == 1 and self.year == GOAL_YEAR and self.final is None:
+            self.final = self.final_grade()
         if self.mon == SUBJ_MON:
             self.srv = [0, 0, 0]
         if self.mon == SUBJ_MON + 1:
@@ -878,6 +901,9 @@ def main(out):
         f.write("; A level's line on the title screen, 12 characters.\nLevelNames\n")
         for name, funds, _ in LEVELS:
             f.write(f'        .byte "{name:<7}${funds:<4}"\n')
+        f.write("FocusNames\n")
+        for name in FOCUS:
+            f.write(f'        .byte "{name:<12}"\n')
     with open(os.path.join(out, "tiles.inc"), "w") as f:
         f.write("; Written by tools/town.py. 32 tiles of 8 rows, top row first: one page.\nTiles\n")
         for i, rows in enumerate(tiles()):
@@ -914,16 +940,20 @@ def main(out):
         f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\nKEEP_FIRE = {KEEP_FIRE}\nKEEP_SCHOOL = {KEEP_SCHOOL}\nFIRE_R = {FIRE_R}\nSVC_TILE = {SVC_TILE}\n")
     with open(os.path.join(out, "svc.inc"), "w") as f:
         f.write("; Written by tools/town.py. The services: upkeep in parks, and the changes of rank.\n")
-        f.write(f"SUBJ_MON = {SUBJ_MON}\n")
-        f.write("SvcKeep .byte " + ",".join(str(k) for k in SVC_KEEP) + "\n")
-        f.write("SvcFrom .byte 0," + ",".join(str(k) for k in P_FROM[1:]) + "\n")
-        f.write("SvcTo   .byte 0," + ",".join(str(k) for k in P_TO[1:]) + "\n")
+        f.write(f"SUBJ_MON = {SUBJ_MON}\nNEWS_FINAL = {NEWS_FINAL}\n")
+        f.write("FinalLo .byte " + ",".join(str(n & 255) for n in FINAL_FUNDS) + "\n")
+        f.write("FinalHi .byte " + ",".join(str(n >> 8) for n in FINAL_FUNDS) + "\n")
+        f.write(f"SVC_TABLES_OK = {int(SVC_KEEP == [1, 4, 2] and P_FROM[1:] == [0, 1, 2, 1] and P_TO[1:] == [1, 2, 1, 0])}\n")
     with open(os.path.join(out, "tools.inc"), "a") as f:
         f.write(f"FLOOD_WARN = {FLOOD_WARN}\nFLOOD_MON = {FLOOD_MON}\nFLOOD_END = {FLOOD_END}\nNEWS_RISING = {NEWS_RISING}\nFLOOD_TILE = {FLOOD_TILE}\n")
     with open(os.path.join(out, "office.inc"), "w") as f:
         f.write("; Written by tools/town.py. The town office's lines, in halves of 12 characters.\nOfficeLines\n")
         for line in OFFICE:
             f.write(f'        .byte "{line[:12]}", "{line[12:]}"\n')
+        f.write("OfficeFocus\n")
+        for name in FOCUS:
+            f.write(f'        .byte "{name:<12}"\n')
+        f.write(f'OfficeBy .byte "    BY YR {GOAL_YEAR:02d}", "     FINAL  "\n')
     with open(os.path.join(out, "names.inc"), "w") as f:
         f.write("; Written by tools/town.py. A tool's line is 12 characters, a kind's name 10.\nToolName\n")
         for name, kind, cost in TOOLS:

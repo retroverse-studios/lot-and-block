@@ -19,6 +19,7 @@ make          build build/growtown.bin
 make run      play it in Stella
 make test     run it beside the rules in Python
 make shot     save screenshots of the title and the start in shots/
+make site     copy the ROM and screenshots to the web page
 ```
 
 In Stella, F2 is RESET and F1 is SELECT (on a Mac laptop, hold Fn too). The arrow keys are the stick and the space bar is fire.
@@ -31,7 +32,18 @@ On the title screen, up and down choose a line, left and right change it, and fi
 | NORMAL | $2000 | Bare land |
 | HARD | $1000 | Bare land |
 
-Michael agreed these on 2026-12-13. PICTURE is SOLID, which flickers, or SCANLINES, which do not. Both choices are remembered until the console is switched off.
+Michael agreed these on 2026-12-13. PICTURE is SOLID, which flickers, or SCANLINES, which do not.
+
+FOCUS is what the game is about. A month into year 25 the town gets a final grade, A to F, and the focus says what for. The news line shows it (`FINAL:  B`), and the town plays on.
+
+| Focus | The final grade |
+| --- | --- |
+| MONEY | By the funds: A from $8000, B from $6000, C from $4000, D from $2000 |
+| LEARNING | The report card's LEARN grade; F if the town is in debt |
+| LEISURE | The report card's LEISURE grade; F if the town is in debt |
+| ALL ROUND | The worst of MONEY, SAFE, LEARN and LEISURE on the report card |
+
+The focus cannot be changed during a game: a goal you can swap stops being a goal. The three choices are remembered until the console is switched off. The title no longer says FIRE TO START, to make room for the third line.
 
 In the game:
 
@@ -71,9 +83,10 @@ Fire with the OFFICE tool opens it over the block:
     REPORT CARD
     SURVEY MAP
     BACK TO TOWN
+MONEY           BY YR 25
 ```
 
-Up and down move the mark. On the tax line, left and right change the rate, 0% to 9%; it starts at 5%. Fire on another line opens it. Fire on the report card, or on a block of the map, goes back to the town. The office is there so that the strip of tools holds only things to build, however many buildings are added later.
+Up and down move the mark. On the tax line, left and right change the rate, 0% to 9%; it starts at 5%. Fire on another line opens it. Fire on the report card, or on a block of the map, goes back to the town. The last line is the focus chosen on the title, and when the final grade comes; after that it shows the grade, as in `MONEY            FINAL B`. The office is there so that the strip of tools holds only things to build, however many buildings are added later.
 
 The rules, each with what it is for. Every number is a first guess and easy to change.
 
@@ -111,11 +124,14 @@ Michael asked for one after playing the money build, on 2026-12-13: a short one 
 | --- | --- |
 | The second line | The rank: camp, village from 10 people, town from 40, city from 120. Beside it the goal: CITY BY YR25, then CITY IN and the year once it is one, or MISSED after year 25 |
 | PEOPLE, SHOPS, WORKS | Each count now, and UP, DOWN or SAME against the last year's end |
-| LAST YEAR TAX, UPKEEP, GAIN | The last year's books |
+| LAST YEAR TAX, UPKEEP | The last year's books |
+| SAFE, LEARN, LEISURE | A grade for each service: fire houses, schools, parks. It is by the share of the people who live in a block the service does not serve: A up to an eighth, B up to a quarter, C up to a half, D up to three quarters, F beyond. Counted once a year, in the eleventh month, so a new town shows a dash until then |
 | FUNDS | The money now |
-| GRADE | The last year's grade, and beside it the worst thing wrong now: NEEDS POWER, IN DEBT or BANKRUPT |
+| MONEY | The last year's grade, and beside it the worst thing wrong now: NEEDS POWER, IN DEBT or BANKRUPT |
 
-The grade starts at A and is one lower for each of these, so that it names what to fix:
+The subjects are there so that the card grades more than money, and each has a plain way to raise it: serve more of the town's blocks. Michael asked for this on 2026-12-13.
+
+The MONEY grade starts at A and is one lower for each of these, so that it names what to fix:
 
 | One grade lower if | Why |
 | --- | --- |
@@ -157,9 +173,11 @@ A month is held to **at least 120 frames, two seconds** (`B_SPEED` in `src/rooms
 6. Is "a service serves its block" clear in play? Are $50, $200 and $100 fair prices, and is one promotion a year too slow?
 7. Are fires too many or too few, and is $200 for a fire house a fair price? Is "FIRE IN E4" on the news line enough to notice, with no sound yet?
 8. Are floods too often, and too hard or too soft? Is a levee at $30 a lot worth it against staying back from the water?
-9. Does the grade feel fair? And is a city by year 25 too easy or too hard? The year is a guess.
-10. Is the map readable? Woods are not shown, and a marked lot looks the same as a full building.
-11. Does a month of two seconds still feel right on the big world?
+9. Do the four grades and the focus make four different games? Are the MONEY marks ($8000 for an A) and year 25 right?
+10. Is the title clear without FIRE TO START?
+11. Does the grade feel fair? And is a city by year 25 too easy or too hard? The year is a guess.
+12. Is the map readable? Woods are not shown, and a marked lot looks the same as a full building.
+13. Does a month of two seconds still feel right on the big world?
 
 ## Limits known
 

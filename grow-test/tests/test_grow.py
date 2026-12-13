@@ -45,7 +45,7 @@ def poke_world(lab, w):
         lab.m.e3ram[RAM_WORLD + y // town.BH][at:at + town.WW] = bytes(w[y])
 
 
-TITLE = ["> LEVEL     NORMAL $2000", "  PICTURE   SOLID       ", "     FIRE TO START      "]
+TITLE = ["> LEVEL     NORMAL $2000", "  FOCUS     MONEY       ", "  PICTURE   SOLID       "]
 
 
 def title_text(lab):
@@ -81,10 +81,21 @@ def main():
     r.append((hard == still == "> LEVEL     HARD   $1000" and easy == "> LEVEL     EASY   $3000" and title_text(lab) == TITLE,
               f"left and right choose the level: {hard[12:]!r}, {easy[12:]!r}, and back to normal"))
     lab.press("D"); lab.press("R"); lab.frames(6)
-    scan = (title_text(lab)[:2], lab.z("flicker"))
-    lab.press("L"); lab.press("U"); lab.frames(6)
-    r.append((scan == (["  LEVEL     NORMAL $2000", "> PICTURE   SCANLINES   "], 0) and title_text(lab) == TITLE and lab.z("flicker") == 1,
-              "down, then left or right, chooses the picture: scanlines, and back to solid"))
+    learn = title_text(lab)[:2]
+    for _ in range(4):
+        lab.press("R")
+    lab.frames(6)
+    last = title_text(lab)[1]
+    for _ in range(5):
+        lab.press("L")
+    lab.frames(6)
+    r.append((learn == ["  LEVEL     NORMAL $2000", "> FOCUS     LEARNING    "] and last == "> FOCUS     ALL ROUND   "
+              and title_text(lab)[1] == "> FOCUS     MONEY       ", f"down, then left and right, chooses the focus: {learn[1][12:]!r} to {last[12:]!r}, and back to money"))
+    lab.press("D"); lab.press("D"); lab.press("R"); lab.frames(6)
+    scan = (title_text(lab)[1:], lab.z("flicker"))
+    lab.press("L"); lab.press("U"); lab.press("U"); lab.press("U"); lab.frames(6)
+    r.append((scan == (["  FOCUS     MONEY       ", "> PICTURE   SCANLINES   "], 0) and title_text(lab) == TITLE and lab.z("flicker") == 1,
+              "down again, then left or right, chooses the picture: scanlines, and back to solid"))
     lab.press(fire=True)
 
     t = town.Town(town.world())
@@ -211,7 +222,7 @@ def main():
         raise SystemExit("the town office was never drawn")
 
     def office_text():
-        return [lab.text(row, G) for row in (8, 24, 32, 40, 48)]
+        return [lab.text(row, G) for row in (8, 24, 32, 40, 48, 56)]
 
     def tax(by):
         """In the office, on the tax line: push the rate up or down one. -> done?"""
@@ -670,7 +681,7 @@ def main():
     r.append((bool(saved) and not saved & {(x, y) for x, y, _, _ in t7.floods}, f"none of the {len(saved)} buildings beside a levee was ever flooded"))
     r.append((drawn is True and under > 0, f"the block is drawn as the model draws it with {under} of its buildings under water"))
     r.append((not any(lot & town.FLOODED for row in t7.w for lot in row), "and the water goes: nothing is under water four months on"))
-    r.append((news == set(town.FLOOD_NEWS), f"the news: {sorted(news)}"))
+    r.append((news == set(town.FLOOD_NEWS[:3]), f"the news: {sorted(news)}"))
     lab7.finish(r)
 
     # services: sixteen schools, four parks and four fire houses along the
@@ -752,6 +763,52 @@ def main():
     run8(6)
     r.append((not differ and ranks(town.SCHOOL) == [0] * 6 + [1] * 2, f"with eight schools cleared, six years on: {ranks(town.SCHOOL)}, two colleges in eight and no university"))
     lab8.finish(r)
+
+    # the final grade: a game with LEARNING chosen on the title, run to year
+    # 25, then that year again with each of the other three
+    lab9 = Lab(ROM, SYM)
+    start(lab9, "D", "R")
+    w = town.world()
+    streets(12, 56, 60)
+    streets(48, 0, 8)
+    for i in range(4):
+        w[60][14 + 2 * i] = town.SCHOOL
+        w[62][14 + 2 * i] = town.PARK
+    poke_world(lab9, w)
+    t9 = town.Town(w, focus=town.F_LEARNING)
+    t9.x, t9.y = lab9.z("SWX"), lab9.z("SWY")
+    lab9.m.ram[lab9.sym["SPEED"] & 0x7F] = 0
+    finals, differ = [], []
+    r.append((lab9.m.e3ram[RAM_WORLD][STATS + 87] == town.F_LEARNING, "the focus chosen on the title is kept: LEARNING"))
+    for focus in (town.F_LEARNING, town.F_MONEY, town.F_ALL, town.F_LEISURE):
+        if focus != town.F_LEARNING:            # the same year again, with another focus
+            lab9.m.e3ram[RAM_WORLD][STATS + 87] = t9.focus = focus
+            lab9.m.e3ram[RAM_WORLD][STATS + 86] = 0
+            t9.final = None
+            lab9.m.ram[lab9.sym["YEAR"] & 0x7F] = t9.year = town.GOAL_YEAR - 1
+        news = ""
+        while not (t9.year == town.GOAL_YEAR and t9.mon == 2) and lab9.n < 90000:
+            was = lab9.z("MON")
+            lab9.frame()
+            want = (lab9.z("YEAR"), lab9.z("MON"), lab9.z("SWX"), lab9.z("SWY"))
+            while (t9.year, t9.mon, t9.x, t9.y) != want:
+                t9.step()
+            kept = lab9.m.e3ram[RAM_WORLD][STATS:STATS + 88]
+            if kept[16] == town.NEWS_FINAL and lab9.z("TD") == 0 and lab9.z("MSG") > 2:
+                news = lab9.text(72, G)[:12]
+            if lab9.z("MON") != was and (ram_world(lab9) != t9.w or kept[86] != (0 if t9.final is None else t9.final + 1)
+                                         or lab9.z("FUNDS") + 256 * lab9.z("FUNDS", 1) != t9.funds):
+                differ.append(lab9.n)
+        finals.append((town.FOCUS[focus], "-" if t9.final is None else town.GRADES[t9.final], news))
+    r.append((not differ and all(n == f"FINAL:  {g}   " for _, g, n in finals),
+              "a month into year 25 the final grade is the model's, and is the news: " + ", ".join(f"{f} {g}" for f, g, _ in finals)))
+    r.append((len({g for _, g, _ in finals}) > 1, "and the focus changes it"))
+    for _ in range(town.T_OFFICE):
+        lab9.press(select=True)
+    lab9.press(fire=True)
+    lab9.frames(40)
+    r.append((lab9.text(56, G) == t9.office(0)[5] == f"LEISURE          FINAL {finals[-1][1]}", f"the office's last line: {lab9.text(56, G)!r}"))
+    lab9.finish(r)
 
     # switched on with anything in memory, the console's and the cartridge's
     wrong = []

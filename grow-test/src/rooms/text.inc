@@ -12,6 +12,8 @@
 ; and in a flood year:
 ;   WATER RISING                    a month before the flood
 ;   FLOOD!  or  BIG FLOOD!          when it comes
+; and a month into year 25:
+;   FINAL:  B                       the final grade, by the focus
 ; and for good when the town is bankrupt:
 ;   BANKRUPT
 ;
@@ -260,6 +262,24 @@ BlockText
         bcc .fire4
         sbc #NEWS_RISING        ; a flood's: the rest of its words
         tax
+        cpx #NEWS_FINAL-NEWS_RISING
+        bne .words
+        ldx #S_FINAL            ; the final grade's: its letter
+        jsr StatRd
+        tax
+        lda TextGrade-1,x
+        sta DIG
+        lda #" "
+        sta DIG+1
+        sta DIG+2
+        sta DIG+3
+        lda #KN_ROW
+        sta trow
+        lda #8
+        sta tcol
+        lda #4
+        jmp BlockZp
+.words
         clc
         lda #<(FloodNews+8)
         adc TextMul12,x

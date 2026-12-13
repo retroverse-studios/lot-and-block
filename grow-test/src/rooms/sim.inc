@@ -446,154 +446,6 @@ SimServes
         sta DIG
         rts
 
-; SimSubject: the grade of service X's subject, from the people it serves
-; and all the people: A, and one lower as the share it does not serve
-; passes an eighth, a quarter, a half, three quarters. X is kept.
-        SUBROUTINE
-SimSubject
-        stx WX
-        ldy #NO_GRADE           ; no people, no grade
-        lda POP
-        ora POP+1
-        beq .got
-        txa
-        asl
-        clc
-        adc #S_SRV
-        tax
-        jsr StatRd
-        sta T
-        inx
-        jsr StatRd
-        sta TH
-        sec                     ; U = the people it does not serve
-        lda POP
-        sbc T
-        sta U
-        lda POP+1
-        sbc TH
-        sta UH
-        lda POP+1               ; T = half the people
-        lsr
-        sta TH
-        sta DIG+1
-        lda POP
-        ror
-        sta T
-        sta DIG
-        lsr TH                  ; a quarter
-        ror T
-        lda T
-        sta DIG+2
-        lda TH
-        sta DIG+3
-        ldy #4
-        clc                     ; three quarters
-        lda T
-        adc DIG
-        sta T
-        lda TH
-        adc DIG+1
-        sta TH
-        jsr .more
-        bcc .got
-        dey
-        lda DIG
-        sta T
-        lda DIG+1
-        sta TH
-        jsr .more
-        bcc .got
-        dey
-        lda DIG+2
-        sta T
-        lda DIG+3
-        sta TH
-        jsr .more
-        bcc .got
-        dey
-        lsr TH                  ; an eighth
-        ror T
-        jsr .more
-        bcc .got
-        dey
-.got    clc
-        lda WX
-        adc #S_SUBJ
-        tax
-        tya
-        jsr StatWr
-        ldx WX
-        rts
-.more   lda T                   ; carry clear if U is more than T
-        cmp U
-        lda TH
-        sbc UH
-        rts
-
-; SimRerank: what to do about service X's ranks, from the last month's counts.
-; Of every 4 one should be rank 1 or more, and of every 16 one rank 2. The
-; change waits in S_PEND for the rules to meet a building of the right rank.
-        SUBROUTINE
-SimRerank
-        stx WX
-        clc
-        lda SvcMul3,x
-        adc #S_CNT
-        tax
-        jsr StatRd
-        sta T                   ; rank 0
-        inx
-        jsr StatRd
-        sta TH                  ; rank 1
-        inx
-        jsr StatRd
-        sta U                   ; rank 2
-        clc
-        lda TH
-        adc U
-        bcc .a
-        lda #255
-.a      sta UH                  ; rank 1 or more
-        clc
-        adc T
-        bcc .b
-        lda #255
-.b      sta WY                  ; all of them
-        lsr
-        lsr
-        lsr
-        lsr
-        cmp U                   ; a sixteenth, against rank 2
-        beq .mid
-        bcc .down2
-        ldy #2                  ; too few: a rank 1 goes up, if there is one
-        lda TH
-        bne .set
-        beq .mid
-.down2  ldy #3                  ; too many: one comes down
-        bne .set
-.mid    lda WY
-        lsr
-        lsr
-        cmp UH                  ; a quarter, against rank 1 or more
-        beq .none
-        bcc .down1
-        ldy #1                  ; too few: a rank 0 goes up
-        lda T
-        bne .set
-        beq .none
-.down1  ldy #4                  ; too many: a rank 1 comes down
-        lda TH
-        bne .set
-.none   ldy #0
-.set    clc
-        lda WX
-        adc #S_PEND
-        tax
-        tya
-        jmp StatWr
-
 ; SimParked: carry set if the lot being looked at is a house in a block a
 ; park serves.
         SUBROUTINE
@@ -817,7 +669,8 @@ SimMonth
         cmp #SUBJ_MON+1
         bne .nosubj
         ldx #2
-.subj   jsr SimSubject
+.subj   ldy #0
+        jsr Sim2Call
         dex
         bpl .subj
 .nosubj ldx MON                 ; as months 2 to 4 begin, a service's ranks are looked at,
@@ -827,7 +680,8 @@ SimMonth
         bcs .zero
         dex
         dex
-        jsr SimRerank
+        ldy #1
+        jsr Sim2Call
 .zero   ldx MON                 ; and the counts start afresh for months 1 to 3 only:
         beq .nozero             ; the year's end has enough to do
         cpx #4
@@ -835,7 +689,15 @@ SimMonth
         ldx #S_CNT
         ldy #S_CNT+9
         jsr StatZero
-.nozero lda #0
+.nozero lda MON                 ; a month into the goal's year, the final grade
+        cmp #1
+        bne .nofin
+        lda YEAR
+        cmp #GOAL_YEAR
+        bne .nofin
+        ldy #2
+        jsr Sim2Call
+.nofin  lda #0
         sta CROAD
         sta CROAD+1
         sta CPARK
@@ -1104,4 +966,11 @@ SimBit  .byte 1, 2, 4, 8, 16, 32, 64, 128             ; a block's bit, and after
         .byte 3, 7, 14, 28, 56, 112, 224, 192           ; of rank 1 serves across,
         .byte 7, 15, 31, 62, 124, 248, 240, 224         ; and of rank 2
 SvcMul3 .byte 0, 3, 6
+SvcKeep .byte 1, 4, 2
+SvcFrom .byte 0, 0, 1, 2, 1
+SvcTo   .byte 0, 1, 2, 1, 0
+        IF SVC_TABLES_OK != 1
+            ECHO "SvcKeep, SvcFrom and SvcTo are tools/town.py's SVC_KEEP, P_FROM and P_TO: change them together"
+            ERR
+        ENDIF
 SvcMul8 .byte 0, 8, 16

@@ -473,14 +473,17 @@ N       SET N + 1
 ;       SURVEY MAP
 ;       BACK TO TOWN
 ;
+;   MONEY           BY YR 25        the focus chosen on the title screen, and when the final
+;                                   grade comes; then FINAL and the grade
+;
 ; CARD from OFFICE_FIRST: 12 pieces darken the block's picture, 10 are the
-; half lines (office.inc, written by tools/town.py), then from OFFICE_DYN
+; half lines (office.inc, written by tools/town.py), 3 the focus's line, then from OFFICE_DYN
 ; the four marks and the rate. At OFFICE_SHOWN the block's room reads the
 ; stick (block.inc, CardInput), and sets CARD back to OFFICE_DYN to draw
 ; the marks and the rate again. DX is the line marked.
 OFFICE_FIRST    = $40
-OFFICE_DYN      = OFFICE_FIRST + 22
-OFFICE_SHOWN    = OFFICE_FIRST + 27
+OFFICE_DYN      = OFFICE_FIRST + 25
+OFFICE_SHOWN    = OFFICE_FIRST + 30
 
         SUBROUTINE
 OfficeStep
@@ -520,6 +523,61 @@ OfficeStep
         sta tlen
         jmp DrawStr
 .marks  sbc #10                 ; carry is set
+        cmp #3
+        bcs .marks2
+        tay                     ; the focus's line: its name, then the year the final
+        lda #56                 ; grade comes, or the grade
+        sta trow
+        lda #12
+        sta tlen
+        cpy #0
+        bne .fright
+        sty tcol
+        ldx #S_FOCUS
+        jsr StatRd
+        asl
+        asl
+        sta WX                  ; x 12
+        asl
+        clc
+        adc WX
+        clc
+        adc #<OfficeFocus
+        sta tptr
+        lda #>OfficeFocus
+        adc #0
+        sta tptr+1
+        jmp DrawStr
+.fright sty WY                  ; StatRd uses Y
+        ldx #S_FINAL
+        jsr StatRd
+        tax
+        ldy WY
+        cpy #2
+        beq .fgrade
+        sta tcol                ; 12 is its column too
+        lda #12
+        sta tcol
+        lda #<OfficeBy
+        cpx #0
+        beq .fby
+        lda #<(OfficeBy+12)
+.fby    sta tptr
+        lda #>OfficeBy
+        sta tptr+1
+        jmp DrawStr
+.fgrade cpx #0
+        beq .fnone
+        lda CardGrades-1,x
+        sta DIG+1
+        lda #" "
+        sta DIG
+        lda #22
+        sta tcol
+        lda #2
+        jmp CardZp
+.fnone  rts
+.marks2 sbc #3                  ; carry is set
         cmp #4
         bcs .rate
         tax
