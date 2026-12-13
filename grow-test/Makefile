@@ -1,6 +1,6 @@
 # Lot & Block, the grow test: a town that grows by itself.
 # `make` builds it, `make test` checks it in the kit's cycle-exact 6507,
-# `make run` plays it in Stella, `make shot` saves a screenshot in shots/.
+# `make run` plays it in Stella, `make shot` saves screenshots of the title and the start in shots/.
 
 NAME     := growtown
 KIT      := ../kit
@@ -36,7 +36,8 @@ run: $(ROM)
 # The solid picture draws half its columns each frame, so a screenshot is
 # two frames laid over each other.
 shot: $(ROM)
-	node $(CHECK) $(ROM) --cart 3E --frames 1500 --shots 1400,1401
-	$(PY) $(KIT)/tools/look.py build/$(NAME)-f1400.png build/$(NAME)-f1401.png shots/start.png
+	node $(CHECK) $(ROM) --cart 3E --frames 420 --tap fire@150-155 --shots 120,121,400,401
+	$(PY) $(KIT)/tools/look.py build/$(NAME)-f120.png build/$(NAME)-f121.png shots/title.png
+	$(PY) $(KIT)/tools/look.py build/$(NAME)-f400.png build/$(NAME)-f401.png shots/start.png
 
 .PHONY: all test run shot

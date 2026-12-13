@@ -9,18 +9,20 @@ the rate of tax, the debt, and the numbers kept for the report card. What the pl
 the moment the cartridge does it. The picture and the text must be the
 model's too, and every frame 262 lines.
 
-The script founds a town on bare land, lets it grow for three years, puts
+The script checks the title screen and its two choices, starts on the
+normal level, founds a town on bare land, lets it grow for three years, puts
 the tax up, then spends everything and stops taxing until the town is
 bankrupt. It asks for the report card at the start, after three years and
 when bankrupt, and for the survey map once the town has grown.
 """
-import os, sys
+import os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 KIT = os.path.join(os.path.dirname(ROOT), "kit")
 sys.path.insert(0, os.path.join(KIT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from labtest import Lab, report     # noqa: E402
+import vcs                          # noqa: E402
 from make_font import G             # noqa: E402
 import town                         # noqa: E402
 
@@ -43,9 +45,48 @@ def poke_world(lab, w):
         lab.m.e3ram[RAM_WORLD + y // town.BH][at:at + town.WW] = bytes(w[y])
 
 
+TITLE = ["> LEVEL     NORMAL $2000", "  PICTURE   SOLID       ", "     FIRE TO START      "]
+
+
+def title_text(lab):
+    return [lab.text(row, G) for row in (56, 64, 72)]
+
+
+def start(lab, *pushes):
+    """From switching on: the title, these pushes of the stick, fire, and the
+    world laid out."""
+    lab.frames(40)
+    for stick in pushes:
+        lab.press(stick)
+    lab.press(fire=True)
+    lab.frames(90)
+
+
 def main():
     lab = Lab(ROM, SYM)
     r = []
+
+    # the title screen
+    lab.frames(40)
+    got = {d for d in lab.picture() if d[1] < town.TITLE_ROWS}
+    r.append((lab.z("room") == 0 and got == town.title_dots(), "the title: the name over a street, dot for dot"))
+    r.append((title_text(lab) == TITLE and lab.z("flicker") == 1, f"under it: {' / '.join(' '.join(x.split()) for x in title_text(lab))}"))
+    lab.press("R"); lab.frames(6)
+    hard = lab.text(56, G)
+    lab.press("R"); lab.frames(6)
+    still = lab.text(56, G)
+    lab.press("L"); lab.press("L"); lab.press("L"); lab.frames(6)
+    easy = lab.text(56, G)
+    lab.press("R"); lab.frames(6)
+    r.append((hard == still == "> LEVEL     HARD   $1000" and easy == "> LEVEL     EASY   $3000" and title_text(lab) == TITLE,
+              f"left and right choose the level: {hard[12:]!r}, {easy[12:]!r}, and back to normal"))
+    lab.press("D"); lab.press("R"); lab.frames(6)
+    scan = (title_text(lab)[:2], lab.z("flicker"))
+    lab.press("L"); lab.press("U"); lab.frames(6)
+    r.append((scan == (["  LEVEL     NORMAL $2000", "> PICTURE   SCANLINES   "], 0) and title_text(lab) == TITLE and lab.z("flicker") == 1,
+              "down, then left or right, chooses the picture: scanlines, and back to solid"))
+    lab.press(fire=True)
+
     t = town.Town(town.world())
     bad = []                                # frames where the two differed
 
@@ -234,7 +275,7 @@ def main():
     CARD_DONE = lab.sym["CARD_PIECES"] + 1
     lab.frames(90)
     sync()
-    r.append((lab.z("room") == 1 and not bad and t.w == town.world(), "it starts on bare land: a river, a lake and woods, nothing built"))
+    r.append((lab.z("room") == 2 and not bad and t.w == town.world(), "it starts on bare land: a river, a lake and woods, nothing built"))
     r.append((t.funds == town.START_FUNDS and lab.text(64, G) == "ROAD     $10 $2000 P0000", f"with $2000: {lab.text(64, G)!r}"))
     picture_ok("at the start")
     card_ok("at the start")
@@ -341,9 +382,20 @@ def main():
     r.append((not bad and (lab.z("SWX"), lab.z("SWY")) == at and t.w == was, "the rules have stopped, and nothing more can be built"))
     card_ok("bankrupt")
     lab.press(reset=True)
-    lab.frames(60)
-    r.append((ram_world(lab) == town.world() and word("FUNDS") == town.START_FUNDS and lab.z("DEBT") == 0,
-              "RESET: bare land and $2000 again"))
+    lab.frames(40)
+    r.append((lab.z("room") == 0 and title_text(lab) == TITLE, "RESET: the title screen again, with the choices as they were"))
+    lab.press("L")
+    lab.press(fire=True)
+    lab.frames(90)
+    r.append((ram_world(lab) == town.starter_world() and word("FUNDS") == 3000 and lab.z("DEBT") == 0 and lab.z("YEAR") == 0,
+              "the easy level: the starter town laid out, and $3000"))
+    lab.press(reset=True)
+    lab.frames(40)
+    r.append((lab.text(56, G) == "> LEVEL     EASY   $3000", "RESET: the title remembers easy"))
+    lab.press("R"); lab.press("R")
+    lab.press(fire=True)
+    lab.frames(90)
+    r.append((ram_world(lab) == town.world() and word("FUNDS") == 1000, "the hard level: bare land and $1000"))
     r.append((not bad, f"{lab.n} frames: the cartridge and the model agreed after every one"
               + ("" if not bad else f"; NOT: {bad[:3]}")))
     lab.finish(r)
@@ -351,7 +403,7 @@ def main():
     # a finished town: its one house lot is as big as it gets, so a year
     # with no more people still earns an A
     lab3 = Lab(ROM, SYM)
-    lab3.frames(90)
+    start(lab3)
     w = town.world()
     for x, lot in ((54, town.ROAD), (55, town.POWER)):
         w[27][x] = lot
@@ -374,7 +426,7 @@ def main():
     # a city over the whole world: streets of houses, shops and works. The
     # worst case for time, and for the size of the year's sums
     lab4 = Lab(ROM, SYM)
-    lab4.frames(90)
+    start(lab4)
     w = town.world()
     for y in range(town.WH):
         for x in range(town.WW):
@@ -411,11 +463,20 @@ def main():
     r.append((pass_frames < 420, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
     lab4.finish(r)
 
-    # the other start: the right difficulty switch at A lays out the starter town
-    lab2 = Lab(ROM, SYM)
-    for _ in range(90):
-        lab2.run.frame(right_a=True)
-    r.append((ram_world(lab2) == town.starter_world(), "with the right difficulty switch at A, the starter town is laid out"))
+    # switched on with anything in memory, the console's and the cartridge's
+    wrong = []
+    for seed in range(1, 9):
+        lab5 = Lab(ROM, SYM)
+        lab5.run = vcs.Run(lab5.rom, lab5.sym, ram_fill="random", seed=seed)
+        lab5.m = lab5.run.m
+        rnd = random.Random(seed)
+        for bank in lab5.m.e3ram:
+            bank[:] = bytes(rnd.randrange(256) for _ in range(1024))
+        lab5.frames(60)
+        if title_text(lab5) != TITLE or lab5.bad_frames:
+            wrong.append(seed)
+    r.append((not wrong, "switched on 8 times with memory full of anything: the title is right each time"
+              + ("" if not wrong else f"; NOT for {wrong}")))
     report(r)
 
 

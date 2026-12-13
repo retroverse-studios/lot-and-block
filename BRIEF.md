@@ -2,7 +2,7 @@
 
 A city-building game for the Atari 2600. You found a town on empty land and grow it one lot at a time: roads, houses, shops, works, power. The town is too big for one screen, so it is cut into blocks, and each block is a screen. The name is Lot & Block, chosen 2026-12-12.
 
-**Status, 2026-12-13:** this brief, a "coming soon" web page in `site/`, one painting in `art/`, and two test ROMs: `look-test/`, which draws a block of lots, and `grow-test/`, where marked lots are built on by themselves, everything costs money, tax comes in each year, a town that cannot pay goes bankrupt, and a report card grades each year. Its world is the full 64 blocks, with a survey map. It has no title screen yet.
+**Status, 2026-12-13:** this brief, a "coming soon" web page in `site/`, one painting in `art/`, and two test ROMs: `look-test/`, which draws a block of lots, and `grow-test/`, where marked lots are built on by themselves, everything costs money, tax comes in each year, a town that cannot pay goes bankrupt, and a report card grades each year. Its world is the full 64 blocks, with a survey map, and it has a title screen with three levels.
 
 The name is the surveyor's term for how town land is written down: every parcel is a lot inside a block. It is also the shape of the game.
 
@@ -21,10 +21,10 @@ Michael settled these on 2026-12-12.
 | It is not a copy of any one city builder | See below |
 | A block is 12 lots across by 8 down, each lot 8 by 8 dots, in one colour | He played the look test on 2026-12-13: the lots can be told apart at a glance, and 96 lots is a great size for a screen |
 | Light on a black background | The same day. Ink on paper looked washed out, and its black was not black |
-| The solid picture, which flickers, is the one shown at first. An options menu will offer scanlines | The same day |
+| The solid picture, which flickers, is the one shown at first. The title screen offers scanlines | The same day |
 | The tool is chosen with fire held and left or right, or with SELECT | The same day: "tool selection is great" |
 | The game starts on bare land, with no starter town | 2026-12-13: "be good to start with a blank slate". A starter town may be one of the levels |
-| There will be levels: easy, normal and hard | The same day. What differs between them is worked out with the title screen. Money, costs, tax and the way to lose are the things a level can change |
+| Three levels. Easy: $3000 and a starter town. Normal: $2000 and bare land. Hard: $1000 and bare land | He asked for levels on 2026-12-13 and agreed these the same day |
 | A month of about four seconds in the full game is fine | The same day |
 | A report card: a short one at each year's end, and the full one when asked for | The same day, after he played the grow test with money in it. The grow test has both: a grade in the year's news, and a REPORT tool |
 | The manual says it was inspired by the city-building programs of the past, most of all those on the Commodore 64 | His wording, 2026-12-12 |
@@ -111,4 +111,4 @@ Lot & Block takes a kind of game, the city builder, and nothing from any one pub
 
 ## Next step
 
-Michael plays the grow test on the full world, with its report card and survey map (`grow-test/README.md` says what to look at). Then the title screen and the levels. After those it is a first build to put on the web page.
+Michael plays the grow test from its title screen: the three levels, the full world, the report card and the survey map (`grow-test/README.md` says what to look at). If it holds up, it is a first build to put on the web page, once it has run from a Harmony cartridge and a way to play it in the browser is found.

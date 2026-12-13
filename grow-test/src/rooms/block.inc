@@ -3,7 +3,7 @@
 ; (sim.inc), which work the town out a lot at a time.
 ; The stick moves a cursor from lot to lot, and off an edge to the next
 ; block. Fire builds with the tool chosen. Fire held with left or right, or
-; SELECT, chooses the tool. RESET lays the world out again.
+; SELECT, chooses the tool. RESET goes back to the title screen.
 ; The REPORT tool puts the report card (card.inc) over the block until fire
 ; is pressed again, and the MAP tool the survey map: the whole world, a dot
 ; a lot. The town waits while either is up.
@@ -45,9 +45,12 @@ BlockInit
         sta SPEED
         lda #255                ; the first month starts at once
         sta MCLK
-        lda #<START_FUNDS
+        ldx #S_LEVEL            ; the level says how much money the town starts with
+        jsr StatRd
+        tax
+        lda LevelLo,x
         sta FUNDS
-        lda #>START_FUNDS
+        lda LevelHi,x
         sta FUNDS+1
         lda #START_RATE
         sta RATE
@@ -154,15 +157,10 @@ BlockWork
         beq .sim
 .out    rts
 
-; The console's switches. TV type: colour is lamp yellow on black, black and
-; white is the kit's green. Left difficulty: B is the solid picture, which
-; flickers, and A is scanlines.
+; The TV type switch: colour is lamp yellow on black, black and white is
+; the kit's green.
         SUBROUTINE
 BlockSwitches
-        lda SWCHB
-        and #$40
-        eor #$40
-        sta flicker
         ldx #LAMP
         lda SWCHB
         and #$08
@@ -204,9 +202,9 @@ BlockTick
         SUBROUTINE
 BlockInput
         lda btnNew
-        and #$01                ; RESET: the sample world again
+        and #$01                ; RESET: back to the title screen
         beq .noreset
-        lda #ROOM_SEED
+        lda #ROOM_TITLE
         sta nextroom
         rts
 .noreset
@@ -358,7 +356,7 @@ CardInput
         lda btnNew
         and #$01
         beq .noreset
-        lda #ROOM_SEED
+        lda #ROOM_TITLE
         sta nextroom
         rts
 .noreset

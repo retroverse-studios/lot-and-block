@@ -7,21 +7,25 @@
         processor 6502
 
 SLICES          = 16            ; 32K. Each slice is 2K; the last is the kit's fixed slice
-SL_MENU         = 0             ; room 0, where the kit starts: here, the room that lays out the world
+SL_MENU         = 0             ; room 0, where the kit starts: here, the title screen
 SL_BLOCK        = 1             ; the room that shows a block
 SL_SIM          = 2             ; the rules that work the town out, and the text: both called from the block's room
 SL_CARD         = 3             ; the report card, called from the block's room too
+SL_SEED         = 4             ; the room that lays out the world
 
 KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
 KIT_NO_HELP         = 1
 KIT_KEEP_SELECT     = 1         ; SELECT is the next tool
-KIT_DISPLAY_SWITCH  = 1         ; the left difficulty switch chooses scanlines or flicker
+KIT_DISPLAY_SWITCH  = 1         ; the title screen chooses scanlines or flicker
 
         include "kit_defs.inc"
 
-ROOM_SEED       = 0
-ROOM_BLOCK      = 1
+ROOM_TITLE      = 0
+ROOM_SEED       = 1
+ROOM_BLOCK      = 2
+LEVEL_EASY      = 0             ; the levels, as tools/town.py orders them
+LEVEL_NORMAL    = 1
 RAM_WORLD       = 1             ; the first RAM bank of the world, a byte a lot: a row of blocks to a bank
 
 K_WATER         = 2             ; kinds of lot, as tools/town.py numbers them
@@ -47,6 +51,11 @@ S_TAX           = 6             ; the last year's tax
 S_KEEP          = 8             ; and upkeep
 S_GRADE         = 10            ; and grade: 0 is A, down to 4, F. NO_GRADE: no year has ended
 NSTATS          = 11
+S_LEVEL         = 11            ; what the title screen chose: these three outlast a game
+S_PICT          = 12            ; the picture: 0 scanlines, 1 solid
+S_MAGIC         = 13            ; KEPT and KEPT2 once the two above have been set
+KEPT            = $A5
+KEPT2           = $3C
 NO_GRADE        = 5
         IF STATS < $F000 + WORLD_W * 8
             ECHO "the kept numbers lie over the world"
@@ -64,6 +73,8 @@ lb      ds 1                    ; and its RAM bank
 tbuf    ds 8                    ; a tile on its way to the picture, top row first
 SHAREDZP_END
         org SHAREDZP_END
+        include "rooms/title_zp.inc"
+        org SHAREDZP_END
         include "rooms/seed_zp.inc"
 SEEDZP_END
         org SHAREDZP_END
@@ -79,9 +90,9 @@ ZPEND   = BLOCKZP_END
 
         org SL_MENU * $800
         rorg $F000
-        include "rooms/seed.inc"
-        include "world.inc"
-        ECHO "slice 0, the world:", [$F800 - *]d, "bytes free"
+        include "rooms/title.inc"
+        include "title.inc"
+        ECHO "slice 0, the title:", [$F800 - *]d, "bytes free"
 
         org SL_BLOCK * $800
         rorg $F000
@@ -102,9 +113,15 @@ ZPEND   = BLOCKZP_END
         include "rooms/card.inc"
         ECHO "slice 3, the card:", [$F800 - *]d, "bytes free"
 
-        org 4 * $800
+        org SL_SEED * $800
         rorg $F000
-        ds (SLICES - 5) * $800, $FF
+        include "rooms/seed.inc"
+        include "world.inc"
+        ECHO "slice 4, the world:", [$F800 - *]d, "bytes free"
+
+        org 5 * $800
+        rorg $F000
+        ds (SLICES - 6) * $800, $FF
 
         SUBROUTINE              ; the kit's first local labels get a scope of their own
         include "kit_fixed.inc"

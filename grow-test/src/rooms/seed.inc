@@ -1,8 +1,8 @@
 ; Seed: lay the starting world out in the world's RAM, 32 lots a unit, clear
 ; the town's kept numbers, then go to the block. RESET in the block comes
-; back here. The world is bare land, kept in ROM at 2 bits a lot. With the
-; right difficulty switch at A the starter town is laid over it: a road, a
-; power station and ten marked lots.
+; goes to the title screen, and fire there comes here. The world is bare
+; land, kept in ROM at 2 bits a lot. On the easy level the starter town is
+; laid over it: a road, a power station and ten marked lots.
 
 SEED_TICKS      = 24            ; a unit is 21.2 ticks at most, measured by run_rom.py
 
@@ -40,11 +40,17 @@ SeedWork
         jsr SeedStats
         lda #$40
         sta SBANKS
-.town   bit SWCHB               ; bit 7: the right difficulty switch
-        bpl .go
-        TIME_LEFT 34
+        lda #STARTER_N-1
+        sta SCNT
+.town   TIME_LEFT SEED_TICKS
         bcc .out
+        ldx #S_LEVEL            ; the starter town, on the easy level, 8 lots a unit
+        jsr StatRd
+        cmp #LEVEL_EASY
+        bne .go
         jsr SeedStarter
+        lda SCNT
+        bpl .town
 .go     lda #$FF
         sta SBANKS
         lda #ROOM_BLOCK
@@ -85,8 +91,8 @@ SeedUnit
 
         SUBROUTINE
 SeedStarter
-        lda #STARTER_N-1
-        sta SCNT
+        lda #8
+        sta SLEFT
 .lot    ldx SCNT
         lda StartLo,x
         sta lp
@@ -99,8 +105,10 @@ SeedStarter
         lda StartLot,x
         jsr LotWr
         dec SCNT
-        bpl .lot
-        rts
+        bmi .out
+        dec SLEFT
+        bne .lot
+.out    rts
 
 ; The town's kept numbers start at 0, with no grade yet.
         SUBROUTINE

@@ -2,13 +2,15 @@
 
 The second ROM. The look test's block of lots, with a town that grows by itself, money to found it with, tax, upkeep, a way to lose, a report card and a survey map of the whole world. It is where the game's rules are tried.
 
+![The title screen](shots/title.png)
+
 ![Bare land and $2000](shots/start.png)
 
 ![The report card](shots/card.png)
 
 ![The survey map: a river, a lake and one short road](shots/map.png)
 
-The world is the full size: 8 blocks by 8, which is 6,144 lots. There is no title screen, no levels and no disasters yet.
+The world is the full size: 8 blocks by 8, which is 6,144 lots. It has a title screen and three levels. There are no disasters yet.
 
 ## Play it
 
@@ -16,10 +18,22 @@ The world is the full size: 8 blocks by 8, which is 6,144 lots. There is no titl
 make          build build/growtown.bin
 make run      play it in Stella
 make test     run it beside the rules in Python
-make shot     save a screenshot in shots/
+make shot     save screenshots of the title and the start in shots/
 ```
 
 In Stella, F2 is RESET and F1 is SELECT (on a Mac laptop, hold Fn too). The arrow keys are the stick and the space bar is fire.
+
+On the title screen, up and down choose a line, left and right change it, and fire starts.
+
+| Level | Money | Start |
+| --- | --- | --- |
+| EASY | $3000 | A starter town: a road, a power station and ten marked lots |
+| NORMAL | $2000 | Bare land |
+| HARD | $1000 | Bare land |
+
+Michael agreed these on 2026-12-13. PICTURE is SOLID, which flickers, or SCANLINES, which do not. Both choices are remembered until the console is switched off.
+
+In the game:
 
 | Control | What it does |
 | --- | --- |
@@ -27,14 +41,12 @@ In Stella, F2 is RESET and F1 is SELECT (on a Mac laptop, hold Fn too). The arro
 | Fire | Uses the tool shown at the bottom left |
 | Fire held, with left or right | Chooses the tool |
 | SELECT | The next tool |
-| RESET | Starts again |
-| Right difficulty switch | B: bare land. A: the starter town, with a road, a power station and ten marked lots. Read when the game starts, so set it and press RESET |
-| Left difficulty switch | B: the solid picture. A: scanlines |
+| RESET | Back to the title screen |
 | TV type switch | Colour: yellow. Black and white: green |
 
 ## What happens
 
-You start on bare land with $2000. Nothing is built until you build it.
+On the normal level you start on bare land with $2000. Nothing is built until you build it.
 
 | Tool | Cost | What it does |
 | --- | --- | --- |
@@ -110,7 +122,7 @@ A month is held to **at least 120 frames, two seconds** (`B_SPEED` in `src/rooms
 
 ## What to look at
 
-1. Is $2000 the right start? A first town of a power station, a street and a dozen lots costs about $700.
+1. Are the three levels far enough apart? A first town of a power station, a street and a dozen lots costs about $700, so hard leaves $300.
 2. Is a year (about 22 seconds) the right wait for money?
 3. Is tax worth thinking about? In the test, a small town earned $185 a year at 5%, and $209 at 9% with a third of its people gone. High tax may pay too well.
 4. Is going bankrupt fair, and does the game tell you clearly enough that you are in debt?
@@ -136,6 +148,7 @@ The look test, copied, and these additions.
 | --- | --- |
 | `tools/town.py` | The pictures, the starting world, the costs, and the rules in Python (class `Town`) |
 | `src/rooms/sim.inc` | The same rules in 6507 assembly, in a slice of their own. It looks at one lot each time it is called, and does the month's and the year's sums |
+| `src/rooms/title.inc` | The title screen. Its picture is written by `tools/town.py`: big letters over a street of the game's own lots |
 | `src/rooms/text.inc` | The two lines of text |
 | `src/rooms/card.inc` | The report card, in a slice of its own |
 | `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time |

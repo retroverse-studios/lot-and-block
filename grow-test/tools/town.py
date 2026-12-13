@@ -32,6 +32,9 @@ T_REPORT = 9                # shows the report card, and makes nothing
 T_MAP = 10                  # shows the survey map, and makes nothing
 MAX_SUM = 9999              # a year's tax, and its upkeep, are counted no higher
 START_FUNDS = 2000
+# The levels: a name, the money the town starts with, and whether the
+# starter town is laid out. The title screen chooses one; NORMAL is first.
+LEVELS = [("EASY", 3000, True), ("NORMAL", START_FUNDS, False), ("HARD", 1000, False)]
 MAX_FUNDS = 9999
 START_RATE = 5              # the rate of tax, 0 to 9
 KEEP_ROAD, KEEP_STATION, KEEP_PARK = 1, 20, 5       # what each costs to keep, a year
@@ -298,8 +301,8 @@ def world():
 
 
 def starter():
-    """The lots of the starter town, laid over the world when the right
-    difficulty switch is at A: [(wx, wy, lot)]. A road across the block
+    """The lots of the starter town, laid over the world on the easy
+    level: [(wx, wy, lot)]. A road across the block
     shown first, a power station, and ten lots marked out."""
     lots = [(x, 27, ROAD) for x in range(48, 60)] + [(52, y, ROAD) for y in range(25, 31) if y != 27]
     lots += [(x, y, HOUSE) for x, y in ((51, 25), (53, 25), (51, 26), (53, 26), (51, 28), (53, 28))]
@@ -392,7 +395,7 @@ class Town:
     A bankrupt town gets F.
     """
 
-    def __init__(self, w):
+    def __init__(self, w, funds=START_FUNDS):
         self.w = [row[:] for row in w]
         self.x = self.y = 0
         self.rnd = 0xA5
@@ -402,7 +405,7 @@ class Town:
         self.want = [0, 0, 0]
         self.powok = 0
         self.mon = self.year = 0
-        self.funds = START_FUNDS
+        self.funds = funds
         self.rate = START_RATE
         self.debt = 0
         self.net = 0                        # the last year's tax less upkeep
@@ -535,8 +538,109 @@ class Town:
         self.cstn = self.croad = self.cpark = self.croom = 0
 
 
+# The title screen's letters, 6 dots by 8, drawn twice the size.
+BIG = {
+    "L": """
+##....
+##....
+##....
+##....
+##....
+##....
+######
+######""",
+    "O": """
+.####.
+######
+##..##
+##..##
+##..##
+##..##
+######
+.####.""",
+    "T": """
+######
+######
+..##..
+..##..
+..##..
+..##..
+..##..
+..##..""",
+    "&": """
+.###..
+##.##.
+##.##.
+.###..
+###.##
+##.##.
+##.##.
+.##.##""",
+    "B": """
+#####.
+##..##
+##..##
+#####.
+##..##
+##..##
+##..##
+#####.""",
+    "C": """
+.####.
+######
+##..##
+##....
+##....
+##..##
+######
+.####.""",
+    "K": """
+##..##
+##.##.
+####..
+###...
+###...
+####..
+##.##.
+##..##""",
+    " ": "\n" + "\n".join(["......"] * 8),
+}
+TITLE_ROWS = 56             # the title's picture: 7 rows of 12 tiles. The menu is text, under it
+STREET = ["trees0", "house3", "house3", "shop3", "park", "house", "works3", "power", "shop", "house3", "house1", "trees1"]
+
+
+def title_dots():
+    """The title screen's picture: the name in big letters over a street of
+    the game's own buildings. {(column, row)}."""
+    lit = set()
+    for line, top in (("LOT &", 2), ("BLOCK", 22)):
+        for i, ch in enumerate(line):
+            for y, row in enumerate(BIG[ch].strip("\n").split("\n")):
+                assert len(row) == 6, (ch, row)
+                for x, c in enumerate(row):
+                    if c == "#":
+                        lit |= {(10 + i * 16 + x * 2 + dx, top + y * 2 + dy) for dx in (0, 1) for dy in (0, 1)}
+    for i, name in enumerate(STREET):
+        for y, b in enumerate(rows_of(PICS[name])):
+            lit |= {(i * 8 + x, 42 + y) for x in range(8) if b & (0x80 >> x)}
+    lit |= {(x, 51) for x in range(BW * 8)}                 # the ground
+    assert all(0 <= x < 96 and 0 <= y < TITLE_ROWS for x, y in lit)
+    return lit
+
+
 def main(out):
     os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "title.inc"), "w") as f:
+        lit = title_dots()
+        f.write("; Written by tools/town.py. The title's picture as 7 rows of 12 tiles, 8 rows each, top row first.\n")
+        f.write(f"TITLE_TILE_ROWS = {TITLE_ROWS // 8}\nTitlePic\n")
+        for ty in range(TITLE_ROWS // 8):
+            for tx in range(BW):
+                rows = [sum(0x80 >> x for x in range(8) if (tx * 8 + x, ty * 8 + y) in lit) for y in range(8)]
+                f.write("        .byte " + ",".join(f"${b:02X}" for b in rows) + "\n")
+        f.write("; A level's line on the title screen, 12 characters.\nLevelNames\n")
+        for name, funds, _ in LEVELS:
+            f.write(f'        .byte "{name:<7}${funds:<4}"\n')
     with open(os.path.join(out, "tiles.inc"), "w") as f:
         f.write("; Written by tools/town.py. 32 tiles of 8 rows, top row first: one page.\nTiles\n")
         for i, rows in enumerate(tiles()):
@@ -565,7 +669,9 @@ def main(out):
         f.write("CostLo  .byte " + ",".join(str(c & 255) for _, _, c in TOOLS) + "\n")
         f.write("CostHi  .byte " + ",".join(str(c >> 8) for _, _, c in TOOLS) + "\n")
         f.write(f"NTOOLS = {len(TOOLS)}\nT_TAXUP = {T_TAXUP}\nT_REPORT = {T_REPORT}\nT_MAP = {T_MAP}\nPOWER_CAP = {CAP}\n")
-        f.write(f"START_FUNDS = {START_FUNDS}\nMAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nMAX_SUM = {MAX_SUM}\n")
+        f.write("LevelLo .byte " + ",".join(str(m & 255) for _, m, _ in LEVELS) + "\n")
+        f.write("LevelHi .byte " + ",".join(str(m >> 8) for _, m, _ in LEVELS) + "\n")
+        f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nMAX_SUM = {MAX_SUM}\n")
         f.write(f"START_BX = {START_BX}\nSTART_BY = {START_BY}\n")
         f.write("".join(f"RANK_{name} = {least}\n" for least, name in RANKS if least))
         f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\n")
