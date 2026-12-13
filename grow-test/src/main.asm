@@ -40,6 +40,7 @@ K_PARK          = 8
 K_FIRE          = 9             ; a fire house
 K_LEVEE         = 10
 K_SCHOOL        = 11
+K_HEALTH        = 12
 ROAD_BASE       = 16            ; the first of the sixteen road tiles
 WORLD_W         = 96            ; the world: 8 blocks by 8, each 12 lots by 8
 WORLD_H         = 64
@@ -62,22 +63,26 @@ S_PICT          = 12            ; the picture: 0 scanlines, 1 solid
 S_MAGIC         = 13            ; KEPT and KEPT2 once the two above have been set
 S_WON           = 15            ; the year the town became a city, or 0: the goal
 S_NEWS          = 16            ; 0: the news is the year's. 1 to 64 a fire's: its block, by x 8 + bx, + 1. Then a flood's
-S_PEND          = 17            ; 3 bytes, a service each: the change of rank that waits, an index of SvcFrom
-S_CNT           = 20            ; 9 bytes: this month's count of each service at each rank
-S_SUBJ          = 29            ; 3 bytes: the grade of each service's subject, as S_GRADE
-S_COVER         = 32            ; 24 bytes, 8 a service, one a row of blocks: bit bx is set if the block is served
-S_NEXT          = 56            ; and 24 for the services the rules have passed this month
-S_SRV           = 80            ; 6 bytes: the people in blocks each service serves, counted in month SUBJ_MON
-S_FINAL         = 86            ; the final grade + 1, once given: 0 before
-S_END           = 87
-S_FOCUS         = 87            ; the focus chosen on the title screen: kept with the level
-S_LAND          = 88            ; and the land,
+S_PEND          = 17            ; 4 bytes, a service each: the change of rank that waits, an index of SvcFrom
+S_CNT           = 21            ; 12 bytes: this month's count of each service at each rank
+S_SUBJ          = 33            ; 4 bytes: the grade of each service's subject, as S_GRADE
+S_COVER         = 37            ; 32 bytes, 8 a service, one a row of blocks: bit bx is set if the block is served
+S_NEXT          = 69            ; and 32 for the services the rules have passed this month
+S_SRV           = 101           ; 8 bytes: the people in blocks each service serves, counted in month SUBJ_MON
+S_FINAL         = 109           ; the final grade + 1, once given: 0 before
+S_END           = 110
+S_FOCUS         = 110           ; the focus chosen on the title screen: kept with the level
+S_LAND          = 111           ; and the land,
+S_RSEED         = 112           ; and 2 bytes: the number a RANDOM land is drawn from
+S_VAL           = 114           ; 2 bytes: this pass's count of the sizes of houses with a view
+S_ROB           = 116           ; the sizes of shops robbed this year
+        IF S_ROB > 127
+            ECHO "the kept numbers have 128 bytes"
+            ERR
+        ENDIF
 NEWS_FRAMES     = 152           ; frames a fire's or a flood's news shows. The year's shows 200. The tunes count on both
-S_ROB           = 93            ; the sizes of shops robbed this year
 CRIME_POP       = 200           ; a town of fewer people has no robberies
 CRIME_R         = $A3           ; a shop is robbed when chance gives this: one visit in 255
-S_VAL           = 91            ; 2 bytes: this pass's count of the sizes of houses with a view
-S_RSEED         = 89            ; and 2 bytes: the number a RANDOM land is drawn from
 KEPT            = $A5
 KEPT2           = $3C
 NO_GRADE        = 5

@@ -39,9 +39,9 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 4. [x] **Sound:** a four-note tune with the news: rising for a year in profit, falling for a loss, low in debt, an alarm for a fire, two low notes for water rising, a rumble for a flood, a fanfare for the final grade. A soft tick when a building in view changes. Not done: bankruptcy and reaching the goal have no tune of their own, and nobody has listened to any of it yet: the test only checks which notes are sent to the sound chip.
 5. [ ] **Four services, agreed 2026-12-14.** Safety (fire and police together), health, learning, leisure.
    - [x] Safety and crime
-   - [ ] Health: DOCTOR, CLINIC, HOSPITAL, with a wide reach. Sickness comes from works nearby; a park prevents it and health cures it
+   - [x] Health: DOCTOR, CLINIC, HOSPITAL, with a wide reach: a block each way, then two, then the whole world. Sickness makes a house a size smaller. It comes from a works next door, which a park prevents, and from crowding at size 3, which only health answers
    - [ ] Windfalls: STATE GRANT, BOOM YEAR, TOWN FAIR
-   - [ ] Against formula building (put to Michael 2026-12-14, not yet agreed): power stations and top-rank buildings hold the houses beside them small; fire starts in works more often; ranks earned by people and not by the count of buildings; an upgrade goes to a building with houses beside it
+   - [ ] Against formula building (agreed 2026-12-14): a power station holds the houses beside it small; an ARENA or HOSPITAL holds them at size 2; fire starts in works twice as often; ranks are earned by the town's people, with a gap between earning and losing one; an upgrade goes to a building with the right thing beside it (a shop or works for safety, a house for the others) and a demotion to one with nothing beside it
 6. [ ] **Traffic:** one car on the roads, drawn with the ball. After the rules are in.
 7. [ ] **Tune the numbers** by playing: costs, tax, the goal's year, the levels.
 8. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.

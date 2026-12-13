@@ -307,7 +307,7 @@ CoverSet
 CoverTurn
         ldy #RAM_WORLD
         sty $3E
-        ldy #3                  ; the three services
+        ldy #4                  ; the four services
 .turn   lda STATS+S_NEXT,x
         sta STATS+$400+S_COVER,x
         lda #0
@@ -333,6 +333,8 @@ CoverRd3
         sta tbuf+1
         lda STATS+S_COVER+16,x
         sta tbuf+2
+        lda STATS+S_COVER+24,x
+        sta tbuf+3
         ldy curslice
         sty $3F
         rts
@@ -373,8 +375,8 @@ ServedAdd
         sta t0
         ldy #RAM_WORLD
         sty $3E
-        ldx #2
-        ldy #4
+        ldx #3
+        ldy #6
 .s      lda tbuf,x
         and DIG
         beq .n

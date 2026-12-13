@@ -163,7 +163,7 @@ SimRerank
 ;   MONEY      by the funds: FinalLo and FinalHi are the least for A to D
 ;   LEARNING   the schools' subject, and F in debt
 ;   LEISURE    the parks' subject, and F in debt
-;   ALL ROUND  the worst of the year's grade and the three subjects
+;   ALL ROUND  the worst of the year's grade and the four subjects
 ; A subject with no grade counts as F.
         SUBROUTINE
 SimFinal
@@ -191,7 +191,7 @@ SimFinal
         jsr StatRd
         jsr .fix
         sta T
-        ldx #S_SUBJ+2
+        ldx #S_SUBJ+3
 .next   jsr StatRd
         jsr .fix
         cmp T
@@ -230,5 +230,5 @@ SimFinal
         lda #4
 .f      rts
 
-Sim2Mul3 .byte 0, 3, 6
+Sim2Mul3 .byte 0, 3, 6, 9
         include "svc.inc"

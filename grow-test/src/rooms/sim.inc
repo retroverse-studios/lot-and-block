@@ -64,6 +64,9 @@ SimLot  ldx SWX
         beq .svc
         inx
         cmp #K_SCHOOL
+        beq .svc
+        inx
+        cmp #K_HEALTH
         bne .notsvc
 .svc    jmp .service
 .notsvc
@@ -208,7 +211,7 @@ SimLot  ldx SWX
         lda LVL                 ; no road: it shrinks
         beq .tonext2
         dec LVL
-        bpl .write
+        jmp .write
 .tonext2
         jmp .same
 .road   lda RATE                ; at a rate of 8 or 9, now and then people leave,
@@ -223,7 +226,32 @@ SimLot  ldx SWX
         beq .stay
         dec LVL
         bpl .write
-.stay   lda ZK
+.stay   lda ZK                  ; sickness: a house, one look in eight,
+        bne .well
+        lda LVL
+        beq .well
+        lda SLOT
+        cmp #SICK_LUCK
+        bne .well
+        lda tbuf+3              ; that health does not serve,
+        and DIG
+        bne .well
+        lda LVL                 ; crowded, at the largest size,
+        cmp #3
+        beq .sick
+        lda DIRT                ; or beside a works,
+        and #$07
+        beq .well
+        lda tbuf                ; in a block no park serves
+        and DIG
+        bne .well
+.sick   dec LVL                 ; is a size smaller
+        lda MSG
+        bne .swr
+        lda #NEWS_SICK
+        jsr SimPost
+.swr    jmp .write
+.well   lda ZK
         lsr
         tax
         lda WANT,x
@@ -365,13 +393,7 @@ SimLot  ldx SWX
         sec                     ; + 1
         adc SLOT
         ora DIRT
-        ldx #S_NEWS
-        jsr StatWr
-        lda #NEWS_FRAMES
-        sta MSG
-        lda TD
-        ora #$14
-        sta TD
+        jsr SimPost
 .done   lda DIRT
         bmi .robbed
         dec LVL                 ; a fire takes a size off the building
@@ -385,7 +407,7 @@ SimLot  ldx SWX
 .fout   jmp .next
 
 .service
-        stx ZK                  ; the service: 0 park, 1 fire house, 2 school
+        stx ZK                  ; the service: 0 park, 1 safety, 2 school, 3 health
         lda SLOT
         lsr
         lsr
@@ -441,6 +463,21 @@ SimLot  ldx SWX
         inc DIRT
 .serve  jsr SimBlock            ; the blocks it serves: its own, and with rank more each way
         lda LVL
+        sta DIG+3               ; its reach
+        lda ZK
+        cmp #3
+        bne .reach
+        inc DIG+3               ; health reaches a block further,
+        lda DIG+3
+        cmp #3
+        bcc .reach
+        lda #$FF                ; and a hospital the whole world
+        sta DIG
+        lda #0
+        sta DIG+1
+        lda #NBY
+        bne .rows
+.reach  lda DIG+3
         asl
         asl
         asl
@@ -452,12 +489,12 @@ SimLot  ldx SWX
         sta DIG                 ; across,
         tya
         sec
-        sbc LVL
+        sbc DIG+3
         sta DIG+1               ; and from this row of blocks,
-        lda LVL
+        lda DIG+3
         asl
         adc #1
-        sta DIG+2               ; this many
+.rows   sta DIG+2               ; this many
 .srow   lda DIG+1
         cmp #NBY
         bcs .snext
@@ -474,6 +511,17 @@ SimLot  ldx SWX
         beq .sdone
         jmp .queue
 .sdone  jmp .next
+
+; SimPost: A is the news, for a few seconds.
+        SUBROUTINE
+SimPost ldx #S_NEWS
+        jsr StatWr
+        lda #NEWS_FRAMES
+        sta MSG
+        lda TD
+        ora #$14
+        sta TD
+        rts
 
 ; SimBlock: the block the lot at WX, WY is in. X = the block across, Y = the
 ; block down.
@@ -718,13 +766,7 @@ SimMonth
         bne .nofl
         clc
         adc FLD
-.post   ldx #S_NEWS
-        jsr StatWr
-        lda #NEWS_FRAMES
-        sta MSG
-        lda TD
-        ora #$14
-        sta TD
+.post   jsr SimPost
 .nofl   lda MON
         cmp #12
         bcc .month
@@ -733,31 +775,31 @@ SimMonth
         cmp #SUBJ_MON           ; month's pass, and graded at its end
         bne .nosrv
         ldx #S_SRV
-        ldy #S_SRV+6
+        ldy #S_SRV+8
         jsr StatZero
 .nosrv  lda MON
         cmp #SUBJ_MON+1
         bne .nosubj
-        ldx #2
+        ldx #3
 .subj   ldy #0
         jsr Sim2Call
         dex
         bpl .subj
-.nosubj ldx MON                 ; as months 2 to 4 begin, a service's ranks are looked at,
+.nosubj ldx MON                 ; as months 2 to 5 begin, a service's ranks are looked at,
         cpx #2                  ; from the counts of the month before
         bcc .zero
-        cpx #5
+        cpx #6
         bcs .zero
         dex
         dex
         ldy #1
         jsr Sim2Call
-.zero   ldx MON                 ; and the counts start afresh for months 1 to 3 only:
+.zero   ldx MON                 ; and the counts start afresh for months 1 to 4 only:
         beq .nozero             ; the year's end has enough to do
-        cpx #4
+        cpx #5
         bcs .nozero
         ldx #S_CNT
-        ldy #S_CNT+9
+        ldy #S_CNT+12
         jsr StatZero
 .nozero lda MON                 ; a month into the goal's year, the final grade
         cmp #1
@@ -1064,12 +1106,12 @@ SimMul12 .byte 0, 12, 24, 36, 48, 60, 72, 84
 SimBit  .byte 1, 2, 4, 8, 16, 32, 64, 128             ; a block's bit, and after it the blocks a service
         .byte 3, 7, 14, 28, 56, 112, 224, 192           ; of rank 1 serves across,
         .byte 7, 15, 31, 62, 124, 248, 240, 224         ; and of rank 2
-SvcMul3 .byte 0, 3, 6
-SvcKeep .byte 1, 4, 2
+SvcMul3 .byte 0, 3, 6, 9
+SvcKeep .byte 1, 4, 2, 4
 SvcFrom .byte 0, 0, 1, 2, 1
 SvcTo   .byte 0, 1, 2, 1, 0
         IF SVC_TABLES_OK != 1
             ECHO "SvcKeep, SvcFrom and SvcTo are tools/town.py's SVC_KEEP, P_FROM and P_TO: change them together"
             ERR
         ENDIF
-SvcMul8 .byte 0, 8, 16
+SvcMul8 .byte 0, 8, 16, 24

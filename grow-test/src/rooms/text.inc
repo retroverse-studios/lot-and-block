@@ -10,6 +10,7 @@
 ; when a building burns down, and no other news is up:
 ;   FIRE IN E4                      the block it was in
 ;   ROBBERY E4                      a shop robbed, and the block
+;   SICKNESS                        a house a size smaller: no health, and a works beside it or no park
 ; and in a flood year:
 ;   WATER RISING                    a month before the flood
 ;   FLOOD!  or  BIG FLOOD!          when it comes
@@ -70,6 +71,9 @@ SndStep lda TD
         lda #20                 ; a flood
         cpx #68
         bcc .add
+        lda #16                 ; sickness: the low notes again
+        cpx #NEWS_SICK
+        beq .add
         lda #24                 ; the final grade
         bne .add
 .rob    lda #28
@@ -243,6 +247,9 @@ BlockText
         beq .svc
         ldy #6
         cpx #K_SCHOOL
+        beq .svc
+        ldy #9
+        cpx #K_HEALTH
         bne .plain
 .svc    sty DIG
         lda SLOT
@@ -515,9 +522,9 @@ TextCity    .byte "NOW A CITY! "
 TextFire    .byte "FIRE IN "
 TextRob     .byte "ROBBERY "
 TextBankrupt .byte "BANKRUPT    "
-TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120
-        IF NTOOLS > 11
+TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 132
+        IF NTOOLS > 12
             ECHO "TextMul12 is too short for the tools"
             ERR
         ENDIF
-TextMul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120
+TextMul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130

@@ -8,7 +8,7 @@
 ;   WORKS         0004  DOWN
 ;   LAST YEAR TAX      +0120        the last year's books
 ;   LAST YEAR UPKEEP   -0025
-;   SAFE A LEARN C LEISURE B        a grade for each service, by the share of the people it serves:
+;   SAF A HLT B LRN C FUN B         a grade for each service: safety, health, learning, leisure, by the share of the people it serves:
 ;                                   fire houses, schools, parks. Counted once a year, in month 11
 ;   FUNDS              $1405
 ;   MONEY B      NEEDS POWER        the last year's grade, and what is wrong now
@@ -19,7 +19,7 @@
 ; below. The rest draw the town's numbers over them.
 CARD_WIPE       = 12
 CARD_STATIC     = 20
-CARD_PIECES     = CARD_WIPE + CARD_STATIC + 18
+CARD_PIECES     = CARD_WIPE + CARD_STATIC + 19
 
         SUBROUTINE
 CardStep
@@ -82,15 +82,15 @@ CardStep
 
 ; The pieces that are numbers, in order: the row and column of each, and
 ; its routine.
-CardRow .byte 0, 8, 16, 16, 24, 24, 32, 32, 40, 48, 56, 56, 56, 64, 72, 72, 8, 8
-CardCol .byte 22, 0, 14, 20, 14, 20, 14, 20, 20, 20, 4, 12, 22, 20, 6, 12, 12, 22
+CardRow .byte 0, 8, 16, 16, 24, 24, 32, 32, 40, 48, 56, 56, 56, 56, 64, 72, 72, 8, 8
+CardCol .byte 22, 0, 14, 20, 14, 20, 14, 20, 20, 20, 4, 10, 16, 22, 20, 6, 12, 12, 22
 CardLo  .byte <(CardYear-1), <(CardRank-1)
         .byte <(CardPop-1), <(CardPopW-1), <(CardShops-1), <(CardShopsW-1), <(CardWorks-1), <(CardWorksW-1)
-        .byte <(CardTax-1), <(CardKeep-1), <(CardSafe-1), <(CardLearn-1), <(CardLeisure-1), <(CardFunds-1)
+        .byte <(CardTax-1), <(CardKeep-1), <(CardSafe-1), <(CardHealth-1), <(CardLearn-1), <(CardLeisure-1), <(CardFunds-1)
         .byte <(CardGrade-1), <(CardWarn-1), <(CardGoal-1), <(CardGoalYr-1)
 CardHi  .byte >(CardYear-1), >(CardRank-1)
         .byte >(CardPop-1), >(CardPopW-1), >(CardShops-1), >(CardShopsW-1), >(CardWorks-1), >(CardWorksW-1)
-        .byte >(CardTax-1), >(CardKeep-1), >(CardSafe-1), >(CardLearn-1), >(CardLeisure-1), >(CardFunds-1)
+        .byte >(CardTax-1), >(CardKeep-1), >(CardSafe-1), >(CardHealth-1), >(CardLearn-1), >(CardLeisure-1), >(CardFunds-1)
         .byte >(CardGrade-1), >(CardWarn-1), >(CardGoal-1), >(CardGoalYr-1)
 
         SUBROUTINE
@@ -237,7 +237,10 @@ CardFunds
 ; The last year's grade, the subjects', and the worst of what is wrong now.
         SUBROUTINE
 CardSafe
-        ldx #S_SUBJ+1           ; the fire houses'
+        ldx #S_SUBJ+1           ; safety's
+        bne .grade
+CardHealth
+        ldx #S_SUBJ+3
         bne .grade
 CardLearn
         ldx #S_SUBJ+2           ; the schools'
@@ -250,14 +253,7 @@ CardGrade
 .grade  jsr StatRd
         tax
         lda CardGrades,x
-        ldx tcol                ; the money grade has its letter first, the subjects' a space first
-        cpx #6
-        beq .first
-        sta DIG+1
-        lda #" "
-        sta DIG
-        bne .draw2
-.first  sta DIG
+        sta DIG                 ; the letter, and a space after it
         lda #" "
         sta DIG+1
 .draw2  lda #2
@@ -336,7 +332,7 @@ CardLines
         .byte "WORKS       ", "  0000      "
         .byte "LAST YEAR TA", "X      +0000"
         .byte "LAST YEAR UP", "KEEP   -0000"
-        .byte "SAFE   LEARN", "   LEISURE  "
+        .byte "SAF   HLT   ", "LRN   FUN   "
         .byte "FUNDS       ", "       $0000"
         .byte "MONEY -     ", "            "
 

@@ -19,16 +19,17 @@ NBX, NBY = 8, 8             # blocks in the world
 START_BX, START_BY = 4, 3   # the block shown first
 WW, WH = BW * NBX, BH * NBY
 
-GRASS, TREES, WATER, ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE, LEVEE, SCHOOL = range(12)
-KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK", "SAFETY", "LEVEE", "SCHOOL"]
+GRASS, TREES, WATER, ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE, LEVEE, SCHOOL, HEALTH = range(13)
+KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK", "SAFETY", "LEVEE", "SCHOOL", "HEALTH"]
 # The three services. Each serves the block it stands in, and has a rank, 0
 # to 2, where a building has its size: the player builds rank 0, and the
 # town promotes one in four to rank 1 and one in sixteen to rank 2. Rank 1
 # also serves the blocks touching its own, rank 2 two blocks each way.
-SERVICES = [PARK, FIRE, SCHOOL]
-S_PARK, S_FIRE, S_SCHOOL = range(3)
-SVC_NAMES = ["PARK", "SPORTS GND", "ARENA", "WATCH HSE", "STATION", "HEADQTRS", "SCHOOL", "COLLEGE", "UNIVERSITY"]
-SVC_KEEP = [1, 4, 2]        # what each costs to keep a year, in KEEP_PARKs
+SERVICES = [PARK, FIRE, SCHOOL, HEALTH]
+S_PARK, S_FIRE, S_SCHOOL, S_HEALTH = range(4)
+SVC_NAMES = ["PARK", "SPORTS GND", "ARENA", "WATCH HSE", "STATION", "HEADQTRS", "SCHOOL", "COLLEGE", "UNIVERSITY", "DOCTOR", "CLINIC", "HOSPITAL"]
+SICK_LUCK = 5               # a house is sick when it is looked at with this luck: one look in eight
+SVC_KEEP = [1, 4, 2, 4]        # what each costs to keep a year, in KEEP_PARKs
 # What the town does about a service's ranks, decided once a year: nothing,
 # or change one building from a rank to another. Chance picks which.
 SUBJ_MON = 10               # the month whose pass counts the people each service serves, for the report card
@@ -38,7 +39,8 @@ VIEW = 0x80                 # this bit of a house: water, woods or a park is bes
 FLOODED = 0x40              # this bit of a house, shop or works: it is under water
 FLOOD_WARN, FLOOD_MON, FLOOD_END = 4, 5, 9      # the months of a flood year: the warning, the flood, the water gone
 NEWS_RISING = 65            # the news: 0 the year's, 1 to 64 a fire's block, then these
-FLOOD_NEWS = ["WATER RISING", "FLOOD!      ", "BIG FLOOD!  ", "FINAL:      "]
+FLOOD_NEWS = ["WATER RISING", "FLOOD!      ", "BIG FLOOD!  ", "FINAL:      ", "SICKNESS    "]
+NEWS_SICK = NEWS_RISING + 4
 NEWS_FINAL = NEWS_RISING + 3
 # The focus, chosen on the title screen: what the final grade, given a
 # month into year GOAL_YEAR, is for.
@@ -49,9 +51,9 @@ FINAL_FUNDS = [8000, 6000, 4000, 2000]      # MONEY: the funds for an A, B, C an
 # four make nothing: two change the rate of tax, one shows the report card
 # and one the survey map.
 TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 20), ("WORKS", WORKS, 30),
-         ("POWER", POWER, 500), ("PARK", PARK, 50), ("SAFETY", FIRE, 200), ("SCHOOL", SCHOOL, 100), ("LEVEE", LEVEE, 30), ("CLEAR", GRASS, 5),
+         ("POWER", POWER, 500), ("PARK", PARK, 50), ("SAFETY", FIRE, 200), ("SCHOOL", SCHOOL, 100), ("HEALTH", HEALTH, 150), ("LEVEE", LEVEE, 30), ("CLEAR", GRASS, 5),
          ("OFFICE", None, 0)]
-T_OFFICE = 10                # opens the town office: the tax, the report card and the survey map
+T_OFFICE = 11                # opens the town office: the tax, the report card and the survey map
 OFFICE = ["      TOWN OFFICE       ", "    TAX RATE       %    ", "    REPORT CARD         ",
           "    SURVEY MAP          ", "    BACK TO TOWN        "]
 MAX_SUM = 9999              # a year's tax, and its upkeep, are counted no higher
@@ -291,6 +293,33 @@ PICS = {
 ##.##.##
 ##.##.##
 .######.""",
+    "hq": """
+#.#..#.#
+########
+#.#..#.#
+########
+#.#..#.#
+########
+#.####.#
+#.####.#""",
+    "doctor": """
+........
+...##...
+...##...
+.######.
+.######.
+...##...
+...##...
+........""",
+    "clinic": """
+..####..
+.#.##.#.
+.#....#.
+.##..##.
+########
+#.#..#.#
+#.#..#.#
+########""",
     "school": """
 ...#....
 ..###...
@@ -350,7 +379,7 @@ ORDER = ["grass0", "grass1", "trees0", "trees1", "water0", "water1", "power", "l
 KIND_TILE = {POWER: 6, LEVEE: 7}
 FLOOD_TILE = 8
 ZONES = ["house0", "house1", "house", "house3", "shop0", "shop1", "shop", "shop3", "works0", "works1", "works", "works3",
-         "park", "sports", "arena", "fire", "station", "hospital", "school", "college", "university"]
+         "park", "sports", "arena", "fire", "station", "hq", "school", "college", "university", "doctor", "clinic", "hospital"]
 SVC_TILE = 12               # the services' pictures follow the zones': service x 3 + rank
 CAP = 48                    # sizes one power station serves
 
@@ -398,7 +427,7 @@ def tiles():
 
 
 def zone_tiles():
-    """House, shop, works, each at sizes 0 to 3, then the three services, each at ranks 0 to 2."""
+    """House, shop, works, each at sizes 0 to 3, then the four services, each at ranks 0 to 2."""
     return [rows_of(PICS[n]) for n in ZONES]
 
 
@@ -545,7 +574,7 @@ def lot_rows(w, wx, wy):
     return zone_tiles()[(k - HOUSE) * 4 + size]
 
 
-MAP_LIT = (ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE, LEVEE, SCHOOL)
+MAP_LIT = (ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE, LEVEE, SCHOOL, HEALTH)
 
 
 def map_dots(w):
@@ -641,9 +670,10 @@ class Town:
         self.cover = [[0] * NBY for _ in SERVICES]  # blocks each service serves: a byte a row of blocks, bit bx
         self.cnext = [[0] * NBY for _ in SERVICES]  # and those seen this pass
         self.scnt = [[0, 0, 0] for _ in SERVICES]   # this pass's count of each service at each rank
-        self.pend = [0, 0, 0]                       # the change waiting for each service: an index of P_FROM
-        self.srv = [0, 0, 0]                        # people in blocks each service serves, counted in month SUBJ_MON
-        self.subj = [None, None, None]              # and the grade that gives each: leisure, safety, learning
+        self.pend = [0, 0, 0, 0]                       # the change waiting for each service: an index of P_FROM
+        self.srv = [0, 0, 0, 0]                     # people in blocks each service serves, counted in month SUBJ_MON
+        self.subj = [None, None, None, None]             # and the grade that gives each: leisure, safety, learning
+        self.sick = []                      # (wx, wy, months) of every house made smaller by sickness
         self.rob, self.robs = 0, []         # the sizes of shops robbed this year, and (wx, wy, months) of every robbery
         self.fires = []                     # (wx, wy, months) of every fire, in order
         self.fld = 0                        # this year's flood: 0 none, 1 a flood, 2 a big one
@@ -674,7 +704,7 @@ class Town:
                 f"WORKS         {self.works:04d}{word[2]:>6}",
                 f"LAST YEAR TAX      +{self.tax:04d}",
                 f"LAST YEAR UPKEEP   -{self.keep:04d}",
-                "SAFE {} LEARN {} LEISURE {}".format(*("-" if g is None else GRADES[g] for g in (self.subj[S_FIRE], self.subj[S_SCHOOL], self.subj[S_PARK]))),
+                "SAF {} HLT {} LRN {} FUN {} ".format(*("-" if g is None else GRADES[g] for g in (self.subj[S_FIRE], self.subj[S_HEALTH], self.subj[S_SCHOOL], self.subj[S_PARK]))),
                 f"FUNDS              ${self.funds:04d}",
                 f"MONEY {grade}{warn:>17}"]
 
@@ -749,8 +779,11 @@ class Town:
                 self.w[y][x] = k | rank << 4
                 self.changed.append((x, y))
             bx, by = x // BW, y // BH
-            span = sum(1 << b for b in range(max(0, bx - rank), min(NBX - 1, bx + rank) + 1))
-            for row in range(max(0, by - rank), min(NBY - 1, by + rank) + 1):
+            reach = rank + (s == S_HEALTH)      # health reaches a block further, and a hospital the whole world
+            if reach == 3:
+                reach = NBX
+            span = sum(1 << b for b in range(max(0, bx - reach), min(NBX - 1, bx + reach) + 1))
+            for row in range(max(0, by - reach), min(NBY - 1, by + reach) + 1):
                 self.cnext[s][row] |= span
         elif k == ROAD:
             self.croad += 1
@@ -793,6 +826,10 @@ class Town:
                         new = size - 1
                 elif self.rate >= 8 and luck == 7 and size and not parked:
                     new = size - 1
+                elif (z == 0 and size and luck == SICK_LUCK and not self.served(S_HEALTH, x, y)
+                      and (size == 3 or dirty and not parked)):  # sickness: no health, and crowded, or a works beside it and no park
+                    new = size - 1
+                    self.sick.append((x, y, self.months))
                 elif self.want[z] and size < 3 and (parked or luck + 3 >= self.rate):
                     if size == 0 or (self.powok and not (z == 0 and dirty) and taught):
                         new = size + 1
@@ -886,12 +923,12 @@ class Town:
         if self.mon == 1 and self.year == GOAL_YEAR and self.final is None:
             self.final = self.final_grade()
         if self.mon == SUBJ_MON:
-            self.srv = [0, 0, 0]
+            self.srv = [0, 0, 0, 0]
         if self.mon == SUBJ_MON + 1:
             self.subj = [self.subject(n) for n in self.srv]
-        if 2 <= self.mon <= 4:                  # the counts are of the month just ended,
+        if 2 <= self.mon <= 5:                  # the counts are of the month just ended,
             self.pend[self.mon - 2] = self.rerank(self.mon - 2)
-        if 1 <= self.mon <= 3:                  # and start afresh for those months only: the year's end has enough to do
+        if 1 <= self.mon <= 4:                  # and start afresh for those months only: the year's end has enough to do
             self.scnt = [[0, 0, 0] for _ in SERVICES]
         self.cnt = [0, 0, 0]
         self.cstn = self.croad = self.cpark = self.croom = self.cval = 0
@@ -1054,9 +1091,9 @@ def main(out):
         f.write(f"SUBJ_MON = {SUBJ_MON}\nNEWS_FINAL = {NEWS_FINAL}\n")
         f.write("FinalLo .byte " + ",".join(str(n & 255) for n in FINAL_FUNDS) + "\n")
         f.write("FinalHi .byte " + ",".join(str(n >> 8) for n in FINAL_FUNDS) + "\n")
-        f.write(f"SVC_TABLES_OK = {int(SVC_KEEP == [1, 4, 2] and P_FROM[1:] == [0, 1, 2, 1] and P_TO[1:] == [1, 2, 1, 0])}\n")
+        f.write(f"SVC_TABLES_OK = {int(SVC_KEEP == [1, 4, 2, 4] and P_FROM[1:] == [0, 1, 2, 1] and P_TO[1:] == [1, 2, 1, 0])}\n")
     with open(os.path.join(out, "tools.inc"), "a") as f:
-        f.write(f"FLOOD_WARN = {FLOOD_WARN}\nFLOOD_MON = {FLOOD_MON}\nFLOOD_END = {FLOOD_END}\nNEWS_RISING = {NEWS_RISING}\nFLOOD_TILE = {FLOOD_TILE}\n")
+        f.write(f"FLOOD_WARN = {FLOOD_WARN}\nFLOOD_MON = {FLOOD_MON}\nFLOOD_END = {FLOOD_END}\nNEWS_RISING = {NEWS_RISING}\nNEWS_SICK = {NEWS_SICK}\nSICK_LUCK = {SICK_LUCK}\nFLOOD_TILE = {FLOOD_TILE}\n")
     with open(os.path.join(out, "office.inc"), "w") as f:
         f.write("; Written by tools/town.py. The town office's lines, in halves of 12 characters.\nOfficeLines\n")
         for line in OFFICE:

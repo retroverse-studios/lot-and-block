@@ -86,6 +86,7 @@ On the normal level you start on bare land with $2000. Nothing is built until yo
 | POWER | $500 | A power station |
 | PARK | $50 | A park. Houses in its block grow whatever the tax, and their people do not leave because of tax |
 | SAFETY | $200 | A watch house: fire and police in one. In its block nothing burns and no shop is robbed |
+| HEALTH | $150 | A doctor. Houses in the blocks it serves do not get sick |
 | SCHOOL | $100 | A school. Houses in its block can reach full size; elsewhere they stop at size 2 |
 | LEVEE | $30 | A levee. A building beside one is never flooded |
 | CLEAR | $5 | Back to grass |
@@ -124,6 +125,7 @@ The rules, each with what it is for. Every number is a first guess and easy to c
 | Now and then a building catches fire and burns down to its bare marked lot, which is built on again in time. About one building in 255 burns each month, so a town of 20 buildings loses one a year or so. The news says FIRE IN and the block, such as E4 | Something has to go wrong, or a town that makes money needs no more thought |
 | A fire house serves the block it stands in: nothing there burns. It costs $200, and $20 a year to keep | Fire needs an answer that costs money |
 | Fire and police are one building, SAFETY, which grows from watch house to station to headquarters. A fire now takes one size off a building and no longer razes it. In a town of 200 people or more, a shop outside a safety building's blocks is robbed now and then: the news says `ROBBERY E4`, and the shop pays no tax that year | Michael, 2026-12-14: two buildings placed the same way would be one decision made twice, and a real city has police. Crime costs money; fire costs buildings |
+| Health is the fourth service: DOCTOR, CLINIC, HOSPITAL, $150 and $20 a year. It reaches further than the others: a block each way, then two, then the whole world. Sickness makes a house a size smaller and the news says `SICKNESS`. It has two causes: a works next door, which a park serving the block prevents, and crowding in a house of size 3, which only health answers | Michael, 2026-12-14: a city without a hospital is missing something, and there are fewer hospitals than police stations. Parks buffer industry; a hospital lets the town grow up |
 | A school serves the block it stands in: houses there can reach size 3. Elsewhere a house stops at size 2. It costs $100, and $10 a year to keep | It gives the biggest houses, and so the most people and tax, a price |
 | The three services work the same way. Each serves its own block, from the month after it is built: "cover your blocks" is a rule you can see on the map | One rule to learn for three buildings |
 | Services grow with their numbers. You build only the basic one. Of every 4 of a kind the town makes one the middle rank, and of every 16 one the top rank: park, sports ground, arena; fire house, fire station, hospital; school, college, university. One change a year for each kind, and chance picks the building. Clear some and one comes back down | Michael asked for a mix that follows the town's size, on 2026-12-13: more schools give more colleges, and more colleges a university |
@@ -145,7 +147,7 @@ Michael asked for one after playing the money build, on 2026-12-13: a short one 
 | The second line | The rank: camp, village from 10 people, town from 40, city from 120. Beside it the goal: CITY BY YR25, then CITY IN and the year once it is one, or MISSED after year 25 |
 | PEOPLE, SHOPS, WORKS | Each count now, and UP, DOWN or SAME against the last year's end |
 | LAST YEAR TAX, UPKEEP | The last year's books |
-| SAFE, LEARN, LEISURE | A grade for each service: fire houses, schools, parks. It is by the share of the people who live in a block the service does not serve: A up to an eighth, B up to a quarter, C up to a half, D up to three quarters, F beyond. Counted once a year, in the eleventh month, so a new town shows a dash until then |
+| SAF, HLT, LRN, FUN | A grade for each service: safety, health, schools, parks. It is by the share of the people who live in a block the service does not serve: A up to an eighth, B up to a quarter, C up to a half, D up to three quarters, F beyond. Counted once a year, in the eleventh month, so a new town shows a dash until then |
 | FUNDS | The money now |
 | MONEY | The last year's grade, and beside it the worst thing wrong now: NEEDS POWER, IN DEBT or BANKRUPT |
 

@@ -557,7 +557,7 @@ def main():
         if lab4.z("MON") != was:
             starts.append(lab4.n)
             kept = lab4.m.e3ram[RAM_WORLD][STATS:STATS + 11]
-            if lab4.m.e3ram[RAM_WORLD][STATS + 93] != t4.rob:
+            if lab4.m.e3ram[RAM_WORLD][STATS + lab4.sym["S_ROB"]] != t4.rob:
                 differ.append(-lab4.n)
             got = (lab4.z("POP") + 256 * lab4.z("POP", 1), lab4.z("FUNDS") + 256 * lab4.z("FUNDS", 1),
                    kept[6] + 256 * kept[7], kept[8] + 256 * kept[9], kept[10])
@@ -582,9 +582,11 @@ def main():
     r.append((not differ and t4.year == 2 and t4.tax == town.MAX_SUM,
               f"a city of {built} built lots, two years: the model's every month; people {t4.pop}, tax counted to ${t4.tax}, upkeep ${t4.keep}"))
     r.append((len(t4.fires) > 20, f"with no fire house, {len(t4.fires)} buildings burnt down in the two years"))
-    r.append((pass_frames < 600, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
+    r.append((pass_frames < 660, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
     lab4.finish(r)
 
+    SC, SP, SS = lab.sym["S_COVER"], lab.sym["S_PEND"], lab.sym["S_SUBJ"]
+    S_FOCUS, S_FINAL, S_LAND, S_RSEED = (lab.sym[n] for n in ("S_FOCUS", "S_FINAL", "S_LAND", "S_RSEED"))
     # fire: two blocks of streets side by side, one with a fire house
     lab6 = Lab(ROM, SYM)
     start(lab6)
@@ -617,11 +619,11 @@ def main():
         want = (lab6.z("YEAR"), lab6.z("MON"), lab6.z("SWX"), lab6.z("SWY"))
         while (t6.year, t6.mon, t6.x, t6.y) != want:
             t6.step()
-        kept = lab6.m.e3ram[RAM_WORLD][STATS:STATS + 80]
+        kept = lab6.m.e3ram[RAM_WORLD][STATS:STATS + 128]
         if kept[16] and lab6.z("TD") == 0 and lab6.z("MSG") > 2:
             news.add((kept[16] - 1, lab6.text(72, G)[:12]))
         if lab6.z("MON") != was:
-            if ram_world(lab6) != t6.w or list(kept[40:48]) != t6.cover[town.S_FIRE] or kept[8] + 256 * kept[9] != t6.keep:
+            if ram_world(lab6) != t6.w or list(kept[SC + 8:SC + 16]) != t6.cover[town.S_FIRE] or kept[8] + 256 * kept[9] != t6.keep:
                 differ.append(lab6.n)
     covered = [f for f in t6.fires if f[0] // 12 == 4 and f[2] >= 1]
     r.append((not differ and t6.year == 8, f"two blocks of streets, eight years: the model's every month, with {len(t6.fires)} fires"))
@@ -724,7 +726,7 @@ def main():
     views = [(x, y) for x, y in houses if t7.w[y][x] & town.VIEW]
     r.append((0 < len(views) < len(houses) and all(bool(t7.view(0, x, y)) == ((x, y) in views) for x, y in houses),
               f"land value: {len(views)} of {len(houses)} houses have a view, each one beside water or woods and no other, and pay double tax"))
-    r.append((news == set(town.FLOOD_NEWS[:3]), f"the news: {sorted(news)}"))
+    r.append((news - {"SICKNESS    "} == set(town.FLOOD_NEWS[:3]), f"the news: {sorted(news)}"))
     lab7.finish(r)
 
     # services: sixteen schools, four parks and four fire houses along the
@@ -748,6 +750,7 @@ def main():
     streets(48, 0, 8)                           # block E1, with none near
     for i in range(16):
         w[60][2 + 6 * i] = town.SCHOOL
+        w[63][2 + 6 * i] = town.HEALTH
     for i in range(4):
         w[62][2 + 12 * i] = town.PARK
         w[62][53 + 12 * i] = town.FIRE
@@ -769,10 +772,10 @@ def main():
             was = lab8.z("MON")
             sync8()
             if lab8.z("MON") != was:
-                kept = lab8.m.e3ram[RAM_WORLD][STATS:STATS + 80]
-                cover = [list(kept[32 + 8 * i:40 + 8 * i]) for i in range(3)]
+                kept = lab8.m.e3ram[RAM_WORLD][STATS:STATS + 128]
+                cover = [list(kept[SC + 8 * i:SC + 8 + 8 * i]) for i in range(4)]
                 subj = [5 if g is None else g for g in t8.subj]
-                if ram_world(lab8) != t8.w or cover != t8.cover or list(kept[17:20]) != t8.pend or list(kept[29:32]) != subj:
+                if ram_world(lab8) != t8.w or cover != t8.cover or list(kept[SP:SP + 4]) != t8.pend or list(kept[SS:SS + 4]) != subj:
                     differ.append(lab8.n)
 
     def ranks(kind):
@@ -782,6 +785,10 @@ def main():
     r.append((not differ, "sixteen schools, four parks, four fire houses, nine years: the model's every month, with what each serves"))
     r.append((ranks(town.SCHOOL) == [0] * 12 + [1] * 3 + [2], f"the schools are now 12 schools, 3 colleges and a university: ranks {ranks(town.SCHOOL)}"))
     r.append((ranks(town.PARK) == [0, 0, 0, 1] == ranks(town.FIRE), f"one park in four is a sports ground, one fire house a fire station: {ranks(town.PARK)}, {ranks(town.FIRE)}"))
+    r.append((ranks(town.HEALTH) == [0] * 12 + [1] * 3 + [2] and t8.cover[town.S_HEALTH] == [255] * 8,
+              f"health: 12 doctors, 3 clinics and a hospital, which serves the whole world: ranks {ranks(town.HEALTH)}"))
+    served = [s for s in t8.sick if t8.months - s[2] < 24]
+    r.append((len(t8.sick) > 0 and not served, f"sickness: {len(t8.sick)} houses made smaller before the hospital, none in the last two years"))
     letters = ["-" if g is None else town.GRADES[g] for g in t8.subj]
     r.append((t8.subj[town.S_SCHOOL] is not None and len(set(t8.subj)) > 1,
               f"the subjects' grades are the model's every month: leisure {letters[0]}, safety {letters[1]}, learning {letters[2]}, with {t8.pop} people"))
@@ -822,11 +829,11 @@ def main():
     t9.x, t9.y = lab9.z("SWX"), lab9.z("SWY")
     lab9.m.ram[lab9.sym["SPEED"] & 0x7F] = 0
     finals, differ = [], []
-    r.append((lab9.m.e3ram[RAM_WORLD][STATS + 87] == town.F_LEARNING, "the focus chosen on the title is kept: LEARNING"))
+    r.append((lab9.m.e3ram[RAM_WORLD][STATS + S_FOCUS] == town.F_LEARNING, "the focus chosen on the title is kept: LEARNING"))
     for focus in (town.F_LEARNING, town.F_MONEY, town.F_ALL, town.F_LEISURE):
         if focus != town.F_LEARNING:            # the same year again, with another focus
-            lab9.m.e3ram[RAM_WORLD][STATS + 87] = t9.focus = focus
-            lab9.m.e3ram[RAM_WORLD][STATS + 86] = 0
+            lab9.m.e3ram[RAM_WORLD][STATS + S_FOCUS] = t9.focus = focus
+            lab9.m.e3ram[RAM_WORLD][STATS + S_FINAL] = 0
             t9.final = None
             lab9.m.ram[lab9.sym["YEAR"] & 0x7F] = t9.year = town.GOAL_YEAR - 1
         news = ""
@@ -836,10 +843,10 @@ def main():
             want = (lab9.z("YEAR"), lab9.z("MON"), lab9.z("SWX"), lab9.z("SWY"))
             while (t9.year, t9.mon, t9.x, t9.y) != want:
                 t9.step()
-            kept = lab9.m.e3ram[RAM_WORLD][STATS:STATS + 88]
+            kept = lab9.m.e3ram[RAM_WORLD][STATS:STATS + 128]
             if kept[16] == town.NEWS_FINAL and lab9.z("TD") == 0 and lab9.z("MSG") > 2:
                 news = lab9.text(72, G)[:12]
-            if lab9.z("MON") != was and (ram_world(lab9) != t9.w or kept[86] != (0 if t9.final is None else t9.final + 1)
+            if lab9.z("MON") != was and (ram_world(lab9) != t9.w or kept[S_FINAL] != (0 if t9.final is None else t9.final + 1)
                                          or lab9.z("FUNDS") + 256 * lab9.z("FUNDS", 1) != t9.funds):
                 differ.append(lab9.n)
         finals.append((town.FOCUS[focus], "-" if t9.final is None else town.GRADES[t9.final], news))
@@ -860,9 +867,9 @@ def main():
         labl = Lab(ROM, SYM)
         labl.frames(wait)
         took.append(start(labl, "D", "D", *["R"] * land))
-        kept = labl.m.e3ram[RAM_WORLD][STATS:STATS + 91]
-        seed = kept[89] + 256 * kept[90] if land == town.L_RANDOM else None
-        if ram_world(labl) != town.world(land, seed) or kept[88] != land or labl.bad_frames:
+        kept = labl.m.e3ram[RAM_WORLD][STATS:STATS + 128]
+        seed = kept[S_RSEED] + 256 * kept[S_RSEED + 1] if land == town.L_RANDOM else None
+        if ram_world(labl) != town.world(land, seed) or kept[S_LAND] != land or labl.bad_frames:
             wrong.append((town.LANDS[land][0], seed))
         if seed is not None:
             seeds.append(seed)

@@ -742,6 +742,9 @@ BlockDrawLot
         cmp #K_FIRE
         beq .rank
         ldx #SVC_TILE+6
+        cmp #K_SCHOOL
+        beq .rank
+        ldx #SVC_TILE+9
 .rank   stx MASK
         lda SLOT
         lsr

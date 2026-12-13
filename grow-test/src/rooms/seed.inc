@@ -49,7 +49,7 @@ SeedWork
         bcc .out
         jsr SeedUnit
         jmp .again
-.stats  TIME_LEFT 26
+.stats  TIME_LEFT 34            ; 29.1 ticks, measured by run_rom.py
         bcc .out
         jsr SeedStats
         lda #$40
@@ -475,7 +475,7 @@ SeedStats
         ldx #S_VAL
         ldy #S_ROB+1
         jsr StatZero
-        ldx #S_SUBJ+2           ; no grades yet
+        ldx #S_SUBJ+3           ; no grades yet
 .none   lda #NO_GRADE
         jsr StatWr
         dex
