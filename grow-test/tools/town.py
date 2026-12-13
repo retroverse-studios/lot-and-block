@@ -34,6 +34,7 @@ SVC_KEEP = [1, 4, 2]        # what each costs to keep a year, in KEEP_PARKs
 SUBJ_MON = 10               # the month whose pass counts the people each service serves, for the report card
 P_FROM = [None, 0, 1, 2, 1]
 P_TO = [None, 1, 2, 1, 0]
+VIEW = 0x80                 # this bit of a house: water, woods or a park is beside it, and it pays double tax
 FLOODED = 0x40              # this bit of a house, shop or works: it is under water
 FLOOD_WARN, FLOOD_MON, FLOOD_END = 4, 5, 9      # the months of a flood year: the warning, the flood, the water gone
 NEWS_RISING = 65            # the news: 0 the year's, 1 to 64 a fire's block, then these
@@ -622,7 +623,7 @@ class Town:
         self.x = self.y = 0
         self.rnd = 0xA5
         self.cnt = [0, 0, 0]
-        self.cstn = self.croad = self.cpark = self.croom = 0
+        self.cstn = self.croad = self.cpark = self.croom = self.cval = 0
         self.pop = self.shops = self.works = self.stn = 0
         self.want = [0, 0, 0]
         self.powok = 0
@@ -727,9 +728,10 @@ class Town:
         x, y = self.x, self.y
         lot = self.w[y][x]
         k, size = lot & 15, lot >> 4 & 3
+        view = lot & VIEW
         if lot & FLOODED:
             if not (self.fld and FLOOD_MON <= self.mon < FLOOD_END):    # the water has gone
-                self.w[y][x] = k | max(0, size - 1) << 4
+                self.w[y][x] = k | max(0, size - 1) << 4 | view
                 self.changed.append((x, y))
         elif k == POWER:
             self.cstn = min(255, self.cstn + 1)
@@ -752,6 +754,8 @@ class Town:
         elif HOUSE <= k <= WORKS:
             z = k - HOUSE
             self.cnt[z] += size
+            if view:
+                self.cval += size
             if z == 0 and size < 3:
                 self.croom = 1              # a house lot with room to grow
             if z == 0 and self.mon == SUBJ_MON:
@@ -761,11 +765,11 @@ class Town:
             r = self.random()
             if r == FIRE_R:
                 if size and not self.served(S_FIRE, x, y):
-                    self.w[y][x] = k
+                    self.w[y][x] = k | view
                     self.changed.append((x, y))
                     self.fires.append((x, y, self.months))
             elif (self.fld and self.mon == FLOOD_MON and size and self.wet(x, y)):
-                self.w[y][x] = lot | FLOODED
+                self.w[y][x] = k | size << 4 | FLOODED | self.view(z, x, y)
                 self.changed.append((x, y))
                 self.floods.append((x, y, self.months, self.fld))
             elif r & 3 == 0:
@@ -784,8 +788,9 @@ class Town:
                 elif self.want[z] and size < 3 and (parked or luck + 3 >= self.rate):
                     if size == 0 or (self.powok and not (z == 0 and dirty) and taught):
                         new = size + 1
-                if new != size:
-                    self.w[y][x] = k | new << 4
+                now = self.view(z, x, y)
+                if new != size or now != view:
+                    self.w[y][x] = k | new << 4 | now
                     self.changed.append((x, y))
         self.x += 1
         if self.x == WW:
@@ -798,6 +803,11 @@ class Town:
             if self.y == WH:
                 self.y = 0
                 self.end_month()
+
+    def view(self, z, x, y):
+        """VIEW if the lot at x, y is a house with water, woods or a park beside it."""
+        near = [self.get(x, y - 1), self.get(x + 1, y), self.get(x, y + 1), self.get(x - 1, y)]
+        return VIEW if z == 0 and any(n in (WATER, TREES) or n & 15 == PARK for n in near) else 0
 
     def served(self, s, x, y):
         return self.cover[s][y // BH] >> (x // BW) & 1
@@ -847,7 +857,7 @@ class Town:
         if self.mon == 12:
             self.mon = 0
             self.year = min(99, self.year + 1)
-            tax = min(MAX_SUM, 2 * sizes * self.rate)
+            tax = min(MAX_SUM, 2 * (sizes + self.cval) * self.rate)
             keep = min(MAX_SUM, self.croad * KEEP_ROAD + self.stn * KEEP_STATION + self.cpark * KEEP_PARK)
             self.tax, self.keep, self.net = tax, keep, tax - keep
             if self.funds + self.net < 0:
@@ -875,7 +885,7 @@ class Town:
         if 1 <= self.mon <= 3:                  # and start afresh for those months only: the year's end has enough to do
             self.scnt = [[0, 0, 0] for _ in SERVICES]
         self.cnt = [0, 0, 0]
-        self.cstn = self.croad = self.cpark = self.croom = 0
+        self.cstn = self.croad = self.cpark = self.croom = self.cval = 0
 
 
 # The title screen's letters, 6 dots by 8, drawn twice the size.

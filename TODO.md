@@ -34,7 +34,7 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
    - [x] **Four subjects on the report card:** Money, Safety, Learning, Leisure, each graded by how much of the town is served.
    - [x] **A focus chosen on the title screen:** MONEY, LEARNING, LEISURE or ALL ROUND. It decides the final rating at year 25. The office shows it; it cannot be changed in a game.
 2. [x] **A choice of lands.** Five named lands and one RANDOM, chosen on the title screen. The cartridge draws them from a number; no map is stored.
-3. [ ] **Land value:** where a lot is matters more than it does now. The one item that may be too much for the machine; try it and measure.
+3. [x] **Land value:** a house beside water, woods or a park has a view. The lot reads `HOUSE +2`, and its size counts twice for tax. It fitted: every frame still keeps time. Not yet done: nothing on the block's picture marks a view, and the `+` in the lot's name is not checked by the test.
 4. [ ] **Sound:** growth, a year's end, the goal, debt and bankruptcy. Today there are two blips.
 5. [ ] **Crime, and police,** as a third thing that goes wrong. Michael asked on 2026-12-13 for it to be kept as a possible later addition; not agreed to build.
 6. [ ] **Traffic:** one car on the roads, drawn with the ball. After the rules are in.

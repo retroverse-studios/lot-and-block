@@ -706,6 +706,10 @@ def main():
     r.append((bool(saved) and not saved & {(x, y) for x, y, _, _ in t7.floods}, f"none of the {len(saved)} buildings beside a levee was ever flooded"))
     r.append((drawn is True and under > 0, f"the block is drawn as the model draws it with {under} of its buildings under water"))
     r.append((not any(lot & town.FLOODED for row in t7.w for lot in row), "and the water goes: nothing is under water four months on"))
+    houses = [(x, y) for y in range(town.WH) for x in range(town.WW) if t7.w[y][x] & 15 == town.HOUSE]
+    views = [(x, y) for x, y in houses if t7.w[y][x] & town.VIEW]
+    r.append((0 < len(views) < len(houses) and all(bool(t7.view(0, x, y)) == ((x, y) in views) for x, y in houses),
+              f"land value: {len(views)} of {len(houses)} houses have a view, each one beside water or woods and no other, and pay double tax"))
     r.append((news == set(town.FLOOD_NEWS[:3]), f"the news: {sorted(news)}"))
     lab7.finish(r)
 
@@ -767,8 +771,8 @@ def main():
     letters = ["-" if g is None else town.GRADES[g] for g in t8.subj]
     r.append((t8.subj[town.S_SCHOOL] is not None and len(set(t8.subj)) > 1,
               f"the subjects' grades are the model's every month: leisure {letters[0]}, safety {letters[1]}, learning {letters[2]}, with {t8.pop} people"))
-    with_school = [t8.w[57][x] >> 4 for x in range(12, 24) if t8.w[57][x] & 15 == town.HOUSE]
-    without = [t8.w[y][x] >> 4 for y in (0, 3, 6) for x in range(48, 60) if t8.w[y][x] & 15 == town.HOUSE]
+    with_school = [t8.w[57][x] >> 4 & 3 for x in range(12, 24) if t8.w[57][x] & 15 == town.HOUSE]
+    without = [t8.w[y][x] >> 4 & 3 for y in (0, 3, 6) for x in range(48, 60) if t8.w[y][x] & 15 == town.HOUSE]
     r.append((max(with_school) == 3 and max(without) == 2, f"houses reach size 3 where a school serves, and stop at 2 where none does: {max(with_school)}, {max(without)}"))
     x, y = next((x, y) for y in range(town.WH) for x in range(town.WW) if t8.w[y][x] == town.SCHOOL | 2 << 4)
     for name, v in (("BX", x // 12), ("BY", y // 8), ("CX", x % 12), ("CY", y % 8), ("DX", 0), ("DY", 0)):

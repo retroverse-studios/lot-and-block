@@ -58,6 +58,8 @@ LAND is the ground the game is played on. Five are always the same, and RANDOM i
 
 No map is stored in the cartridge. It draws each land from a number: clumps of woods, then lakes, then rivers that wander inside a band. A named land has its own number; RANDOM takes its number from how long the title screen was up, so it is different every game. Nothing is drawn across the block the game starts in. Michael asked for a choice of lands with one random, on 2026-12-13, so that games differ and each land asks for a different town.
 
+**Land value.** A house with water, woods or a park on one of its four sides has a view. Its name shows a plus, `HOUSE +2`, and its size counts twice for tax. So the riverbank is worth building on, a flood can take it away, and clearing woods for houses costs the houses beside them their view. A house notices a change beside it the next time it is looked at for growing, which can take a few months.
+
 The focus cannot be changed during a game: a goal you can swap stops being a goal. The four choices are remembered until the console is switched off. The title no longer says FIRE TO START, to make room for the lines.
 
 In the game:

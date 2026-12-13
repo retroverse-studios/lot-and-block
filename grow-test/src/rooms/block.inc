@@ -702,7 +702,8 @@ BlockDrawLot
         sta MASK
 .road   lda MASK
         bne .tile
-.plain  cmp #$40                ; under water
+.plain  and #$7F                ; (less a house's view)
+        cmp #$40                ; under water
         bcc .dry
         lda #FLOOD_TILE
         bne .tile
@@ -750,6 +751,7 @@ BlockDrawLot
         lsr
         lsr
         lsr
+        and #3
         ora MASK                ; kind x 4 + size: twelve pictures
 .zt     asl
         asl

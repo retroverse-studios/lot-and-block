@@ -187,18 +187,24 @@ BlockText
         sta DIG
         sta DIG+1
         lda SLOT
-        cmp #$40
-        bcs .nosize
+        and #$40
+        bne .nosize
+        lda SLOT
         and #$0F
         cmp #K_HOUSE
         bcc .nosize
         cmp #K_WORKS+1
         bcs .nosize
         lda SLOT
+        bpl .noview
+        ldx #"+"                ; a house with a view
+        stx DIG
+.noview
         lsr
         lsr
         lsr
         lsr
+        and #3
         ora #"0"
         sta DIG+1
 .nosize lda #10

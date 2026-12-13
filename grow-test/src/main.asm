@@ -30,6 +30,7 @@ LEVEL_EASY      = 0             ; the levels, as tools/town.py orders them
 LEVEL_NORMAL    = 1
 RAM_WORLD       = 1             ; the first RAM bank of the world, a byte a lot: a row of blocks to a bank
 
+K_TREES         = 1
 K_WATER         = 2             ; kinds of lot, as tools/town.py numbers them
 K_ROAD          = 3
 K_HOUSE         = 4
@@ -71,6 +72,7 @@ S_FINAL         = 86            ; the final grade + 1, once given: 0 before
 S_END           = 87
 S_FOCUS         = 87            ; the focus chosen on the title screen: kept with the level
 S_LAND          = 88            ; and the land,
+S_VAL           = 91            ; 2 bytes: this pass's count of the sizes of houses with a view
 S_RSEED         = 89            ; and 2 bytes: the number a RANDOM land is drawn from
 KEPT            = $A5
 KEPT2           = $3C

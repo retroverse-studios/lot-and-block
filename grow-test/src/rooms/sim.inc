@@ -75,10 +75,15 @@ SimLot  ldx SWX
         sta ZK                  ; 0 house, 2 shop, 4 works
         tax
         lda SLOT
+        and #$80                ; a house with a view: its lot's top bit,
+        sta DIG+3               ; as it will be written,
+        sta DIG+2               ; and as it was
+        lda SLOT
         lsr
         lsr
         lsr
         lsr
+        and #7
         sta LVL
         cmp #4                  ; under water: it counts for nothing, and when the
         bcc .dry                ; water has gone it is a size smaller
@@ -98,7 +103,18 @@ SimLot  ldx SWX
         bcc .counted
         inc CNT+1,x
 .counted
-        txa                     ; a house lot with room to grow: the grade wants to know
+        lda DIG+2               ; with a view, its size counts again for tax
+        beq .plain
+        ldx #S_VAL
+        jsr StatRd
+        clc
+        adc LVL
+        jsr StatWr              ; (the carry is kept)
+        bcc .vdone
+        inx
+        jsr StatInc
+.vdone  ldx ZK
+.plain  txa                     ; a house lot with room to grow: the grade wants to know
         bne .chance
         lda LVL
         cmp #3
@@ -124,7 +140,8 @@ SimLot  ldx SWX
         bcs .look
         lda RND                 ; in others one in four, by chance
         and #3
-        bne .tonext
+        beq .look
+        jmp .next
 .look   lda MON                 ; what serves its block, unless that is known already
         cmp #SUBJ_MON
         bne .rd
@@ -151,6 +168,14 @@ SimLot  ldx SWX
         dec WX                  ; west
         jsr SimLook
         inc WX
+        lda #0                  ; a view: a house with water, woods or a park beside it
+        ldx ZK
+        bne .nv
+        lda DIRT
+        and #$50
+        beq .nv
+        lda #$80
+.nv     sta DIG+3
         jsr SimFloodMon
         bcc .grows
         lda LVL                 ; a flood: a building,
@@ -181,7 +206,7 @@ SimLot  ldx SWX
         dec LVL
         bpl .write
 .tonext2
-        jmp .next
+        jmp .same
 .road   lda RATE                ; at a rate of 8 or 9, now and then people leave,
         cmp #8
         bcc .stay
@@ -198,33 +223,38 @@ SimLot  ldx SWX
         lsr
         tax
         lda WANT,x
-        beq .next
+        beq .same
         lda LVL
         cmp #3
-        bcs .next
+        bcs .same
         cmp #0
         beq .grow               ; a marked lot is always built on
         lda POWOK
-        beq .next               ; bigger needs power
+        beq .same               ; bigger needs power
         cpx #0
         bne .grow
         lda DIRT                ; and a house beside a works stays small
         and #$07
-        bne .next
+        bne .same
         lda LVL                 ; and grows past size 2 only where a school serves
         cmp #2
         bcc .grow
         lda tbuf+2
         and DIG
-        beq .next
+        beq .same
 .grow   jsr SimParked           ; the higher the tax, the more luck it takes,
         bcs .up                 ; but none for a house beside a park
         clc
         lda SLOT
         adc #3
         cmp RATE
-        bcc .next
+        bcc .same
 .up     inc LVL
+        bne .write
+.same   lda DIG+3               ; no change of size: of view?
+        cmp DIG+2
+        bne .write
+        jmp .next
 .write  jsr SimGet              ; lp back on the lot
         lda LVL
         asl
@@ -237,6 +267,7 @@ SimLot  ldx SWX
         clc
         adc #K_HOUSE
         ora SLOT
+        ora DIG+3
         jsr LotWr
 .queue  ldx BX                  ; draw it again, if it is in the block shown
         sec
@@ -539,13 +570,22 @@ SimLook jsr SimGet
         sta DIRT
         rts
 .notlevee
-        cmp #$16                ; a works of size 1 or more
-        bcc .out
+        cmp #K_TREES
+        beq .view
+        tax
         and #$0F
-        cmp #K_WORKS
+        cmp #K_PARK             ; a park of any rank
+        beq .view
+        cmp #K_WORKS            ; a works of size 1 or more
         bne .out
+        cpx #$16
+        bcc .out
         inc DIRT
 .out    rts
+.view   lda DIRT
+        ora #$10
+        sta DIRT
+        rts
 
 ; SimMonth: the month's sums. This pass's counts become the town's, and
 ; from them what the town wants next month:
@@ -697,7 +737,10 @@ SimMonth
         bne .nofin
         ldy #2
         jsr Sim2Call
-.nofin  lda #0
+.nofin  ldx #S_VAL              ; the next pass counts the views again
+        ldy #S_VAL+2
+        jsr StatZero
+        lda #0
         sta CROAD
         sta CROAD+1
         sta CPARK
@@ -750,7 +793,18 @@ SimYear lda #0
         cmp #99
         bcs .tax
         inc YEAR
-.tax    asl U                   ; U = sizes x 2
+.tax    ldx #S_VAL              ; a house with a view counts twice
+        jsr StatRd
+        clc
+        adc U
+        sta U
+        php
+        inx
+        jsr StatRd
+        plp
+        adc UH
+        sta UH
+        asl U                   ; U = sizes x 2
         rol UH
         lda #0                  ; NET = U x the rate
         sta NET
