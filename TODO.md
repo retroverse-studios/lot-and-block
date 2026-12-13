@@ -18,6 +18,7 @@ In the order built. All of it is in `grow-test/`, and its test checks each item.
 - [x] A goal: a city, 120 people, by year 25
 - [x] Fire, and fire houses: a building burns down now and then, unless its block has a fire house
 - [x] Floods, and levees: a flood year in four, a big flood now and then, and a building beside a levee stays dry
+- [x] Services that grow: parks, fire houses and schools serve their block and are promoted by ratio
 - [x] The town office: one OFFICE tool opens the tax rate, the report card and the survey map, so the tool strip holds only things to build
 
 ## To do, in order
@@ -27,7 +28,7 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 1. [ ] **Things that go wrong, and the services that answer them.**
    - [x] Fire, and fire houses to build and pay for
    - [x] Flood on lots near water, with levees
-   - [ ] **Services that grow** (agreed 2026-12-13). Three services, each serving the block it stands in: a park (houses put up with tax), a fire house (nothing burns), a school (houses reach full size; without one they stop at size 2). You only build the basic one. One in four of a kind is the middle rank and one in sixteen the top: sports ground and arena, fire station and hospital, college and university. Chance picks which is promoted, once a year. The middle rank also serves the blocks touching it, the top rank two blocks each way.
+   - [x] **Services that grow** (agreed 2026-12-13). Three services, each serving the block it stands in: a park (houses put up with tax), a fire house (nothing burns), a school (houses reach full size; without one they stop at size 2). You only build the basic one. One in four of a kind is the middle rank and one in sixteen the top: sports ground and arena, fire station and hospital, college and university. Chance picks which is promoted, once a year. The middle rank also serves the blocks touching it, the top rank two blocks each way. Built: SCHOOL is the one new tool.
    - [ ] **Four subjects on the report card:** Money, Safety, Learning, Leisure, each graded by how much of the town is served.
    - [ ] **A focus chosen on the title screen:** MONEY, LEARNING, LEISURE or ALL ROUND. It decides the final rating at year 25. The office shows it; it cannot be changed in a game.
 2. [ ] **A choice of lands.** A few fixed maps and one RANDOM, chosen on the title screen.
@@ -47,7 +48,8 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 - [ ] The screen is black for about half a second at the start.
 - [ ] High tax may pay too well.
 - [ ] A flood has no sound either, and the first year never has one.
-- [ ] The tool strip has ten tools now. Two more (schools, and whatever land value needs) and it wants splitting or a quicker way round.
+- [ ] The tool strip has eleven tools now, which is as many as its name table holds. It wants splitting or a quicker way round before another is added.
+- [ ] Nothing on screen shows which blocks a service serves; you have to know the rule. The survey map could show it.
 - [ ] A fire has no picture and no sound: the building is just gone, and the news line names the block. Sound comes with item 4.
 - [ ] WORKS means workplaces: factories and yards. Michael read it as utilities; FACTORY may be a clearer name.
 - [ ] When many lots change in one frame, a few are not drawn again until the block is next shown whole.

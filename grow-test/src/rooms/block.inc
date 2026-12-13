@@ -9,9 +9,10 @@
 ; The town waits while any of them is up.
 
 B_DRAW_TICKS    = 19            ; drawing one lot: 16.4 ticks at most, measured by run_rom.py, and 2 to spare
-B_STEP_TICKS    = 22            ; one step of the rules: 17.4 ticks at most, measured the same way, and 1.5 more at the end of a row of blocks
-B_FLOOD_TICKS   = 28            ; and in the month of a big flood, when a building looks two lots off: about 6 more (at 22 a frame ran long)
-B_SIM_TICKS     = 36            ; and the world's last lot, with the month's sums and the year's: 31.1 at 5% tax, more at 9%
+B_STEP_TICKS    = 25            ; one step of the rules: about 19 ticks at most (17.4 measured, and 1.7 for what serves the block),
+                                ; and 3 more at the end of a row of blocks, when what the services serve is turned over
+B_FLOOD_TICKS   = 31            ; and in the month of a big flood, when a building looks two lots off: about 6 more (at 22 a frame ran long)
+B_SIM_TICKS     = 38            ; and the world's last lot, with the month's sums and the year's: 32.5 at 5% tax, about 2 more at 9%
 B_TEXT_TICKS    = TEXT_TICKS+10 ; half a line of text made of several pieces
 B_CARD_TICKS    = 29            ; a piece of the report card: 26.3 ticks at most, measured the same way
 B_SPEED         = 120           ; a month is two seconds, or as long as a pass over the world takes
@@ -717,8 +718,29 @@ BlockDrawLot
         bpl .tile
 .big    cmp #K_POWER
         bcc .zone
-        sbc #1                  ; a power station is tile 6, a park 7, a fire house 8, a levee 9
+        bne .np
+        lda #6                  ; a power station is tile 6,
         bne .tile
+.np     cmp #K_LEVEE
+        bne .svc
+        lda #7                  ; a levee 7,
+        bne .tile
+.svc    ldx #SVC_TILE           ; and a service's pictures follow the zones': three ranks each
+        cmp #K_PARK
+        beq .rank
+        ldx #SVC_TILE+3
+        cmp #K_FIRE
+        beq .rank
+        ldx #SVC_TILE+6
+.rank   stx MASK
+        lda SLOT
+        lsr
+        lsr
+        lsr
+        lsr
+        clc
+        adc MASK
+        bne .zt
 .zone   sbc #K_HOUSE-1          ; carry is clear: kind - 4
         asl
         asl
@@ -729,7 +751,7 @@ BlockDrawLot
         lsr
         lsr
         ora MASK                ; kind x 4 + size: twelve pictures
-        asl
+.zt     asl
         asl
         asl
         tax

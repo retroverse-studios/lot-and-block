@@ -37,6 +37,7 @@ K_POWER         = 7
 K_PARK          = 8
 K_FIRE          = 9             ; a fire house
 K_LEVEE         = 10
+K_SCHOOL        = 11
 ROAD_BASE       = 16            ; the first of the sixteen road tiles
 WORLD_W         = 96            ; the world: 8 blocks by 8, each 12 lots by 8
 WORLD_H         = 64
@@ -46,7 +47,7 @@ BANK_UNITS      = 24            ; a bank's lots, 32 at a time
 
 ; The town's kept numbers, in the world's first RAM bank after its lots: the
 ; last year's end, for the report card. StatRd and StatWr reach them.
-STATS           = $F3C0
+STATS           = $F380
 S_YPOP          = 0             ; people, shops and works at the last year's end, 16 bits each
 S_YSHOPS        = 2
 S_YWORKS        = 4
@@ -58,10 +59,12 @@ S_LEVEL         = 11            ; what the title screen chose: these three outla
 S_PICT          = 12            ; the picture: 0 scanlines, 1 solid
 S_MAGIC         = 13            ; KEPT and KEPT2 once the two above have been set
 S_WON           = 15            ; the year the town became a city, or 0: the goal
-S_COVER         = 16            ; 8 bytes, one a row of blocks: bit bx is set if the block has a fire house
-S_NEXT          = 24            ; and 8 for the fire houses the rules have passed this month
-S_NEWS          = 32            ; 0: the news is the year's. Else a fire's: its block, by x 8 + bx, + 1
-S_END           = 33
+S_NEWS          = 16            ; 0: the news is the year's. 1 to 64 a fire's: its block, by x 8 + bx, + 1. Then a flood's
+S_PEND          = 17            ; 3 bytes, a service each: the change of rank that waits, an index of SvcFrom
+S_CNT           = 20            ; 9 bytes: this month's count of each service at each rank
+S_COVER         = 32            ; 24 bytes, 8 a service, one a row of blocks: bit bx is set if the block is served
+S_NEXT          = 56            ; and 24 for the services the rules have passed this month
+S_END           = 80
 KEPT            = $A5
 KEPT2           = $3C
 NO_GRADE        = 5
@@ -112,6 +115,7 @@ ZPEND   = BLOCKZP_END
         org SL_SIM * $800
         rorg $F000
         include "rooms/sim.inc"
+        include "svc.inc"
         ECHO "slice 2, the rules:", [$F800 - *]d, "bytes free"
 
         org SL_CARD * $800

@@ -19,8 +19,20 @@ NBX, NBY = 8, 8             # blocks in the world
 START_BX, START_BY = 4, 3   # the block shown first
 WW, WH = BW * NBX, BH * NBY
 
-GRASS, TREES, WATER, ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE, LEVEE = range(11)
-KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK", "FIRE HS", "LEVEE"]
+GRASS, TREES, WATER, ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE, LEVEE, SCHOOL = range(12)
+KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "PARK", "FIRE HS", "LEVEE", "SCHOOL"]
+# The three services. Each serves the block it stands in, and has a rank, 0
+# to 2, where a building has its size: the player builds rank 0, and the
+# town promotes one in four to rank 1 and one in sixteen to rank 2. Rank 1
+# also serves the blocks touching its own, rank 2 two blocks each way.
+SERVICES = [PARK, FIRE, SCHOOL]
+S_PARK, S_FIRE, S_SCHOOL = range(3)
+SVC_NAMES = ["PARK", "SPORTS GND", "ARENA", "FIRE HOUSE", "FIRE STN", "HOSPITAL", "SCHOOL", "COLLEGE", "UNIVERSITY"]
+SVC_KEEP = [1, 4, 2]        # what each costs to keep a year, in KEEP_PARKs
+# What the town does about a service's ranks, decided once a year: nothing,
+# or change one building from a rank to another. Chance picks which.
+P_FROM = [None, 0, 1, 2, 1]
+P_TO = [None, 1, 2, 1, 0]
 FLOODED = 0x40              # this bit of a house, shop or works: it is under water
 FLOOD_WARN, FLOOD_MON, FLOOD_END = 4, 5, 9      # the months of a flood year: the warning, the flood, the water gone
 NEWS_RISING = 65            # the news: 0 the year's, 1 to 64 a fire's block, then these
@@ -29,9 +41,9 @@ FLOOD_NEWS = ["WATER RISING", "FLOOD!      ", "BIG FLOOD!  "]
 # four make nothing: two change the rate of tax, one shows the report card
 # and one the survey map.
 TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 20), ("WORKS", WORKS, 30),
-         ("POWER", POWER, 500), ("PARK", PARK, 50), ("FIRE HS", FIRE, 200), ("LEVEE", LEVEE, 30), ("CLEAR", GRASS, 5),
+         ("POWER", POWER, 500), ("PARK", PARK, 50), ("FIRE HS", FIRE, 200), ("SCHOOL", SCHOOL, 100), ("LEVEE", LEVEE, 30), ("CLEAR", GRASS, 5),
          ("OFFICE", None, 0)]
-T_OFFICE = 9                # opens the town office: the tax, the report card and the survey map
+T_OFFICE = 10                # opens the town office: the tax, the report card and the survey map
 OFFICE = ["      TOWN OFFICE       ", "    TAX RATE       %    ", "    REPORT CARD         ",
           "    SURVEY MAP          ", "    BACK TO TOWN        "]
 MAX_SUM = 9999              # a year's tax, and its upkeep, are counted no higher
@@ -42,7 +54,8 @@ LEVELS = [("EASY", 3000, True), ("NORMAL", START_FUNDS, False), ("HARD", 1000, F
 MAX_FUNDS = 9999
 START_RATE = 5              # the rate of tax, 0 to 9
 KEEP_ROAD, KEEP_STATION, KEEP_PARK = 1, 20, 5       # what each costs to keep, a year
-KEEP_FIRE = 20              # a fire house: counted as four parks, so it must be 4 x KEEP_PARK
+KEEP_FIRE = 20              # a fire house, and a school: counted in parks (SVC_KEEP)
+KEEP_SCHOOL = 10
 FIRE_R = 0x5D               # a building catches fire when chance gives this: one visit in 255
 GOAL_YEAR = 25              # the goal: a city, 120 people, by the end of this year
 RANKS = [(120, "CITY"), (40, "TOWN"), (10, "VILLAGE"), (0, "CAMP")]     # a town's rank, by its people
@@ -232,6 +245,69 @@ PICS = {
 .##..##.
 .##..##.
 ########""",
+    "sports": """
+........
+.######.
+#......#
+#..##..#
+#..##..#
+#......#
+.######.
+........""",
+    "arena": """
+.######.
+##....##
+#.####.#
+#.#..#.#
+#.#..#.#
+#.####.#
+##....##
+.######.""",
+    "station": """
+###.....
+#.#.....
+########
+#.#..#.#
+########
+#.##.##.
+#.##.##.
+########""",
+    "hospital": """
+.######.
+##.##.##
+##.##.##
+#......#
+#......#
+##.##.##
+##.##.##
+.######.""",
+    "school": """
+...#....
+..###...
+.#####..
+#######.
+.#.#.#..
+.#####..
+.#.#.#..
+.#####..""",
+    "college": """
+....#...
+...###..
+########
+#.#..#.#
+########
+#.#..#.#
+#.#..#.#
+########""",
+    "university": """
+...##...
+..####..
+########
+.#.##.#.
+.#.##.#.
+.#.##.#.
+########
+########""",
     "levee": """
 ........
 ........
@@ -260,10 +336,12 @@ PICS = {
 #.......
 .#.#.#.#""",
 }
-ORDER = ["grass0", "grass1", "trees0", "trees1", "water0", "water1", "power", "park", "fire", "levee", "flood"]
-KIND_TILE = {POWER: 6, PARK: 7, FIRE: 8, LEVEE: 9}
-FLOOD_TILE = 10
-ZONES = ["house0", "house1", "house", "house3", "shop0", "shop1", "shop", "shop3", "works0", "works1", "works", "works3"]
+ORDER = ["grass0", "grass1", "trees0", "trees1", "water0", "water1", "power", "levee", "flood"]
+KIND_TILE = {POWER: 6, LEVEE: 7}
+FLOOD_TILE = 8
+ZONES = ["house0", "house1", "house", "house3", "shop0", "shop1", "shop", "shop3", "works0", "works1", "works", "works3",
+         "park", "sports", "arena", "fire", "station", "hospital", "school", "college", "university"]
+SVC_TILE = 12               # the services' pictures follow the zones': service x 3 + rank
 CAP = 48                    # sizes one power station serves
 
 
@@ -310,7 +388,7 @@ def tiles():
 
 
 def zone_tiles():
-    """12 tiles: house, shop, works, each at sizes 0 to 3."""
+    """House, shop, works, each at sizes 0 to 3, then the three services, each at ranks 0 to 2."""
     return [rows_of(PICS[n]) for n in ZONES]
 
 
@@ -372,10 +450,12 @@ def lot_rows(w, wx, wy):
         return tiles()[k * 2 + ((wx ^ wy) & 1)]
     if k in KIND_TILE:
         return tiles()[KIND_TILE[k]]
+    if k in SERVICES:
+        return zone_tiles()[SVC_TILE + SERVICES.index(k) * 3 + size]
     return zone_tiles()[(k - HOUSE) * 4 + size]
 
 
-MAP_LIT = (ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE, LEVEE)
+MAP_LIT = (ROAD, HOUSE, SHOP, WORKS, POWER, PARK, FIRE, LEVEE, SCHOOL)
 
 
 def map_dots(w):
@@ -413,11 +493,16 @@ class Town:
     the town wants more of its kind, but:
       - past size 1 only if the power stations can serve the town;
       - a house beside a built works stays at size 1;
-      - a house beside a park grows whatever the tax, and its people never
-        leave because of tax;
+      - a house grows past size 2 only in a block a school serves;
+      - a house in a block a park serves grows whatever the tax, and its
+        people never leave because of tax;
       - one visit in 255, a building catches fire and burns down to a bare
-        marked lot, unless there is a fire house in its block. A fire house
-        counts from the month after the rules next pass its row of blocks;
+        marked lot, unless a fire house serves its block. A service counts
+        from the month after the rules next pass its row of blocks;
+      - a service's ranks: of every 4 of a kind one is rank 1 or more, and
+        of every 16 one is rank 2. In months 2, 3 and 4 of each year the
+        town looks at one kind's counts and decides on one change, and
+        chance (one visit in four) picks the building;
       - at each year's end chance says whether the next year has a flood:
         one year in four, and one flood in four is a big one. In its sixth
         month a building with water beside it (or, in a big flood, two lots
@@ -461,8 +546,10 @@ class Town:
         self.grade = None                   # and its grade, 0 (A) to 4 (F)
         self.then = (0, 0, 0)               # people, shops and works at the last year's end
         self.won = 0                        # the year the town became a city, or 0
-        self.cover = [0] * NBY              # blocks with a fire house: a byte a row of blocks, bit bx
-        self.cnext = [0] * NBY              # and those seen this pass
+        self.cover = [[0] * NBY for _ in SERVICES]  # blocks each service serves: a byte a row of blocks, bit bx
+        self.cnext = [[0] * NBY for _ in SERVICES]  # and those seen this pass
+        self.scnt = [[0, 0, 0] for _ in SERVICES]   # this pass's count of each service at each rank
+        self.pend = [0, 0, 0]                       # the change waiting for each service: an index of P_FROM
         self.fires = []                     # (wx, wy, months) of every fire, in order
         self.fld = 0                        # this year's flood: 0 none, 1 a flood, 2 a big one
         self.floods = []                    # (wx, wy, months, fld) of every building flooded
@@ -542,11 +629,20 @@ class Town:
                 self.changed.append((x, y))
         elif k == POWER:
             self.cstn = min(255, self.cstn + 1)
-        elif k == PARK:
-            self.cpark = min(255, self.cpark + 1)
-        elif k == FIRE:
-            self.cpark = min(255, self.cpark + KEEP_FIRE // KEEP_PARK)
-            self.cnext[y // BH] |= 1 << (x // BW)
+        elif k in SERVICES:
+            s, rank = SERVICES.index(k), size
+            self.cpark = min(255, self.cpark + SVC_KEEP[s])
+            self.scnt[s][rank] = min(255, self.scnt[s][rank] + 1)
+            p = self.pend[s]
+            if p and P_FROM[p] == rank and self.random() & 3 == 0:
+                rank = P_TO[p]
+                self.pend[s] = 0
+                self.w[y][x] = k | rank << 4
+                self.changed.append((x, y))
+            bx, by = x // BW, y // BH
+            span = sum(1 << b for b in range(max(0, bx - rank), min(NBX - 1, bx + rank) + 1))
+            for row in range(max(0, by - rank), min(NBY - 1, by + rank) + 1):
+                self.cnext[s][row] |= span
         elif k == ROAD:
             self.croad += 1
         elif HOUSE <= k <= WORKS:
@@ -556,7 +652,7 @@ class Town:
                 self.croom = 1              # a house lot with room to grow
             r = self.random()
             if r == FIRE_R:
-                if size and not self.cover[y // BH] >> (x // BW) & 1:
+                if size and not self.served(S_FIRE, x, y):
                     self.w[y][x] = k
                     self.changed.append((x, y))
                     self.fires.append((x, y, self.months))
@@ -569,7 +665,8 @@ class Town:
                 near = [self.get(x, y - 1), self.get(x + 1, y), self.get(x, y + 1), self.get(x - 1, y)]
                 road = any(n == ROAD for n in near)
                 dirty = any(n >= 0x16 and n & 15 == WORKS for n in near)
-                parked = z == 0 and any(n == PARK for n in near)
+                parked = z == 0 and self.served(S_PARK, x, y)
+                taught = z != 0 or size < 2 or self.served(S_SCHOOL, x, y)
                 new = size
                 if not road:
                     if size:
@@ -577,7 +674,7 @@ class Town:
                 elif self.rate >= 8 and luck == 7 and size and not parked:
                     new = size - 1
                 elif self.want[z] and size < 3 and (parked or luck + 3 >= self.rate):
-                    if size == 0 or (self.powok and not (z == 0 and dirty)):
+                    if size == 0 or (self.powok and not (z == 0 and dirty) and taught):
                         new = size + 1
                 if new != size:
                     self.w[y][x] = k | new << 4
@@ -588,10 +685,29 @@ class Town:
             self.y += 1
             if self.y % BH == 0:            # a row of blocks done: its fire houses count
                 by = self.y // BH - 1
-                self.cover[by], self.cnext[by] = self.cnext[by], 0
+                for s in range(len(SERVICES)):
+                    self.cover[s][by], self.cnext[s][by] = self.cnext[s][by], 0
             if self.y == WH:
                 self.y = 0
                 self.end_month()
+
+    def served(self, s, x, y):
+        return self.cover[s][y // BH] >> (x // BW) & 1
+
+    def rerank(self, s):
+        """What to do about service s's ranks, from this pass's counts."""
+        c0, c1, c2 = self.scnt[s]
+        n = min(255, c0 + c1 + c2)
+        up = min(255, c1 + c2)
+        if c2 < n >> 4 and c1:
+            return 2
+        if c2 > n >> 4:
+            return 3
+        if up < n >> 2 and c0:
+            return 1
+        if up > n >> 2 and c1:
+            return 4
+        return 0
 
     def wet(self, x, y):
         """Does this year's flood reach the lot at x, y?"""
@@ -631,6 +747,10 @@ class Town:
                 self.won = self.year
             r = self.random()                   # next year's flood
             self.fld = 0 if r & 3 else 2 if r & 12 == 0 else 1
+        if 2 <= self.mon <= 4:                  # the counts are of the month just ended,
+            self.pend[self.mon - 2] = self.rerank(self.mon - 2)
+        if 1 <= self.mon <= 3:                  # and start afresh for those months only: the year's end has enough to do
+            self.scnt = [[0, 0, 0] for _ in SERVICES]
         self.cnt = [0, 0, 0]
         self.cstn = self.croad = self.cpark = self.croom = 0
 
@@ -771,7 +891,13 @@ def main(out):
         f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nGOAL_YEAR = {GOAL_YEAR}\nMAX_SUM = {MAX_SUM}\n")
         f.write(f"START_BX = {START_BX}\nSTART_BY = {START_BY}\n")
         f.write("".join(f"RANK_{name} = {least}\n" for least, name in RANKS if least))
-        f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\nKEEP_FIRE = {KEEP_FIRE}\nFIRE_R = {FIRE_R}\n")
+        f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\nKEEP_FIRE = {KEEP_FIRE}\nKEEP_SCHOOL = {KEEP_SCHOOL}\nFIRE_R = {FIRE_R}\nSVC_TILE = {SVC_TILE}\n")
+    with open(os.path.join(out, "svc.inc"), "w") as f:
+        f.write("; Written by tools/town.py. The services: upkeep in parks, and the changes of rank.\n")
+        f.write("SvcKeep .byte " + ",".join(str(k) for k in SVC_KEEP) + "\n")
+        f.write("SvcFrom .byte 0," + ",".join(str(k) for k in P_FROM[1:]) + "\n")
+        f.write("SvcTo   .byte 0," + ",".join(str(k) for k in P_TO[1:]) + "\n")
+    with open(os.path.join(out, "tools.inc"), "a") as f:
         f.write(f"FLOOD_WARN = {FLOOD_WARN}\nFLOOD_MON = {FLOOD_MON}\nFLOOD_END = {FLOOD_END}\nNEWS_RISING = {NEWS_RISING}\nFLOOD_TILE = {FLOOD_TILE}\n")
     with open(os.path.join(out, "office.inc"), "w") as f:
         f.write("; Written by tools/town.py. The town office's lines, in halves of 12 characters.\nOfficeLines\n")
@@ -785,7 +911,10 @@ def main(out):
         f.write("KindName\n")
         for name in KINDS:
             f.write(f'        .byte "{("ON " + name).ljust(10)}"\n')
-        f.write(f'        .byte "FLOODED   "\nK_FLOODED = {len(KINDS)}\nFloodNews\n')
+        f.write(f'        .byte "FLOODED   "\nK_FLOODED = {len(KINDS)}\nSvcName\n')
+        for name in SVC_NAMES:
+            f.write(f'        .byte "{name:<10}"\n')
+        f.write("FloodNews\n")
         for line in FLOOD_NEWS:
             f.write(f'        .byte "{line}"\n')
 

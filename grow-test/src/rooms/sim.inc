@@ -56,27 +56,17 @@ SimLot  ldx SWX
         dec CSTN
         bne .tonext
 .notpower
+        ldx #0                  ; a service
         cmp #K_PARK
-        bne .notpark
-        inc CPARK
-        bne .tonext
-        dec CPARK
-        bne .tonext
-.notpark
+        beq .svc
+        inx
         cmp #K_FIRE
-        bne .notfire
-        clc                     ; a fire house costs four parks to keep
-        lda CPARK
-        adc #KEEP_FIRE/KEEP_PARK
-        bcc .fh
-        lda #255
-.fh     sta CPARK
-        jsr SimBlock            ; and its block is seen to have one
-        lda SimBit,x
-        ldx ACC
-        jsr CoverSet
-        jmp .next
-.notfire
+        beq .svc
+        inx
+        cmp #K_SCHOOL
+        bne .notsvc
+.svc    jmp .service
+.notsvc
         cmp #K_WORKS+1
         bcc .ours
 .tonext jmp .next
@@ -129,7 +119,15 @@ SimLot  ldx SWX
         lda RND                 ; in others one in four, by chance
         and #3
         bne .tonext
-.look   lda RND                 ; its luck this month, 0 to 7, against the tax
+.look   jsr SimBlock            ; what serves its block
+        stx DIG
+        tya
+        tax
+        jsr CoverRd3
+        ldx DIG
+        lda SimBit,x
+        sta DIG                 ; the block's bit in a row of blocks
+        lda RND                 ; its luck this month, 0 to 7, against the tax
         lsr
         lsr
         and #7
@@ -209,6 +207,12 @@ SimLot  ldx SWX
         lda DIRT                ; and a house beside a works stays small
         and #$07
         bne .next
+        lda LVL                 ; and grows past size 2 only where a school serves
+        cmp #2
+        bcc .grow
+        lda tbuf+2
+        and DIG
+        beq .next
 .grow   jsr SimParked           ; the higher the tax, the more luck it takes,
         bcs .up                 ; but none for a house beside a park
         clc
@@ -230,7 +234,7 @@ SimLot  ldx SWX
         adc #K_HOUSE
         ora SLOT
         jsr LotWr
-        ldx BX                  ; draw it again, if it is in the block shown
+.queue  ldx BX                  ; draw it again, if it is in the block shown
         sec
         lda WX
         sbc SimMul12,x
@@ -287,17 +291,17 @@ SimLot  ldx SWX
         beq .fout
         jsr SimBlock
         stx SLOT
-        clc
-        lda ACC
-        adc #S_COVER
+        sty DIG+1
+        tya
         tax
-        jsr StatRd
+        jsr CoverRd3
         ldx SLOT
+        lda tbuf+1
         and SimBit,x
-        bne .fout               ; a fire house in the block puts it out
+        bne .fout               ; a fire house serves the block, and puts it out
         lda MSG                 ; the news, unless there is news up already
         bne .burn
-        lda ACC
+        lda DIG+1
         asl
         asl
         asl
@@ -315,15 +319,106 @@ SimLot  ldx SWX
         jmp .write
 .fout   jmp .next
 
-; SimBlock: the block the lot at WX, WY is in. X = the block across, ACC =
-; the block down.
+.service
+        stx ZK                  ; the service: 0 park, 1 fire house, 2 school
+        lda SLOT
+        lsr
+        lsr
+        lsr
+        lsr
+        sta LVL                 ; its rank
+        clc                     ; its upkeep, in parks
+        lda CPARK
+        adc SvcKeep,x
+        bcc .sk
+        lda #255
+.sk     sta CPARK
+        clc                     ; counted, by rank
+        lda SvcMul3,x
+        adc LVL
+        adc #S_CNT
+        tax
+        jsr StatInc
+        lda #0
+        sta DIRT                ; not 0: its rank has changed
+        clc                     ; a change of rank waits for one like it: one visit in four
+        lda ZK
+        adc #S_PEND
+        tax
+        jsr StatRd
+        tay
+        beq .serve
+        lda SvcFrom,y
+        cmp LVL
+        bne .serve
+        lda RND
+        lsr
+        bcc .sr
+        eor #$B8
+.sr     sta RND
+        and #3
+        bne .serve
+        lda SvcTo,y
+        sta LVL
+        lda #0
+        jsr StatWr
+        jsr SimGet
+        lda LVL
+        asl
+        asl
+        asl
+        asl
+        sta DIG
+        lda SLOT
+        and #$0F
+        ora DIG
+        jsr LotWr
+        inc DIRT
+.serve  jsr SimBlock            ; the blocks it serves: its own, and with rank more each way
+        lda LVL
+        asl
+        asl
+        asl
+        sta DIG
+        txa
+        ora DIG
+        tax
+        lda SimBit,x
+        sta DIG                 ; across,
+        tya
+        sec
+        sbc LVL
+        sta DIG+1               ; and from this row of blocks,
+        lda LVL
+        asl
+        adc #1
+        sta DIG+2               ; this many
+.srow   lda DIG+1
+        cmp #NBY
+        bcs .snext
+        ldx ZK
+        clc
+        adc SvcMul8,x
+        tax
+        lda DIG
+        jsr CoverSet
+.snext  inc DIG+1
+        dec DIG+2
+        bne .srow
+        lda DIRT
+        beq .sdone
+        jmp .queue
+.sdone  jmp .next
+
+; SimBlock: the block the lot at WX, WY is in. X = the block across, Y = the
+; block down.
         SUBROUTINE
 SimBlock
         lda WY
         lsr
         lsr
         lsr
-        sta ACC
+        tay
         ldx #NBX-1
         lda WX
 .x      cmp SimMul12,x
@@ -332,13 +427,79 @@ SimBlock
         bne .x
 .got    rts
 
-; SimParked: carry set if the lot being looked at is a house beside a park.
+; SimRerank: what to do about service X's ranks, from the last month's counts.
+; Of every 4 one should be rank 1 or more, and of every 16 one rank 2. The
+; change waits in S_PEND for the rules to meet a building of the right rank.
+        SUBROUTINE
+SimRerank
+        stx WX
+        clc
+        lda SvcMul3,x
+        adc #S_CNT
+        tax
+        jsr StatRd
+        sta T                   ; rank 0
+        inx
+        jsr StatRd
+        sta TH                  ; rank 1
+        inx
+        jsr StatRd
+        sta U                   ; rank 2
+        clc
+        lda TH
+        adc U
+        bcc .a
+        lda #255
+.a      sta UH                  ; rank 1 or more
+        clc
+        adc T
+        bcc .b
+        lda #255
+.b      sta WY                  ; all of them
+        lsr
+        lsr
+        lsr
+        lsr
+        cmp U                   ; a sixteenth, against rank 2
+        beq .mid
+        bcc .down2
+        ldy #2                  ; too few: a rank 1 goes up, if there is one
+        lda TH
+        bne .set
+        beq .mid
+.down2  ldy #3                  ; too many: one comes down
+        bne .set
+.mid    lda WY
+        lsr
+        lsr
+        cmp UH                  ; a quarter, against rank 1 or more
+        beq .none
+        bcc .down1
+        ldy #1                  ; too few: a rank 0 goes up
+        lda T
+        bne .set
+        beq .none
+.down1  ldy #4                  ; too many: a rank 1 comes down
+        lda TH
+        bne .set
+.none   ldy #0
+.set    clc
+        lda WX
+        adc #S_PEND
+        tax
+        tya
+        jmp StatWr
+
+; SimParked: carry set if the lot being looked at is a house in a block a
+; park serves.
         SUBROUTINE
 SimParked
         lda ZK
         bne .no
-        lda DIRT
-        asl
+        lda tbuf
+        and DIG
+        beq .no
+        sec
         rts
 .no     clc
         rts
@@ -408,13 +569,6 @@ SimLook jsr SimGet
         inc ACC
         rts
 .notroad
-        cmp #K_PARK
-        bne .notpark
-        lda DIRT
-        ora #$80
-        sta DIRT
-        rts
-.notpark
         cmp #K_WATER
         bne .notwater
         lda DIRT
@@ -549,7 +703,22 @@ SimMonth
         cmp #12
         bcc .month
         jsr SimYear
-.month  lda #0
+.month  ldx MON                 ; as months 2 to 4 begin, a service's ranks are looked at,
+        cpx #2                  ; from the counts of the month before
+        bcc .zero
+        cpx #5
+        bcs .zero
+        dex
+        dex
+        jsr SimRerank
+.zero   ldx MON                 ; and the counts start afresh for months 1 to 3 only:
+        beq .nozero             ; the year's end has enough to do
+        cpx #4
+        bcs .nozero
+        ldx #S_CNT
+        ldy #S_CNT+9
+        jsr StatZero
+.nozero lda #0
         sta CROAD
         sta CROAD+1
         sta CPARK
@@ -814,4 +983,8 @@ SimThrice
         ENDIF
 
 SimMul12 .byte 0, 12, 24, 36, 48, 60, 72, 84
-SimBit  .byte 1, 2, 4, 8, 16, 32, 64, 128
+SimBit  .byte 1, 2, 4, 8, 16, 32, 64, 128             ; a block's bit, and after it the blocks a service
+        .byte 3, 7, 14, 28, 56, 112, 224, 192           ; of rank 1 serves across,
+        .byte 7, 15, 31, 62, 124, 248, 240, 224         ; and of rank 2
+SvcMul3 .byte 0, 3, 6
+SvcMul8 .byte 0, 8, 16

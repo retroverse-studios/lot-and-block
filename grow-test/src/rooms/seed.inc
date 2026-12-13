@@ -118,12 +118,9 @@ SeedStats
         jsr StatWr
         dex
         bpl .zero
-        ldx #S_END-1            ; the goal, the fire houses and the news
-.more   lda #0
-        jsr StatWr
-        dex
-        cpx #S_WON
-        bcs .more
+        ldx #S_WON              ; the goal, the news and the services
+        ldy #S_END
+        jsr StatZero
         ldx #S_GRADE
         lda #NO_GRADE
         jmp StatWr

@@ -53,8 +53,9 @@ On the normal level you start on bare land with $2000. Nothing is built until yo
 | ROAD | $10 | A lot of road. Roads join up |
 | HOUSE, SHOP, WORKS | $10, $20, $30 | Marks a lot, shown by four pegs and a sign. People build on it if the town wants one. A building has three sizes |
 | POWER | $500 | A power station |
-| PARK | $50 | A park. A house beside one grows whatever the tax, and its people do not leave because of tax |
+| PARK | $50 | A park. Houses in its block grow whatever the tax, and their people do not leave because of tax |
 | FIRE HS | $200 | A fire house. No building in its block burns down |
+| SCHOOL | $100 | A school. Houses in its block can reach full size; elsewhere they stop at size 2 |
 | LEVEE | $30 | A levee. A building beside one is never flooded |
 | CLEAR | $5 | Back to grass |
 | OFFICE | free | Opens the town office: a menu of the tax rate, the report card and the survey map. The town waits while it is up |
@@ -87,9 +88,13 @@ The rules, each with what it is for. Every number is a first guess and easy to c
 | Twelve months make a year. At its end tax comes in: the rate x $2 for every size of every building | Money has to come from the town, so a bigger town can afford more |
 | And upkeep goes out: $1 for each lot of road, $20 for each power station, $5 for each park | So what is built has to earn its keep |
 | The higher the tax, the less often a building grows. At 8% or 9%, now and then one shrinks: people leave | Tax is a choice with a cost, not a tap to turn full on |
-| A house beside a park grows whatever the tax, and its people never leave because of it | A park has to be worth its $50 and its upkeep. It makes high tax a plan: park-side streets put up with it |
+| A park serves the block it stands in: houses there grow whatever the tax, and their people never leave because of it. $5 a year to keep | A park has to be worth its $50. It makes high tax a plan: served blocks put up with it |
 | Now and then a building catches fire and burns down to its bare marked lot, which is built on again in time. About one building in 255 burns each month, so a town of 20 buildings loses one a year or so. The news says FIRE IN and the block, such as E4 | Something has to go wrong, or a town that makes money needs no more thought |
-| A fire house protects the block it stands in: nothing there burns. It costs $200, and $20 a year to keep. It counts from the month after it is built | Fire needs an answer that costs money, and "one fire house a block" is a rule you can see on the map. It makes a spread-out town dearer to keep safe than a tight one |
+| A fire house serves the block it stands in: nothing there burns. It costs $200, and $20 a year to keep | Fire needs an answer that costs money |
+| A school serves the block it stands in: houses there can reach size 3. Elsewhere a house stops at size 2. It costs $100, and $10 a year to keep | It gives the biggest houses, and so the most people and tax, a price |
+| The three services work the same way. Each serves its own block, from the month after it is built: "cover your blocks" is a rule you can see on the map | One rule to learn for three buildings |
+| Services grow with their numbers. You build only the basic one. Of every 4 of a kind the town makes one the middle rank, and of every 16 one the top rank: park, sports ground, arena; fire house, fire station, hospital; school, college, university. One change a year for each kind, and chance picks the building. Clear some and one comes back down | Michael asked for a mix that follows the town's size, on 2026-12-13: more schools give more colleges, and more colleges a university |
+| The middle rank also serves the eight blocks round its own, and the top rank two blocks each way | A higher rank has to be worth having, in a way the map shows |
 | About one year in four has a flood. In its fifth month the news says WATER RISING, and a month later every building on a lot that touches water goes under. One flood in four is a BIG FLOOD, which also reaches buildings two lots from water in a straight line. Rivers and lakes are the same. Roads, parks and bare lots are not harmed | Land by the water has to cost something, and the warning makes it a risk you chose, not a bolt from nowhere |
 | A building under water counts for nothing: no people, no tax. Four months on the water goes by itself and the building is one size smaller. Nothing has to be cleared | Clearing each lot with the cursor would be a chore on a joystick, and would feel the same as fire |
 | A building beside a levee is never flooded, even in a big flood. A levee costs $30 and nothing to keep | The answer you can buy. It leaves three ways to live by water: stay two lots back for free, sit one lot back and take the rare big flood, or pay for levees and build on the bank |
@@ -149,7 +154,7 @@ A month is held to **at least 120 frames, two seconds** (`B_SPEED` in `src/rooms
 3. Is tax worth thinking about? In the test, a small town earned $185 a year at 5%, and $209 at 9% with a third of its people gone. High tax may pay too well.
 4. Is going bankrupt fair, and does the game tell you clearly enough that you are in debt?
 5. Tax, the report card and the map are in the town office, so the tools are only things to build. Is the office quick enough to reach?
-6. Is a park worth building now? Only a house right beside one gains.
+6. Is "a service serves its block" clear in play? Are $50, $200 and $100 fair prices, and is one promotion a year too slow?
 7. Are fires too many or too few, and is $200 for a fire house a fair price? Is "FIRE IN E4" on the news line enough to notice, with no sound yet?
 8. Are floods too often, and too hard or too soft? Is a levee at $30 a lot worth it against staying back from the water?
 9. Does the grade feel fair? And is a city by year 25 too easy or too hard? The year is a guess.

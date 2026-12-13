@@ -147,12 +147,36 @@ BlockText
         and #$40
         beq .kind
         ldx #K_FLOODED
-.kind   clc
+.kind   ldy #0                  ; a service is named by its rank
+        cpx #K_PARK
+        beq .svc
+        ldy #3
+        cpx #K_FIRE
+        beq .svc
+        ldy #6
+        cpx #K_SCHOOL
+        bne .plain
+.svc    sty DIG
+        lda SLOT
+        lsr
+        lsr
+        lsr
+        lsr
+        clc
+        adc DIG
+        tax
+        clc
+        lda #<SvcName
+        adc TextMul10,x
+        sta tptr
+        lda #>SvcName
+        bne .named
+.plain  clc
         lda #<KindName
         adc TextMul10,x
         sta tptr
         lda #>KindName
-        adc #0
+.named  adc #0
         sta tptr+1
         lda #10
         sta tlen
@@ -382,4 +406,4 @@ TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120
             ECHO "TextMul12 is too short for the tools"
             ERR
         ENDIF
-TextMul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110
+TextMul10   .byte 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120

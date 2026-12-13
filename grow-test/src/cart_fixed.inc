@@ -141,7 +141,7 @@ MapByte lda lb
         lda curslice
         sta $3F
         rts
-MapDotF .byte 0, 0, $40, $80, $80, $80, $80, $80, $80, $80, $80, 0, 0, 0, 0, 0
+MapDotF .byte 0, 0, $40, $80, $80, $80, $80, $80, $80, $80, $80, $80, 0, 0, 0, 0
 
 ; MapXor: turn over the dots of mask A in the 8 rows of block row BY, in
 ; column strip X of the picture. Twice puts them back.
@@ -290,8 +290,8 @@ N       SET 0
 N       SET N + 1
         REPEND
 
-; The blocks with a fire house, kept with the town's numbers: a byte for
-; each row of blocks, a bit for each block across.
+; The blocks each service serves, kept with the town's numbers: for each
+; service a byte for each row of blocks, a bit for each block across.
 ; CoverSet: note the blocks of mask A in row of blocks X, for next month.
 ; CoverTurn: what was noted in row X becomes what counts, and the notes
 ; start again.
@@ -307,10 +307,60 @@ CoverSet
 CoverTurn
         ldy #RAM_WORLD
         sty $3E
-        lda STATS+S_NEXT,x
+        ldy #3                  ; the three services
+.turn   lda STATS+S_NEXT,x
         sta STATS+$400+S_COVER,x
         lda #0
         sta STATS+$400+S_NEXT,x
+        txa
+        clc
+        adc #8
+        tax
+        dey
+        bne .turn
+        ldy curslice
+        sty $3F
+        rts
+
+; CoverRd3: the blocks served in row of blocks X, to tbuf: the parks', the
+; fire houses', the schools'.
+CoverRd3
+        ldy #RAM_WORLD
+        sty $3E
+        lda STATS+S_COVER,x
+        sta tbuf
+        lda STATS+S_COVER+8,x
+        sta tbuf+1
+        lda STATS+S_COVER+16,x
+        sta tbuf+2
+        ldy curslice
+        sty $3F
+        rts
+
+; StatInc: kept number X is one more, to 255 and no further.
+        SUBROUTINE
+StatInc ldy #RAM_WORLD
+        sty $3E
+        lda STATS,x
+        clc
+        adc #1
+        bcs .full
+        sta STATS+$400,x
+.full   ldy curslice
+        sty $3F
+        rts
+
+; StatZero: kept numbers X to Y-1 are 0.
+        SUBROUTINE
+StatZero
+        sty t0
+        ldy #RAM_WORLD
+        sty $3E
+        lda #0
+.zero   sta STATS+$400,x
+        inx
+        cpx t0
+        bne .zero
         ldy curslice
         sty $3F
         rts
