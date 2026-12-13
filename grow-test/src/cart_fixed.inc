@@ -364,3 +364,32 @@ StatZero
         ldy curslice
         sty $3F
         rts
+
+; ServedAdd: A, a house's size, is added to the people each service serves,
+; for the services that serve its block: tbuf has them (CoverRd3) and DIG
+; the block's bit.
+        SUBROUTINE
+ServedAdd
+        sta t0
+        ldy #RAM_WORLD
+        sty $3E
+        ldx #2
+        ldy #4
+.s      lda tbuf,x
+        and DIG
+        beq .n
+        clc
+        lda STATS+S_SRV,y
+        adc t0
+        sta STATS+$400+S_SRV,y
+        bcc .n
+        lda STATS+S_SRV+1,y
+        adc #0
+        sta STATS+$400+S_SRV+1,y
+.n      dey
+        dey
+        dex
+        bpl .s
+        ldy curslice
+        sty $3F
+        rts

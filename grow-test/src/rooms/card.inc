@@ -8,9 +8,10 @@
 ;   WORKS         0004  DOWN
 ;   LAST YEAR TAX      +0120        the last year's books
 ;   LAST YEAR UPKEEP   -0025
-;   LAST YEAR GAIN     +0095
+;   SAFE A LEARN C LEISURE B        a grade for each service, by the share of the people it serves:
+;                                   fire houses, schools, parks. Counted once a year, in month 11
 ;   FUNDS              $1405
-;   GRADE B      NEEDS POWER        the last year's grade, and what is wrong now
+;   MONEY B      NEEDS POWER        the last year's grade, and what is wrong now
 ;
 ; The block's room calls CardStep through the fixed slice, a piece a unit:
 ; CARD is the piece's number and 1. The first 12 darken the block's picture,
@@ -18,7 +19,7 @@
 ; below. The rest draw the town's numbers over them.
 CARD_WIPE       = 12
 CARD_STATIC     = 20
-CARD_PIECES     = CARD_WIPE + CARD_STATIC + 17
+CARD_PIECES     = CARD_WIPE + CARD_STATIC + 18
 
         SUBROUTINE
 CardStep
@@ -81,15 +82,15 @@ CardStep
 
 ; The pieces that are numbers, in order: the row and column of each, and
 ; its routine.
-CardRow .byte 0, 8, 16, 16, 24, 24, 32, 32, 40, 48, 56, 56, 64, 72, 72, 8, 8
-CardCol .byte 22, 0, 14, 20, 14, 20, 14, 20, 20, 20, 18, 20, 20, 6, 12, 12, 22
+CardRow .byte 0, 8, 16, 16, 24, 24, 32, 32, 40, 48, 56, 56, 56, 64, 72, 72, 8, 8
+CardCol .byte 22, 0, 14, 20, 14, 20, 14, 20, 20, 20, 4, 12, 22, 20, 6, 12, 12, 22
 CardLo  .byte <(CardYear-1), <(CardRank-1)
         .byte <(CardPop-1), <(CardPopW-1), <(CardShops-1), <(CardShopsW-1), <(CardWorks-1), <(CardWorksW-1)
-        .byte <(CardTax-1), <(CardKeep-1), <(CardSign-1), <(CardNet-1), <(CardFunds-1)
+        .byte <(CardTax-1), <(CardKeep-1), <(CardSafe-1), <(CardLearn-1), <(CardLeisure-1), <(CardFunds-1)
         .byte <(CardGrade-1), <(CardWarn-1), <(CardGoal-1), <(CardGoalYr-1)
 CardHi  .byte >(CardYear-1), >(CardRank-1)
         .byte >(CardPop-1), >(CardPopW-1), >(CardShops-1), >(CardShopsW-1), >(CardWorks-1), >(CardWorksW-1)
-        .byte >(CardTax-1), >(CardKeep-1), >(CardSign-1), >(CardNet-1), >(CardFunds-1)
+        .byte >(CardTax-1), >(CardKeep-1), >(CardSafe-1), >(CardLearn-1), >(CardLeisure-1), >(CardFunds-1)
         .byte >(CardGrade-1), >(CardWarn-1), >(CardGoal-1), >(CardGoalYr-1)
 
         SUBROUTINE
@@ -228,35 +229,38 @@ CardKeep
         tay
         lda WX
         jmp CardNum
-CardSign
-        lda #" "
-        sta DIG
-        ldx #"+"
-        lda NETS
-        beq .sign
-        ldx #"-"
-.sign   stx DIG+1
-        lda #2
-        jmp CardZp
-CardNet lda NET
-        ldy NET+1
-        jmp CardNum
 CardFunds
         lda FUNDS
         ldy FUNDS+1
         jmp CardNum
 
-; The last year's grade, and the worst of what is wrong now.
+; The last year's grade, the subjects', and the worst of what is wrong now.
         SUBROUTINE
+CardSafe
+        ldx #S_SUBJ+1           ; the fire houses'
+        bne .grade
+CardLearn
+        ldx #S_SUBJ+2           ; the schools'
+        bne .grade
+CardLeisure
+        ldx #S_SUBJ             ; the parks'
+        bne .grade
 CardGrade
         ldx #S_GRADE
-        jsr StatRd
+.grade  jsr StatRd
         tax
         lda CardGrades,x
+        ldx tcol                ; the money grade has its letter first, the subjects' a space first
+        cpx #6
+        beq .first
+        sta DIG+1
+        lda #" "
         sta DIG
+        bne .draw2
+.first  sta DIG
         lda #" "
         sta DIG+1
-        lda #2
+.draw2  lda #2
         jmp CardZp
 CardWarn
         ldx #36
@@ -332,9 +336,9 @@ CardLines
         .byte "WORKS       ", "  0000      "
         .byte "LAST YEAR TA", "X      +0000"
         .byte "LAST YEAR UP", "KEEP   -0000"
-        .byte "LAST YEAR GA", "IN      0000"
+        .byte "SAFE   LEARN", "   LEISURE  "
         .byte "FUNDS       ", "       $0000"
-        .byte "GRADE -     ", "            "
+        .byte "MONEY -     ", "            "
 
 ; The survey map: the whole world on one screen, a dot a lot, 96 by 64. Roads
 ; and everything built are lit, water is every other dot, land is dark. The

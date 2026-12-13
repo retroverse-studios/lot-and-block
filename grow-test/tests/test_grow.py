@@ -717,7 +717,8 @@ def main():
             if lab8.z("MON") != was:
                 kept = lab8.m.e3ram[RAM_WORLD][STATS:STATS + 80]
                 cover = [list(kept[32 + 8 * i:40 + 8 * i]) for i in range(3)]
-                if ram_world(lab8) != t8.w or cover != t8.cover or list(kept[17:20]) != t8.pend:
+                subj = [5 if g is None else g for g in t8.subj]
+                if ram_world(lab8) != t8.w or cover != t8.cover or list(kept[17:20]) != t8.pend or list(kept[29:32]) != subj:
                     differ.append(lab8.n)
 
     def ranks(kind):
@@ -727,6 +728,9 @@ def main():
     r.append((not differ, "sixteen schools, four parks, four fire houses, nine years: the model's every month, with what each serves"))
     r.append((ranks(town.SCHOOL) == [0] * 12 + [1] * 3 + [2], f"the schools are now 12 schools, 3 colleges and a university: ranks {ranks(town.SCHOOL)}"))
     r.append((ranks(town.PARK) == [0, 0, 0, 1] == ranks(town.FIRE), f"one park in four is a sports ground, one fire house a fire station: {ranks(town.PARK)}, {ranks(town.FIRE)}"))
+    letters = ["-" if g is None else town.GRADES[g] for g in t8.subj]
+    r.append((t8.subj[town.S_SCHOOL] is not None and len(set(t8.subj)) > 1,
+              f"the subjects' grades are the model's every month: leisure {letters[0]}, safety {letters[1]}, learning {letters[2]}, with {t8.pop} people"))
     with_school = [t8.w[57][x] >> 4 for x in range(12, 24) if t8.w[57][x] & 15 == town.HOUSE]
     without = [t8.w[y][x] >> 4 for y in (0, 3, 6) for x in range(48, 60) if t8.w[y][x] & 15 == town.HOUSE]
     r.append((max(with_school) == 3 and max(without) == 2, f"houses reach size 3 where a school serves, and stop at 2 where none does: {max(with_school)}, {max(without)}"))

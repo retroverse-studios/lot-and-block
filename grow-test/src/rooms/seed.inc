@@ -121,6 +121,12 @@ SeedStats
         ldx #S_WON              ; the goal, the news and the services
         ldy #S_END
         jsr StatZero
+        ldx #S_SUBJ+2           ; no grades yet
+.none   lda #NO_GRADE
+        jsr StatWr
+        dex
+        cpx #S_SUBJ
+        bcs .none
         ldx #S_GRADE
         lda #NO_GRADE
         jmp StatWr

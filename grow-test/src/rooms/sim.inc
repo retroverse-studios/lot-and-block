@@ -102,10 +102,16 @@ SimLot  ldx SWX
         bne .chance
         lda LVL
         cmp #3
-        bcs .chance
+        bcs .full
         inc CROOM
-        bne .chance
+        bne .full
         dec CROOM               ; counted to 255 and no further
+.full   lda MON                 ; one month a year, its people are counted for each
+        cmp #SUBJ_MON           ; service that serves its block: the report card's subjects
+        bne .chance
+        jsr SimServes
+        lda LVL
+        jsr ServedAdd
 .chance lda RND                 ; one pass in four, by chance
         lsr
         bcc .r
@@ -119,15 +125,13 @@ SimLot  ldx SWX
         lda RND                 ; in others one in four, by chance
         and #3
         bne .tonext
-.look   jsr SimBlock            ; what serves its block
-        stx DIG
-        tya
-        tax
-        jsr CoverRd3
-        ldx DIG
-        lda SimBit,x
-        sta DIG                 ; the block's bit in a row of blocks
-        lda RND                 ; its luck this month, 0 to 7, against the tax
+.look   lda MON                 ; what serves its block, unless that is known already
+        cmp #SUBJ_MON
+        bne .rd
+        lda ZK
+        beq .have
+.rd     jsr SimServes
+.have   lda RND                 ; its luck this month, 0 to 7, against the tax
         lsr
         lsr
         and #7
@@ -427,6 +431,106 @@ SimBlock
         bne .x
 .got    rts
 
+; SimServes: what serves the block of the lot at WX, WY. tbuf = the blocks
+; the parks, fire houses and schools serve in its row of blocks, DIG = its
+; block's bit there.
+        SUBROUTINE
+SimServes
+        jsr SimBlock
+        stx DIG
+        tya
+        tax
+        jsr CoverRd3
+        ldx DIG
+        lda SimBit,x
+        sta DIG
+        rts
+
+; SimSubject: the grade of service X's subject, from the people it serves
+; and all the people: A, and one lower as the share it does not serve
+; passes an eighth, a quarter, a half, three quarters. X is kept.
+        SUBROUTINE
+SimSubject
+        stx WX
+        ldy #NO_GRADE           ; no people, no grade
+        lda POP
+        ora POP+1
+        beq .got
+        txa
+        asl
+        clc
+        adc #S_SRV
+        tax
+        jsr StatRd
+        sta T
+        inx
+        jsr StatRd
+        sta TH
+        sec                     ; U = the people it does not serve
+        lda POP
+        sbc T
+        sta U
+        lda POP+1
+        sbc TH
+        sta UH
+        lda POP+1               ; T = half the people
+        lsr
+        sta TH
+        sta DIG+1
+        lda POP
+        ror
+        sta T
+        sta DIG
+        lsr TH                  ; a quarter
+        ror T
+        lda T
+        sta DIG+2
+        lda TH
+        sta DIG+3
+        ldy #4
+        clc                     ; three quarters
+        lda T
+        adc DIG
+        sta T
+        lda TH
+        adc DIG+1
+        sta TH
+        jsr .more
+        bcc .got
+        dey
+        lda DIG
+        sta T
+        lda DIG+1
+        sta TH
+        jsr .more
+        bcc .got
+        dey
+        lda DIG+2
+        sta T
+        lda DIG+3
+        sta TH
+        jsr .more
+        bcc .got
+        dey
+        lsr TH                  ; an eighth
+        ror T
+        jsr .more
+        bcc .got
+        dey
+.got    clc
+        lda WX
+        adc #S_SUBJ
+        tax
+        tya
+        jsr StatWr
+        ldx WX
+        rts
+.more   lda T                   ; carry clear if U is more than T
+        cmp U
+        lda TH
+        sbc UH
+        rts
+
 ; SimRerank: what to do about service X's ranks, from the last month's counts.
 ; Of every 4 one should be rank 1 or more, and of every 16 one rank 2. The
 ; change waits in S_PEND for the rules to meet a building of the right rank.
@@ -703,7 +807,20 @@ SimMonth
         cmp #12
         bcc .month
         jsr SimYear
-.month  ldx MON                 ; as months 2 to 4 begin, a service's ranks are looked at,
+.month  lda MON                 ; the subjects: the people served are counted in one
+        cmp #SUBJ_MON           ; month's pass, and graded at its end
+        bne .nosrv
+        ldx #S_SRV
+        ldy #S_SRV+6
+        jsr StatZero
+.nosrv  lda MON
+        cmp #SUBJ_MON+1
+        bne .nosubj
+        ldx #2
+.subj   jsr SimSubject
+        dex
+        bpl .subj
+.nosubj ldx MON                 ; as months 2 to 4 begin, a service's ranks are looked at,
         cpx #2                  ; from the counts of the month before
         bcc .zero
         cpx #5

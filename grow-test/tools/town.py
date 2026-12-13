@@ -31,6 +31,7 @@ SVC_NAMES = ["PARK", "SPORTS GND", "ARENA", "FIRE HOUSE", "FIRE STN", "HOSPITAL"
 SVC_KEEP = [1, 4, 2]        # what each costs to keep a year, in KEEP_PARKs
 # What the town does about a service's ranks, decided once a year: nothing,
 # or change one building from a rank to another. Chance picks which.
+SUBJ_MON = 10               # the month whose pass counts the people each service serves, for the report card
 P_FROM = [None, 0, 1, 2, 1]
 P_TO = [None, 1, 2, 1, 0]
 FLOODED = 0x40              # this bit of a house, shop or works: it is under water
@@ -550,6 +551,8 @@ class Town:
         self.cnext = [[0] * NBY for _ in SERVICES]  # and those seen this pass
         self.scnt = [[0, 0, 0] for _ in SERVICES]   # this pass's count of each service at each rank
         self.pend = [0, 0, 0]                       # the change waiting for each service: an index of P_FROM
+        self.srv = [0, 0, 0]                        # people in blocks each service serves, counted in month SUBJ_MON
+        self.subj = [None, None, None]              # and the grade that gives each: leisure, safety, learning
         self.fires = []                     # (wx, wy, months) of every fire, in order
         self.fld = 0                        # this year's flood: 0 none, 1 a flood, 2 a big one
         self.floods = []                    # (wx, wy, months, fld) of every building flooded
@@ -579,9 +582,9 @@ class Town:
                 f"WORKS         {self.works:04d}{word[2]:>6}",
                 f"LAST YEAR TAX      +{self.tax:04d}",
                 f"LAST YEAR UPKEEP   -{self.keep:04d}",
-                f"LAST YEAR GAIN     {'-' if self.net < 0 else '+'}{abs(self.net):04d}",
+                "SAFE {} LEARN {} LEISURE {}".format(*("-" if g is None else GRADES[g] for g in (self.subj[S_FIRE], self.subj[S_SCHOOL], self.subj[S_PARK]))),
                 f"FUNDS              ${self.funds:04d}",
-                f"GRADE {grade}{warn:>17}"]
+                f"MONEY {grade}{warn:>17}"]
 
     def get(self, x, y):
         return self.w[y][x] if 0 <= x < WW and 0 <= y < WH else 0
@@ -650,6 +653,10 @@ class Town:
             self.cnt[z] += size
             if z == 0 and size < 3:
                 self.croom = 1              # a house lot with room to grow
+            if z == 0 and self.mon == SUBJ_MON:
+                for s in range(len(SERVICES)):
+                    if self.served(s, x, y):
+                        self.srv[s] += size
             r = self.random()
             if r == FIRE_R:
                 if size and not self.served(S_FIRE, x, y):
@@ -693,6 +700,15 @@ class Town:
 
     def served(self, s, x, y):
         return self.cover[s][y // BH] >> (x // BW) & 1
+
+    def subject(self, served):
+        """A subject's grade, 0 (A) to 4 (F): by the share of the people that
+        its service does not serve. No people, no grade."""
+        p = self.pop
+        if not p:
+            return None
+        u, h, q = p - served, p >> 1, p >> 2
+        return 4 if u > h + q else 3 if u > h else 2 if u > q else 1 if u > q >> 1 else 0
 
     def rerank(self, s):
         """What to do about service s's ranks, from this pass's counts."""
@@ -747,6 +763,10 @@ class Town:
                 self.won = self.year
             r = self.random()                   # next year's flood
             self.fld = 0 if r & 3 else 2 if r & 12 == 0 else 1
+        if self.mon == SUBJ_MON:
+            self.srv = [0, 0, 0]
+        if self.mon == SUBJ_MON + 1:
+            self.subj = [self.subject(n) for n in self.srv]
         if 2 <= self.mon <= 4:                  # the counts are of the month just ended,
             self.pend[self.mon - 2] = self.rerank(self.mon - 2)
         if 1 <= self.mon <= 3:                  # and start afresh for those months only: the year's end has enough to do
@@ -894,6 +914,7 @@ def main(out):
         f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\nKEEP_FIRE = {KEEP_FIRE}\nKEEP_SCHOOL = {KEEP_SCHOOL}\nFIRE_R = {FIRE_R}\nSVC_TILE = {SVC_TILE}\n")
     with open(os.path.join(out, "svc.inc"), "w") as f:
         f.write("; Written by tools/town.py. The services: upkeep in parks, and the changes of rank.\n")
+        f.write(f"SUBJ_MON = {SUBJ_MON}\n")
         f.write("SvcKeep .byte " + ",".join(str(k) for k in SVC_KEEP) + "\n")
         f.write("SvcFrom .byte 0," + ",".join(str(k) for k in P_FROM[1:]) + "\n")
         f.write("SvcTo   .byte 0," + ",".join(str(k) for k in P_TO[1:]) + "\n")
