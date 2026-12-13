@@ -4,9 +4,9 @@
 ; The stick moves a cursor from lot to lot, and off an edge to the next
 ; block. Fire builds with the tool chosen. Fire held with left or right, or
 ; SELECT, chooses the tool. RESET goes back to the title screen.
-; The REPORT tool puts the report card (card.inc) over the block until fire
-; is pressed again, and the MAP tool the survey map: the whole world, a dot
-; a lot. The town waits while either is up.
+; The OFFICE tool opens the town office (card.inc): the rate of tax, the
+; report card and the survey map, which is the whole world, a dot a lot.
+; The town waits while any of them is up.
 
 B_DRAW_TICKS    = 19            ; drawing one lot: 16.4 ticks at most, measured by run_rom.py, and 2 to spare
 B_STEP_TICKS    = 20            ; one step of the rules: 17.4 ticks at most, measured the same way
@@ -83,9 +83,14 @@ BlockWork
 .units  lda CARD
         beq .lots
         bmi .map
+        cmp #OFFICE_FIRST
+        bcs .office
         cmp #CARD_PIECES+1      ; the card, a piece a unit, until it is all drawn
         bcs .done
         bcc .piece
+.office cmp #OFFICE_SHOWN       ; the town office the same way
+        beq .done
+        bne .piece
 .map    cmp #MAP_SHOWN          ; the survey map the same way
         beq .done
 .piece
@@ -347,8 +352,10 @@ BlockPrevTool
         sta TOOL
         bne .ok
 
-; The controls while the report card or the survey map is up. RESET starts
-; again. On the card, fire puts the block back. On the map, once it is
+; The controls while the town office, the report card or the survey map is
+; up. RESET starts again. In the office the stick chooses a line and, on
+; the tax line, the rate; fire opens the line. On the card, fire puts the
+; block back. On the map, once it is
 ; drawn, the stick moves the block's mark from block to block and fire goes
 ; to the block marked.
         SUBROUTINE
@@ -362,12 +369,64 @@ CardInput
 .noreset
         lda CARD
         bmi .map
+        cmp #OFFICE_FIRST
+        bcs .office
         lda btnNew
         bpl .stay
 .back   lda #0
         sta CARD
         jmp BlockFlip
 .stay   rts
+.office cmp #OFFICE_SHOWN       ; the town office, once it is drawn: DX is the line marked
+        bne .stay
+        lda btnNew
+        bpl .ostick
+        ldx DX                  ; fire: the tax line does nothing,
+        beq .stay
+        cpx #3
+        bcs .back               ; the last goes back to the town,
+        lda #0
+        sta DX
+        sta DY
+        lda #1                  ; and between them the report card
+        cpx #1
+        beq .open
+        lda #MAP_FIRST          ; and the survey map
+.open   sta CARD
+        rts
+.ostick lda joyNew
+        beq .stay
+        and #$20                ; down and up move the mark
+        beq .oup
+        lda DX
+        cmp #3
+        bcs .oup
+        inc DX
+.oup    lda joyNew
+        and #$10
+        beq .otax
+        lda DX
+        beq .otax
+        dec DX
+.otax   lda DX                  ; on the tax line, right and left move the rate,
+        bne .odraw
+        lda DEBT                ; unless the town is bankrupt
+        cmp #2
+        bcs .odraw
+        lda joyNew
+        bpl .oleft
+        lda RATE
+        cmp #9
+        bcs .oleft
+        inc RATE
+.oleft  bit joyNew
+        bvc .odraw
+        lda RATE
+        beq .odraw
+        dec RATE
+.odraw  lda #OFFICE_DYN         ; the marks and the rate again
+        sta CARD
+        rts
 .map    cmp #MAP_SHOWN
         bne .stay
         lda btnNew
@@ -463,46 +522,26 @@ BlockQueue
         inc QN
 .no     rts
 
-; BlockBuild: use the tool. REPORT shows the report card and MAP the survey
-; map, bankrupt or not.
-; TAX UP and TAX DOWN move the rate of tax. The rest put their kind of lot under the cursor, if the town can pay, and not
+; BlockBuild: use the tool. OFFICE opens the town office, bankrupt or not.
+; The rest put their kind of lot under the cursor, if the town can pay, and not
 ; on water. A bankrupt town builds nothing.
         SUBROUTINE
 BlockBuild
         ldx TOOL
-        cpx #T_REPORT
-        bcc .tool
-        beq .card
-        lda #MAP_FIRST          ; the survey map, from its first piece
-        bne .show
-.card   lda #1                  ; the report card, from its first piece
-.show   sta CARD
+        cpx #T_OFFICE
+        bne .tool
+        lda #OFFICE_FIRST       ; the town office, from its first piece
+        sta CARD
         lda #0
         sta QN
-        sta DX
-        sta DY
+        sta DX                  ; the mark on its first line
         sta SND
         sta AUDV0
         rts
 .tool   lda DEBT
         cmp #2
-        bcs .no1
-        cpx #T_TAXUP
         bcc .lot
-        beq .up
-        lda RATE                ; tax down
-        beq .no1
-        dec RATE
-        bpl .taxed
-.up     lda RATE
-        cmp #9
-        bcc .inc
-.no1    jmp .no
-.inc    inc RATE
-.taxed  lda TD
-        ora #$01
-        sta TD
-        jmp .tap
+        jmp .no
 .lot    ldx CX
         ldy CY
         jsr BlockAt

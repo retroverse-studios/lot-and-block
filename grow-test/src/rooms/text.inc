@@ -33,21 +33,7 @@ BlockText
         sta tcol
         lda #12
         sta tlen
-        jsr DrawStr
-        lda TOOL                ; the tax tools show the rate
-        cmp #T_TAXUP
-        bcc .out
-        cmp #T_REPORT
-        bcs .out
-        lda RATE
-        ora #"0"
-        sta DIG
-        lda #"%"
-        sta DIG+1
-        lda #10
-        sta tcol
-        lda #2
-        jmp BlockZp
+        jmp DrawStr
 .out    rts
 .t1     lsr
         bcc .t2

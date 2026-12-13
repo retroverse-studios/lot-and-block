@@ -27,6 +27,10 @@ Michael settled these on 2026-12-12.
 | Three levels. Easy: $3000 and a starter town. Normal: $2000 and bare land. Hard: $1000 and bare land | He asked for levels on 2026-12-13 and agreed these the same day |
 | A month of about four seconds in the full game is fine | The same day |
 | Build towards the full brief in this order: parks that are worth something and a goal, then things that go wrong with the services that answer them, then sound, then the manual. Stop if the machine cannot do it | 2026-12-13 |
+| The tool strip holds only things to build. Tax, the report card and the map go in one OFFICE tool that opens a menu | 2026-12-13. He was worried the strip would get long as buildings are added. Built the same day |
+| A choice of a few lands on the title screen, one of them RANDOM | 2026-12-13. To do |
+| Traffic is one car drawn with the ball, after the rules are in | 2026-12-13. Missiles would need a new display routine in the kit |
+| What is done and what is next is tracked in [`TODO.md`](TODO.md) | 2026-12-13 |
 | A report card: a short one at each year's end, and the full one when asked for | The same day, after he played the grow test with money in it. The grow test has both: a grade in the year's news, and a REPORT tool |
 | The manual says it was inspired by the city-building programs of the past, most of all those on the Commodore 64 | His wording, 2026-12-12 |
 

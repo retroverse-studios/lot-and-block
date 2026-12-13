@@ -191,9 +191,46 @@ def main():
         money = f" ${t.funds:04d} P{t.pop:04d}"
         r.append((top[12:] == money and low[12:] == need, f"{what}: the text says {top[12:]!r} and {low[12:]!r}"))
 
+    def office(line):
+        """Open the town office and put the mark on a line: 0 tax, 1 report
+        card, 2 survey map, 3 back to the town."""
+        tool("OFFICE")
+        for _ in range(3):
+            frame(fire=True)
+        office_wait()
+        for _ in range(line):
+            push("D")
+            office_wait()
+
+    def office_wait():
+        for _ in range(100):
+            frame()
+            if lab.z("CARD") == lab.sym["OFFICE_SHOWN"]:
+                frames(2)
+                return
+        raise SystemExit("the town office was never drawn")
+
+    def office_text():
+        return [lab.text(row, G) for row in (8, 24, 32, 40, 48)]
+
+    def tax(by):
+        """In the office, on the tax line: push the rate up or down one. -> done?"""
+        done = t.retax(by)
+        push("R" if by > 0 else "L")
+        office_wait()
+        return done
+
+    def leave():
+        for _ in range(3 - lab.z("DX")):
+            push("D")
+            office_wait()
+        for _ in range(3):
+            frame(fire=True)
+        frames(3)
+
     def card_ok(what):
         """Ask for the report card, read it, and put the block back."""
-        tool("REPORT")
+        office(1)
         for _ in range(3):
             frame(fire=True)
         frames(30)
@@ -234,7 +271,7 @@ def main():
         def name():
             return f"SURVEY MAP      BLOCK {'ABCDEFGH'[lab.z('BX')]}{lab.z('BY') + 1}"
 
-        tool("MAP")
+        office(2)
         for _ in range(3):
             frame(fire=True)
         first = lab.n
@@ -351,12 +388,27 @@ def main():
     map_ok()
 
     # tax: up to 9, and no further
-    tool("TAX UP")
+    office(0)
+    at = (lab.z("SWX"), lab.z("SWY"), lab.z("MSG"))
+    r.append((office_text() == t.office(0), "the town office: " + " / ".join(" ".join(g.split()) for g in office_text())))
+    stray = [d for d in lab.picture() if d[1] < 64 and d[1] % 8 >= 5]
+    r.append((not stray, f"and nothing of the block shows between its lines ({len(stray)} stray dots)"))
+    push("D"); office_wait(); push("D"); office_wait()
+    r.append((office_text() == t.office(2), f"down twice moves the mark: {office_text()[3].strip()!r}"))
+    for _ in range(5):
+        push("D"); office_wait()
+    for _ in range(7):
+        push("U"); office_wait()
+    r.append((office_text() == t.office(0) and (lab.z("SWX"), lab.z("SWY"), lab.z("MSG")) == at,
+              "the mark stops at the last line and the first, and the town waits while the office is up"))
     for _ in range(4):
-        use()
-    refused = not use()
-    settle()
-    r.append((t.rate == 9 and refused and lab.text(64, G)[:12] == "TAX UP    9%", f"tax up four times: {lab.text(64, G)[:12]!r}, and no higher"))
+        tax(+1)
+    refused = not tax(+1)
+    r.append((t.rate == 9 == lab.z("RATE") and refused and office_text() == t.office(0),
+              f"right on the tax line, four times: {office_text()[1].strip()!r}, and no higher"))
+    leave()
+    r.append((lab.z("CARD") == 0, "BACK TO TOWN puts the block back"))
+    picture_ok("after the office")
     pop = t.pop
     while t.pop >= t.then[0] and t.year < 6:
         frame()
@@ -369,10 +421,12 @@ def main():
               f"but the house beside the park is still full size: sizes {[t.w[26][x] >> 4 for x in range(49, 53)]}"))
 
     # ruin: no tax, and everything spent
-    tool("TAX DOWN")
+    office(0)
     for _ in range(9):
-        use()
-    r.append((t.rate == 0 and not use(), "tax down to 0, and no lower"))
+        tax(-1)
+    refused = not tax(-1)
+    r.append((t.rate == 0 == lab.z("RATE") and refused and office_text() == t.office(0), "left on the tax line: down to 0%, and no lower"))
+    leave()
     spots = [(x, y) for y in (29, 30, 31) for x in range(49, 68) if t.w[y][x] == town.GRASS]
     for name in ("POWER", "PARK", "ROAD"):
         tool(name)
@@ -383,9 +437,11 @@ def main():
         use()
     r.append((not bad and t.funds < 5 and not use(), f"everything spent: ${t.funds} left, and the next thing is refused"))
     year = t.year
+    spent_debt = t.debt
     while not t.bankrupt and t.year < year + 4:
         frame()
-    r.append((t.bankrupt and t.year == year + 2 and not bad, f"two year ends in debt: bankrupt in year {t.year}"))
+    # A year may end while the money is being spent, and count as the first in debt.
+    r.append((t.bankrupt and t.year == year + 2 - spent_debt and not bad, f"two year ends in debt: bankrupt in year {t.year}"))
     settle()
     r.append((lab.text(72, G)[:12] == "BANKRUPT    ", f"the news: {lab.text(72, G)[:12]!r}"))
     at = (lab.z("SWX"), lab.z("SWY"))
@@ -477,8 +533,12 @@ def main():
     lab4.frames(40)
     r.append((lab4.m.e3ram[RAM_WORLD][STATS + 15] == t4.won == 1 and city_news == "NOW A CITY! ",
               f"it is a city at the first year's end, and the news says {city_news!r}"))
-    for _ in range(9):
+    for _ in range(7):
         lab4.press(select=True)
+    lab4.press(fire=True)
+    lab4.frames(30)
+    lab4.press("D")
+    lab4.frames(10)
     lab4.press(fire=True)
     lab4.frames(60)
     r.append((lab4.text(8, G) == t4.card()[1] == "CITY        CITY IN YR01", f"and the report card: {lab4.text(8, G)!r}"))

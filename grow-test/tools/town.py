@@ -26,10 +26,10 @@ KINDS = ["GRASS", "TREES", "WATER", "ROAD", "HOUSE", "SHOP", "WORKS", "POWER", "
 # and one the survey map.
 TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 20), ("WORKS", WORKS, 30),
          ("POWER", POWER, 500), ("PARK", PARK, 50), ("CLEAR", GRASS, 5),
-         ("TAX UP", None, 0), ("TAX DOWN", None, 0), ("REPORT", None, 0), ("MAP", None, 0)]
-T_TAXUP = 7
-T_REPORT = 9                # shows the report card, and makes nothing
-T_MAP = 10                  # shows the survey map, and makes nothing
+         ("OFFICE", None, 0)]
+T_OFFICE = 7                # opens the town office: the tax, the report card and the survey map
+OFFICE = ["      TOWN OFFICE       ", "    TAX RATE       %    ", "    REPORT CARD         ",
+          "    SURVEY MAP          ", "    BACK TO TOWN        "]
 MAX_SUM = 9999              # a year's tax, and its upkeep, are counted no higher
 START_FUNDS = 2000
 # The levels: a name, the money the town starts with, and whether the
@@ -459,19 +459,27 @@ class Town:
     def use(self, tool, x, y):
         """The player uses tool number `tool` on the lot at x, y. -> done?"""
         name, kind, cost = TOOLS[tool]
-        if tool >= T_REPORT or self.bankrupt:
+        if kind is None or self.bankrupt:
             return False
-        if kind is None:
-            new = self.rate + (1 if tool == T_TAXUP else -1)
-            if not 0 <= new <= 9:
-                return False
-            self.rate = new
-            return True
         if self.w[y][x] & 15 == WATER or self.funds < cost:
             return False
         self.funds -= cost
         self.w[y][x] = kind
         return True
+
+    def retax(self, by):
+        """The town office moves the rate of tax by +1 or -1. -> done?"""
+        if self.bankrupt or not 0 <= self.rate + by <= 9:
+            return False
+        self.rate += by
+        return True
+
+    def office(self, line):
+        """The town office's five lines, with the mark on item `line`."""
+        out = OFFICE[:]
+        out[1] = out[1][:18] + f"{self.rate}%" + out[1][20:]
+        out[1 + line] = "  > " + out[1 + line][4:]
+        return out
 
     def step(self):
         self.changed = []
@@ -677,13 +685,17 @@ def main(out):
         f.write("ToolKind .byte " + ",".join(str(k or 0) for _, k, _ in TOOLS) + "\n")
         f.write("CostLo  .byte " + ",".join(str(c & 255) for _, _, c in TOOLS) + "\n")
         f.write("CostHi  .byte " + ",".join(str(c >> 8) for _, _, c in TOOLS) + "\n")
-        f.write(f"NTOOLS = {len(TOOLS)}\nT_TAXUP = {T_TAXUP}\nT_REPORT = {T_REPORT}\nT_MAP = {T_MAP}\nPOWER_CAP = {CAP}\n")
+        f.write(f"NTOOLS = {len(TOOLS)}\nT_OFFICE = {T_OFFICE}\nPOWER_CAP = {CAP}\n")
         f.write("LevelLo .byte " + ",".join(str(m & 255) for _, m, _ in LEVELS) + "\n")
         f.write("LevelHi .byte " + ",".join(str(m >> 8) for _, m, _ in LEVELS) + "\n")
         f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nGOAL_YEAR = {GOAL_YEAR}\nMAX_SUM = {MAX_SUM}\n")
         f.write(f"START_BX = {START_BX}\nSTART_BY = {START_BY}\n")
         f.write("".join(f"RANK_{name} = {least}\n" for least, name in RANKS if least))
         f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\n")
+    with open(os.path.join(out, "office.inc"), "w") as f:
+        f.write("; Written by tools/town.py. The town office's lines, in halves of 12 characters.\nOfficeLines\n")
+        for line in OFFICE:
+            f.write(f'        .byte "{line[:12]}", "{line[12:]}"\n')
     with open(os.path.join(out, "names.inc"), "w") as f:
         f.write("; Written by tools/town.py. A tool's line is 12 characters, a kind's name 10.\nToolName\n")
         for name, kind, cost in TOOLS:

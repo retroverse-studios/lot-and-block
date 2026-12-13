@@ -12,6 +12,7 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 
 | File | What |
 | --- | --- |
+| [`TODO.md`](TODO.md) | What is built and what is next, in order |
 | [`BRIEF.md`](BRIEF.md) | The idea, what is settled and why, what the 2600 can draw, and the open questions |
 | [`look-test/README.md`](look-test/README.md) | The first ROM: a block of lots, a cursor and tools. How to build and play it, and what to look at |
 | [`grow-test/README.md`](grow-test/README.md) | The second ROM: marked lots are built on by themselves, and everything costs money. The rules, each with its reason |

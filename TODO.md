@@ -1,0 +1,46 @@
+# Lot & Block: done and to do
+
+The one list of what is built and what is next. [`BRIEF.md`](BRIEF.md) says what the game is and why; [`grow-test/README.md`](grow-test/README.md) has the rules as built. Update this file in the same commit as the work.
+
+## Done
+
+In the order built. All of it is in `grow-test/`, and its test checks each item.
+
+- [x] A block of lots with a cursor and tools (`look-test/`)
+- [x] Lots that are built on by themselves: houses, shops and works, wanted in balance
+- [x] Roads and power: a lot needs both
+- [x] Money: costs, tax, upkeep, debt and bankruptcy
+- [x] A report card: a grade in each year's news, and the full card on request
+- [x] The full world: 64 blocks, with a survey map that jumps to a block
+- [x] A title screen with three levels and the choice of picture
+- [x] The early build playing in the browser on the web page
+- [x] Parks worth something: a house beside one grows whatever the tax
+- [x] A goal: a city, 120 people, by year 25
+- [x] The town office: one OFFICE tool opens the tax rate, the report card and the survey map, so the tool strip holds only things to build
+
+## To do, in order
+
+Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
+
+1. [ ] **Things that go wrong, and the services that answer them.**
+   - [ ] Fire, and fire houses to build and pay for
+   - [ ] Flood on lots near water
+   - [ ] Schools
+2. [ ] **A choice of lands.** A few fixed maps and one RANDOM, chosen on the title screen.
+3. [ ] **Land value:** where a lot is matters more than it does now. The one item that may be too much for the machine; try it and measure.
+4. [ ] **Sound:** growth, a year's end, the goal, debt and bankruptcy. Today there are two blips.
+5. [ ] **Traffic:** one car on the roads, drawn with the ball. After the rules are in.
+6. [ ] **Tune the numbers** by playing: costs, tax, the goal's year, the levels.
+7. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
+8. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.
+
+## Small things known
+
+- [ ] Run the build from a Harmony cartridge on a real console (Michael). Its cartridge type, 3E with 9K of RAM, is untried there.
+- [ ] Woods are not shown on the survey map, and a marked lot looks the same as a full building.
+- [ ] The people count breaks past 9,999, and power stations are counted to 255.
+- [ ] The screen is black for about half a second at the start.
+- [ ] High tax may pay too well.
+- [ ] How the solid picture's flicker looks in the browser player has been judged from screenshots only.
+- [ ] The lab kit should carry the check that keeps its sprite tables off a page edge; this game has its own copy of it.
+- [ ] The studio site has no Lot & Block card yet.

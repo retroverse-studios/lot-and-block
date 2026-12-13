@@ -23,8 +23,11 @@ CARD_PIECES     = CARD_WIPE + CARD_STATIC + 17
         SUBROUTINE
 CardStep
         lda CARD
-        bpl .card
+        bpl .notmap
         jmp MapStep
+.notmap cmp #OFFICE_FIRST
+        bcc .card
+        jmp OfficeStep
 .card   ldx CARD
         inc CARD
         dex
@@ -456,3 +459,89 @@ N       SET 0
         .byte >($F000 + N * WORLD_W)
 N       SET N + 1
         REPEND
+
+; The town office: what the OFFICE tool opens, so that the strip of tools
+; holds only things to build.
+;
+;         TOWN OFFICE
+;     > TAX RATE      5%            left and right change it
+;       REPORT CARD
+;       SURVEY MAP
+;       BACK TO TOWN
+;
+; CARD from OFFICE_FIRST: 12 pieces darken the block's picture, 10 are the
+; half lines (office.inc, written by tools/town.py), then from OFFICE_DYN
+; the four marks and the rate. At OFFICE_SHOWN the block's room reads the
+; stick (block.inc, CardInput), and sets CARD back to OFFICE_DYN to draw
+; the marks and the rate again. DX is the line marked.
+OFFICE_FIRST    = $40
+OFFICE_DYN      = OFFICE_FIRST + 22
+OFFICE_SHOWN    = OFFICE_FIRST + 27
+
+        SUBROUTINE
+OfficeStep
+        inc CARD
+        and #$3F
+        tax
+        cpx #12
+        bcs .lines
+        jmp ColClear
+.lines  sbc #12                 ; carry is set
+        tax
+        cpx #10
+        bcs .marks
+        lsr
+        tay
+        lda OfficeRow,y
+        sta trow
+        txa
+        and #1
+        beq .left
+        lda #12
+.left   sta tcol
+        txa
+        asl
+        asl
+        sta WX                  ; the piece x 12
+        asl
+        clc
+        adc WX
+        clc
+        adc #<OfficeLines
+        sta tptr
+        lda #>OfficeLines
+        adc #0
+        sta tptr+1
+        lda #12
+        sta tlen
+        jmp DrawStr
+.marks  sbc #10                 ; carry is set
+        cmp #4
+        bcs .rate
+        tax
+        lda OfficeRow+1,x
+        sta trow
+        lda #2
+        sta tcol
+        lda #" "
+        sta DIG+1
+        cpx DX
+        bne .blank
+        lda #">"
+.blank  sta DIG
+        lda #2
+        jmp CardZp
+.rate   lda RATE
+        ora #"0"
+        sta DIG
+        lda #"%"
+        sta DIG+1
+        lda OfficeRow+1
+        sta trow
+        lda #18
+        sta tcol
+        lda #2
+        jmp CardZp
+
+OfficeRow   .byte 8, 24, 32, 40, 48
+        include "office.inc"
