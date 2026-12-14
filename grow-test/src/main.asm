@@ -77,7 +77,10 @@ S_RSEED         = 112           ; and 2 bytes: the number a RANDOM land is drawn
 S_VAL           = 114           ; 2 bytes: this pass's count of the sizes of houses with a view
 S_ROB           = 116           ; the sizes of shops robbed this year
 S_LUCK          = 117           ; this year's windfall: 0 none, 1 a boom year, 2 a town fair, 3 a state grant
-        IF S_LUCK > 127
+S_CAR           = 118           ; 8 bytes: the four cars, two each (cars.inc)
+S_CRND          = 126           ; the cars' chance
+S_CARN          = 127           ; and whose turn it was
+        IF S_CARN > 127
             ECHO "the kept numbers have 128 bytes"
             ERR
         ENDIF
@@ -159,7 +162,9 @@ ZPEND   = BLOCKZP_END
 
         org SL_SIM2 * $800
         rorg $F000
-        include "rooms/sim2.inc"
+        include "rooms/cars.inc"        ; first: FarCall comes in at the slice's start
+        ALIGN 256               ; the sums are timed to the cycle where they are: a branch
+        include "rooms/sim2.inc"        ; that crosses a page is a cycle longer
         ECHO "slice 6, the sums:", [$F800 - *]d, "bytes free"
 
         org 7 * $800

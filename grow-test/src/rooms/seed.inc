@@ -473,7 +473,7 @@ SeedStats
         ldy #S_END
         jsr StatZero
         ldx #S_VAL
-        ldy #S_LUCK+1
+        ldy #S_CARN+1           ; and no cars
         jsr StatZero
         ldx #S_SUBJ+3           ; no grades yet
 .none   lda #NO_GRADE

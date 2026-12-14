@@ -176,34 +176,13 @@ MapXor  sta tbuf
         sta $3F
         rts
 
-; SimCall: one step of the rules, which live in a slice of their own. The
-; block's room calls it and gets its own slice back.
-SimCall lda #SL_SIM
-        sta curslice
+; FarCall: the block's room calls the routine at the start of slice A, and
+; gets its own slice back: the rules (SimLot), the text (BlockText), the
+; report card (CardStep), and the sums' slice, where the cars are too. X and
+; Y go to the routine as they are.
+FarCall sta curslice
         sta $3F
-        jsr SimLot
-        lda #SL_BLOCK
-        sta curslice
-        sta $3F
-        rts
-
-; TextCall: half a line of text. The text and its words have a slice of their own.
-TextCall
-        lda #SL_TEXT
-        sta curslice
-        sta $3F
-        jsr BlockText
-        lda #SL_BLOCK
-        sta curslice
-        sta $3F
-        rts
-
-; CardCall: one piece of the report card, which has a slice of its own.
-CardCall
-        lda #SL_CARD
-        sta curslice
-        sta $3F
-        jsr CardStep
+        jsr $F000
         lda #SL_BLOCK
         sta curslice
         sta $3F

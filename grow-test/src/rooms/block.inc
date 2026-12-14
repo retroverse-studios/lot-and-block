@@ -12,10 +12,14 @@ B_DRAW_TICKS    = 19            ; drawing one lot: 16.4 ticks at most, measured 
 B_STEP_TICKS    = 27            ; one step of the rules: about 19 ticks at most (17.4 measured, and 1.7 for what serves the block),
                                 ; and 3 more at the end of a row of blocks, when what the services serve is turned over
 B_FLOOD_TICKS   = 33            ; and in the month of a big flood, when a building looks two lots off: about 6 more (at 22 a frame ran long)
-B_SIM_TICKS     = 44            ; and the world's last lot, with the month's sums and the year's: at 38 a city's year end ran 3 lines long
+B_SIM_TICKS     = 52            ; and the world's last lot, with the month's sums and the year's: 49.4 ticks at a city's year end, measured
+                                ; (at 44 that frame ran 5 lines long)
                                 ; (the step grew by 2 with a service's look at its neighbours: at 25 a frame ran a line long)
 B_TEXT_TICKS    = TEXT_TICKS+10 ; half a line of text made of several pieces
 B_CARD_TICKS    = 29            ; a piece of the report card: 26.3 ticks at most, measured the same way
+B_SVC_TICKS     = 29            ; a service's step, from where the rules know the lot is one: 28.2 ticks in all for a hospital that
+                                ; changes rank and serves all eight rows of blocks, and 2.4 of them are behind it by then
+B_CAR_TICKS     = 21            ; a car's move: 17.6 ticks at most, measured in the test
 B_SPEED         = 120           ; a month is two seconds, or as long as a pass over the world takes
 
 ; Called once when the room is entered. The picture is already clear.
@@ -99,7 +103,8 @@ BlockWork
 .piece
         TIME_LEFT B_CARD_TICKS
         bcc .done
-        jsr CardCall
+        lda #SL_CARD
+        jsr FarCall
         jmp .units
 .done   rts
 .lots   lda QN                  ; lots that changed come first
@@ -131,12 +136,24 @@ BlockWork
         inc DY
         jmp .units
 .text   lda TD                  ; then the text, half a line a unit
+        asl                     ; (bit 7 is a car's move, not text)
         beq .sim
         TIME_LEFT B_TEXT_TICKS
-        bcc .out
-        jsr TextCall
+        bcc .ret
+        lda #SL_TEXT
+.far    jsr FarCall
         jmp .text
-.sim    lda QN                  ; and what is left goes to the rules, a lot a unit,
+.car    TIME_LEFT B_CAR_TICKS
+        bcc .ret
+        lda #SL_SIM2            ; the cars are with the sums
+        bne .far
+.ret    rts
+.sim    bit TD                  ; a car moves in the time the rules leave. In a big
+        bpl .rules              ; town they leave little, so on every other frame
+        lda frame               ; the car goes first
+        lsr
+        bcc .car
+.rules  lda QN                  ; and what is left goes to the rules, a lot a unit,
         bne .out                ; while nothing waits to be drawn,
         lda DEBT
         cmp #2
@@ -170,10 +187,14 @@ BlockWork
 .usual  TIME_LEFT B_STEP_TICKS
         bcc .out
 .step
-        jsr SimCall
+        lda #SL_SIM
+        jsr FarCall
         lda TD
-        beq .sim
-.out    rts
+        asl
+        beq .rules
+.out    bit TD                  ; the time left over: a car's move, if one waits
+        bmi .car
+        rts
 
 ; The TV type switch: colour is lamp yellow on black, black and white is
 ; the kit's green.
@@ -191,6 +212,9 @@ BlockSwitches
 ; The cursor blinks, and a sound ends.
         SUBROUTINE
 BlockTick
+        lda TD                  ; a car moves each frame
+        ora #$80
+        sta TD
         inc BLINK
         lda BLINK
         and #$0F

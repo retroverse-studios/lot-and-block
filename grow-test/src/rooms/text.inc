@@ -31,6 +31,8 @@
 ;   the final grade: a fanfare
 ; A note is one byte: the pitch in its low 5 bits, the kind of sound in its
 ; top 3, and 0 is silence. Each tune is stored last note first.
+        jmp BlockText           ; FarCall comes in at the slice's start
+
         SUBROUTINE
 SndStep lda TD
         and #$BF

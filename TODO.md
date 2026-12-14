@@ -42,14 +42,17 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
    - [x] Health: DOCTOR, CLINIC, HOSPITAL, with a wide reach: a block each way, then two, then the whole world. Sickness makes a house a size smaller. It comes from a works next door, which a park prevents, and from crowding at size 3, which only health answers
    - [x] Windfalls, posted as news two months into the year: STATE GRANT ($500, one year of grade A in four), BOOM YEAR (one year in eight when the town wants houses: houses grow whatever the tax), TOWN FAIR (one in eight when leisure is graded A or B: no one leaves over tax)
    - [x] Against formula building (agreed 2026-12-14, after Michael put the design to a second model twice): a power station holds the houses beside it small; an ARENA or HOSPITAL holds them at size 2; a works catches fire twice as often; a middle rank is earned for every 64 people and lost under 32, a top rank for every 256 and lost under 128; a rank goes up only on a building with the right thing beside it (a built shop or works for safety, a built house for the others) and comes down first on one with nothing beside it
-6. [ ] **Traffic:** one car on the roads, drawn with the ball. After the rules are in.
+6. [x] **Traffic:** up to four cars on the roads of the block shown, each one dot. A road has two lanes, and the cars keep left, so a street has traffic both ways. They turn at junctions by chance and turn back at a dead end. One car from the first person, then more at 16, 48 and 120 people. They are for show: no rule reads them. They are dots in the picture and not the ball, which is the kit's cursor. Not done: nobody has watched them on a TV or in the browser yet, only in screenshots; a car starts in the middle of a street and not at the block's edge.
 7. [ ] **Tune the numbers** by playing: costs, tax, the goal's year, the levels.
-8. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
-9. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.
+8. [ ] **How the game was made:** a story for a lay reader, linked from the landing page (asked for 2026-12-14). From finding no city builder in the 2600's catalogue to the game as it stands: the rules worked out in Python first, each idea tried, what was changed and why, and how each change was meant to give the player an interesting decision. Sources: the decisions table in `BRIEF.md`, this file, `PRIOR-ART.md`, the commit history and the session records.
+9. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
+10. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.
 
 ## Small things known
 
-- [ ] A very small town grows more slowly under the new rules: the test's first town has 7 people after three years. For the tuning step.
+- [ ] The test's first town has 7 people after three years. It has four house lots and no school, so 8 is the most it can hold. Before schools it could hold 12 and the test asked for 8.
+- [ ] The cars cost time. They move in the time the rules leave over, with a sure move every other frame. In the test's worst-case city, every lot built, a month takes 11.9 seconds flat out; it was 10.5 before the cars.
+- [ ] Three time allowances were too small and the cars' build exposed them: a hospital changing rank (28.2 timer ticks against 27 allowed), and a city's year end (49.4 against 44). Both are measured and allowed for now. The timing moves when code moves, so the test's worst cases are the guard, and a new rule needs its longest step measured.
 - [ ] The stack is full: the console has 12 bytes for it and the deepest call chain uses all 12. A new routine must not nest deeper, or push anything, inside the rules.
 - [ ] The report card's subjects are cut to SAF, HLT, LRN, FUN to fit four on a line.
 
@@ -62,8 +65,8 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 - [ ] High tax may pay too well.
 - [ ] A flood has no sound either, and the first year never has one.
 - [ ] The tool strip has eleven tools now, which is as many as its name table holds. It wants splitting or a quicker way round before another is added.
-- [ ] The cartridge's always-present code (the "fixed slice") has 12 bytes left, and the rules' slice about 320. Land value will need some of what is there moved out first.
-- [ ] The final grade has no screen of its own: a news line and a line in the office. The whole-world worst-case city takes 9 seconds a month flat out.
+- [ ] The cartridge's always-present code (the "fixed slice") has 41 bytes left, the block's slice 3, and the rules' slice about 290.
+- [ ] The final grade has no screen of its own: a news line and a line in the office. The whole-world worst-case city takes 12 seconds a month flat out.
 - [ ] Nothing on screen shows which blocks a service serves; you have to know the rule. The survey map could show it.
 - [ ] A fire has no picture and no sound: the building is just gone, and the news line names the block. Sound comes with item 4.
 - [ ] WORKS means workplaces: factories and yards. Michael read it as utilities; FACTORY may be a clearer name.

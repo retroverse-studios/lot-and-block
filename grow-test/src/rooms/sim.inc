@@ -68,7 +68,11 @@ SimLot  ldx SWX
         inx
         cmp #K_HEALTH
         bne .notsvc
-.svc    jmp .service
+.svc    lda INTIM               ; a service's step can be the longest of all: with less
+        bmi .ran                ; time than that left, it waits for the next part of a frame
+        cmp #B_SVC_TICKS
+        bcc .ran
+        jmp .service
 .notsvc
         cmp #K_WORKS+1
         bcc .ours

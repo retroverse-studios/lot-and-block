@@ -1152,3 +1152,23 @@ def main(out):
 
 if __name__ == "__main__":
     main(sys.argv[1])
+
+
+def car_places(w, bx, by):
+    """The dots of block bx, by where a car may show: on a road lot, the four
+    middle dots and the two lanes towards each neighbour that is road."""
+    def road(x, y):
+        return 0 <= x < WW and 0 <= y < WH and w[y][x] == ROAD
+    dots = set()
+    for cy in range(BH):
+        for cx in range(BW):
+            x, y = bx * BW + cx, by * BH + cy
+            if not road(x, y):
+                continue
+            for px in range(8):
+                for py in range(8):
+                    mid_x, mid_y = px in (3, 4), py in (3, 4)
+                    if (mid_x and mid_y or mid_x and py < 3 and road(x, y - 1) or mid_x and py > 4 and road(x, y + 1)
+                            or mid_y and px < 3 and road(x - 1, y) or mid_y and px > 4 and road(x + 1, y)):
+                        dots.add((cx * 8 + px, cy * 8 + py))
+    return dots

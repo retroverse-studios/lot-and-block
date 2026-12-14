@@ -213,6 +213,7 @@ def main():
         ok = settle()
         bx, by, cx, cy = lab.z("BX"), lab.z("BY"), lab.z("CX"), lab.z("CY")
         got = {p for p in lab.picture() if p[1] < 64 and not (p[0] // 8 == cx and p[1] // 8 == cy)}
+        got -= town.car_places(t.w, bx, by)         # the cars are for show: the cars' own checks look at them
         want = town.render(t.w, bx, by, skip={(cx, cy)})
         r.append((ok and got == want, f"{what}: the picture is the model's, dot for dot"
                   + ("" if got == want else f" ({len(got ^ want)} dots differ)")))
@@ -582,8 +583,87 @@ def main():
     r.append((not differ and t4.year == 2 and t4.tax == town.MAX_SUM,
               f"a city of {built} built lots, two years: the model's every month; people {t4.pop}, tax counted to ${t4.tax}, upkeep ${t4.keep}"))
     r.append((len(t4.fires) > 20, f"with no fire house, {len(t4.fires)} buildings burnt down in the two years"))
-    r.append((pass_frames < 660, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
+    r.append((pass_frames < 760, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
     lab4.finish(r)
+
+    # cars: a grid of streets with houses, watched for half a minute; then a road lot is cleared
+    lab5 = Lab(ROM, SYM)
+    start(lab5)
+    bx, by = lab5.z("BX"), lab5.z("BY")
+    w = ram_world(lab5)
+    for y in range(by * 8, by * 8 + 8):
+        for x in range(max(0, bx * 12 - 12), min(town.WW, bx * 12 + 24)):
+            if w[y][x] != town.WATER:
+                w[y][x] = town.ROAD if y % 8 in (1, 5) or x % 12 in (2, 9) else town.HOUSE | 2 << 4
+    poke_world(lab5, w)
+    lab5.m.ram[lab5.sym["DX"] & 0x7F] = lab5.m.ram[lab5.sym["DY"] & 0x7F] = 0      # draw the block again
+    m5, step5, car_at, car_sl, opened, longest = lab5.m, lab5.m.step, lab5.sym["CarStep"], lab5.sym["SL_SIM2"], [], [0]
+
+    def timed():
+        if m5.pc == car_at and m5.e3bank is None and m5.e3slice == car_sl:
+            opened.append((m5.clk, m5.sp))
+        step5()
+        while opened and m5.sp > opened[-1][1]:
+            longest[0] = max(longest[0], m5.clk - opened.pop()[0])
+    m5.step = timed
+
+    def cars_now():
+        """The car dots, or None while the block is being drawn. -> (dots, all in a lane and the rest the model's)"""
+        if lab5.z("QN") or lab5.z("DY") != 8:
+            return None
+        now = ram_world(lab5)
+        cx, cy = lab5.z("CX"), lab5.z("CY")
+        got = {p for p in lab5.picture() if p[1] < 64 and not (p[0] // 8 == cx and p[1] // 8 == cy)}
+        want = town.render(now, bx, by, skip={(cx, cy)})
+        return got - want, not (want - got) and got - want <= town.car_places(now, bx, by)
+
+    early, most, wrong, jumps, heads, moves, last = 0, 0, 0, 0, set(), 0, None
+    HEAD = {(0, -1): ("N", 0, 3), (1, 0): ("E", 1, 3), (0, 1): ("S", 0, 4), (-1, 0): ("W", 1, 4)}
+
+    def watch(n):
+        nonlocal early, most, wrong, jumps, moves, last
+        for _ in range(n):
+            lab5.frame()
+            c = cars_now()
+            if c is None:
+                last = None
+                continue
+            dots, ok = c
+            wrong += not ok
+            most = max(most, len(dots))
+            if lab5.z("YEAR") == 0 and lab5.z("MON") == 0:
+                early += len(dots)
+            if last is not None and dots != last:
+                off, on = last - dots, dots - last
+                if len(off) == 1 and len(on) == 1:          # a car moved: one dot, and in its lane
+                    (ax, ay), (zx, zy) = list(off)[0], list(on)[0]
+                    head = HEAD.get((zx - ax, zy - ay))
+                    if head is None or (ax, ay)[head[1]] % 8 != head[2]:
+                        jumps += 1
+                    else:
+                        heads.add(head[0])
+                        moves += 1
+                elif len(off) + len(on) != 1:               # or one came, went, or passed under the cursor
+                    jumps += 1
+            last = dots
+
+    watch(1800)
+    r.append((early == 0, "cars: a town with no people counted yet has none"))
+    r.append((most == 4 and wrong == 0, f"then up to {most} dots show, every one in a lane of a road, and the rest of the picture is the model's"))
+    r.append((jumps == 0 and moves > 1000, f"a car moves a dot at a time and keeps left: {moves} moves, none out of its lane"))
+    r.append((heads == set("NESW"), f"and they drive all four ways: {''.join(sorted(heads))}"))
+    r.append((longest[0] <= 64 * lab5.sym["B_CAR_TICKS"] - 96, f"a car's move takes {longest[0] / 64:.1f} timer ticks at most, of the {lab5.sym['B_CAR_TICKS']} allowed"))
+    lab5.press("U"); lab5.press("U")
+    for _ in range(TOOL["CLEAR"]):
+        lab5.press(select=True)
+    lab5.press(fire=True)
+    cx, cy = bx * 12 + lab5.z("CX"), by * 8 + lab5.z("CY")
+    cleared = w[cy][cx] == town.ROAD and ram_world(lab5)[cy][cx] == town.GRASS
+    lab5.press("D")
+    wrong, jumps, last = 0, 0, None
+    watch(900)
+    r.append((cleared and wrong == 0 and jumps == 0, "with a lot of a street cleared, no dot is left behind and none crosses the gap"))
+    lab5.finish(r)
 
     SC, SP, SS = lab.sym["S_COVER"], lab.sym["S_PEND"], lab.sym["S_SUBJ"]
     S_FOCUS, S_FINAL, S_LAND, S_RSEED = (lab.sym[n] for n in ("S_FOCUS", "S_FINAL", "S_LAND", "S_RSEED"))
@@ -644,7 +724,7 @@ def main():
             t6.step()
         if lab6.z("DY") == 8 and lab6.z("QN") == 0 and lab6.n % 2 == 0:
             break
-    got = {p for p in lab6.picture() if p[1] < 64 and not (p[0] // 8 == cx and p[1] // 8 == cy)}
+    got = {p for p in lab6.picture() if p[1] < 64 and not (p[0] // 8 == cx and p[1] // 8 == cy)} - town.car_places(t6.w, 4, 3)
     r.append((got == town.render(t6.w, 4, 3, skip={(cx, cy)}) and t6.w[24][50] == town.FIRE, "and the block with the fire house is drawn as the model draws it"))
     r.append((t6.keep >= town.KEEP_FIRE, f"the fire house is in the year's upkeep: ${t6.keep}"))
     lab6.finish(r)
@@ -713,7 +793,7 @@ def main():
                     if lab7.z("DY") == 8 and lab7.z("QN") == 0 and lab7.n % 2 == 0:
                         break
                 cx, cy = lab7.z("CX"), lab7.z("CY")
-                got = {p for p in lab7.picture() if p[1] < 64 and not (p[0] // 8 == cx and p[1] // 8 == cy)}
+                got = {p for p in lab7.picture() if p[1] < 64 and not (p[0] // 8 == cx and p[1] // 8 == cy)} - town.car_places(t7.w, 3, 3)
                 drawn = got == town.render(t7.w, 3, 3, skip={(cx, cy)})
     sizes = {f[3] for f in t7.floods}
     r.append((not differ and sizes == {1, 2}, f"streets round the water, a year with a flood and one with a big flood: the model's every month, with {len(t7.floods)} floodings, some in a big flood"))
@@ -817,7 +897,7 @@ def main():
         sync8()
         if lab8.z("DY") == 8 and lab8.z("QN") == 0 and lab8.z("TD") == 0 and lab8.z("MSG") == 0 and lab8.n % 2 == 0:
             break
-    got = {p for p in lab8.picture() if p[1] < 64 and not (p[0] // 8 == x % 12 and p[1] // 8 == y % 8)}
+    got = {p for p in lab8.picture() if p[1] < 64 and not (p[0] // 8 == x % 12 and p[1] // 8 == y % 8)} - town.car_places(t8.w, x // 12, y // 8)
     r.append((got == town.render(t8.w, x // 12, y // 8, skip={(x % 12, y % 8)}), "the university's block is drawn as the model draws it"))
     r.append((lab8.text(72, G)[:10] == "UNIVERSITY", f"and the lot under the cursor is named: {lab8.text(72, G)[:10]!r}"))
     for y in (48, 51, 54):                      # three quarters of the houses cleared
