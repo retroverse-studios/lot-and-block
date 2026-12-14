@@ -291,7 +291,13 @@ SimLot  ldx SWX
         lda tbuf+2
         and DIG
         beq .same
-.grow   jsr SimParked           ; the higher the tax, the more luck it takes,
+.grow   lda LVL                 ; at a high rate of tax nothing grows to the largest size
+        cmp #2
+        bne .luck
+        lda RATE
+        cmp #DENSE_RATE
+        bcs .same
+.luck   jsr SimParked           ; the higher the tax, the more luck it takes,
         bcs .up                 ; but none for a house beside a park,
         lda ZK
         bne .taxed

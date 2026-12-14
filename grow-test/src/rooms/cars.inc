@@ -283,4 +283,4 @@ CarFirst                        ; how far along a lot the first middle dot is, b
 CarSecond
         .byte 3, 4, 4, 3
 CarSX   .byte 3, 3, 4, 4        ; and left to right
-CarPop  .byte 1, 16, 48, 120    ; the people a town needs for each car
+CarPop  .byte 1, RANK_VILLAGE, RANK_TOWN, RANK_CITY     ; the people a town needs for each car: one more at each rank

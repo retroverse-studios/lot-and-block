@@ -249,13 +249,13 @@ SimFinal
         lda #4
 .f      rts
 
-; SimYear: the year's end. Tax comes in: the rate x 2 for every size in the
+; SimYear: the year's end. Tax comes in: the rate for every size in the
 ; town, which U holds. Upkeep goes out: KEEP_ROAD for each road lot,
 ; KEEP_STATION for each station, KEEP_PARK for each park. A town that cannot
 ; pay has nothing left and is in debt; twice running, it is bankrupt.
 ; The tax, the upkeep, the year's grade and the three counts are kept in
 ; the cartridge's RAM for the report card (card.inc).
-        IF KEEP_ROAD != 1 || KEEP_STATION != 20 || KEEP_PARK != 5 || KEEP_FIRE != 4 * KEEP_PARK
+        IF TAX_PER != 1 || KEEP_ROAD != 4 || KEEP_STATION != 64 || KEEP_PARK != 5 || KEEP_FIRE != 4 * KEEP_PARK
             ECHO "SimYear has the costs of upkeep built in: change it with them"
             ERR
         ENDIF
@@ -309,9 +309,7 @@ SimYear lda #0
         lda #0
         sta U
         sta UH
-.robd   asl U                   ; U = sizes x 2
-        rol UH
-        lda #0                  ; NET = U x the rate
+.robd   lda #0                  ; NET = U (the sizes) x the rate
         sta NET
         sta NET+1
         ldx RATE
@@ -341,18 +339,17 @@ SimYear lda #0
         inx
         lda NET+1
         jsr StatWr
-        lda CROAD               ; U = upkeep: the roads,
+        lda CROAD               ; U = upkeep: the roads, 4 each,
         sta U
         lda CROAD+1
         sta UH
-        lda STN                 ; the stations, 20 each: x 16 and x 4,
-        ldx #2
+        asl U
+        rol UH
+        asl U
+        rol UH
+        lda STN                 ; the stations, 64 each,
+        ldx #6
         jsr Sim2Shift
-        jsr Sim2AddT
-        asl T
-        rol TH
-        asl T
-        rol TH
         jsr Sim2AddT
         lda CPARK               ; and the parks, 5 each: x 4 and x 1
         ldx #2

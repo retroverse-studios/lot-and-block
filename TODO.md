@@ -15,7 +15,7 @@ In the order built. All of it is in `grow-test/`, and its test checks each item.
 - [x] A title screen with three levels and the choice of picture
 - [x] The early build playing in the browser on the web page
 - [x] Parks worth something: a house beside one grows whatever the tax
-- [x] A goal: a city, 120 people, by year 25
+- [x] A goal: a city, 200 people, by year 25 (120 until the numbers were tuned)
 - [x] Fire, and fire houses: a building burns down now and then, unless its block has a fire house
 - [x] Safety: fire and police in one building. A fire takes a size off; shops in a town of 200 or more are robbed and pay no tax that year
 - [x] Floods, and levees: a flood year in four, a big flood now and then, and a building beside a levee stays dry
@@ -42,7 +42,7 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
    - [x] Health: DOCTOR, CLINIC, HOSPITAL, with a wide reach: a block each way, then two, then the whole world. Sickness makes a house a size smaller. It comes from a works next door, which a park prevents, and from crowding at size 3, which only health answers
    - [x] Windfalls, posted as news two months into the year: STATE GRANT ($500, one year of grade A in four), BOOM YEAR (one year in eight when the town wants houses: houses grow whatever the tax), TOWN FAIR (one in eight when leisure is graded A or B: no one leaves over tax)
    - [x] Against formula building (agreed 2026-12-14, after Michael put the design to a second model twice): a power station holds the houses beside it small; an ARENA or HOSPITAL holds them at size 2; a works catches fire twice as often; a middle rank is earned for every 64 people and lost under 32, a top rank for every 256 and lost under 128; a rank goes up only on a building with the right thing beside it (a built shop or works for safety, a built house for the others) and comes down first on one with nothing beside it
-6. [x] **Traffic:** up to four cars on the roads of the block shown, each one dot. A road has two lanes, and the cars keep left, so a street has traffic both ways. They turn at junctions by chance and turn back at a dead end. One car from the first person, then more at 16, 48 and 120 people. They are for show: no rule reads them. They are dots in the picture and not the ball, which is the kit's cursor. Not done: nobody has watched them on a TV or in the browser yet, only in screenshots; a car starts in the middle of a street and not at the block's edge.
+6. [x] **Traffic:** up to four cars on the roads of the block shown, each one dot. A road has two lanes, and the cars keep left, so a street has traffic both ways. They turn at junctions by chance and turn back at a dead end. One car from the first person, then more at each rank: 10, 40 and 200 people. They are for show: no rule reads them. They are dots in the picture and not the ball, which is the kit's cursor. Not done: nobody has watched them on a TV or in the browser yet, only in screenshots; a car starts in the middle of a street and not at the block's edge.
 7. [ ] **Tune the numbers** with simulated players and by playing: costs, tax, the goal's year, the levels. `grow-test/tools/tune.py` plays the Python rules for 25 years as 14 kinds of player (a planner, a hasty one, one with no services, one at each rate of tax and so on) and prints what each gets. First run, 840 games, numbers as they are now:
    - Money is no worry. Every player who builds ends at the $9,999 limit and none goes bankrupt. A year's tax is about ten times its upkeep.
    - The goal is easy. Every player who builds all three zones has a city by year 8 to 16 of 25.
@@ -55,7 +55,8 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
    - Best set so far, in the model only: tax halved (the rate for each size, not twice it), a road $4 a year to keep and a station $60, a shop $40 and a works $50, a city is 200 people, HARD starts with $1,500.
    - No numbers made tax a choice, so the model has one new rule to try: at a rate of 6 or more nothing grows to the largest size (`DENSE_RATE`, off until agreed). With it, 7 ends rich with a city about year 23, and 5 has the city about year 20 with less money.
    - Still open: a rate of 3 or less never pays its way, and 9 never makes a city.
-   Next: Michael's yes, then the cartridge gets the numbers and the rule, and he plays it.
+   Michael agreed on 2026-12-14, and that a rate of 3 or of 9 being a poor choice is for the player to find out. The numbers and the rule are in the cartridge (a station is $64 a year, not $60: one shift for the 2600), and the test passes with them.
+   Next: Michael plays it; a simulated player who lowers the tax once rich; the money for each final grade.
 8. [ ] **How the game was made:** a story for a lay reader, linked from the landing page (asked for 2026-12-14). From finding no city builder in the 2600's catalogue to the game as it stands: the rules worked out in Python first, each idea tried, what was changed and why, and how each change was meant to give the player an interesting decision. Sources: the decisions table in `BRIEF.md`, this file, `PRIOR-ART.md`, the commit history and the session records.
 9. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
 10. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.

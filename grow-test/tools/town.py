@@ -52,7 +52,7 @@ FINAL_FUNDS = [8000, 6000, 4000, 2000]      # MONEY: the funds for an A, B, C an
 # A tool: its name, the kind of lot it makes, and what it costs. The last two
 # four make nothing: two change the rate of tax, one shows the report card
 # and one the survey map.
-TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 20), ("WORKS", WORKS, 30),
+TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 40), ("WORKS", WORKS, 50),
          ("POWER", POWER, 500), ("PARK", PARK, 50), ("SAFETY", FIRE, 200), ("SCHOOL", SCHOOL, 100), ("HEALTH", HEALTH, 150), ("LEVEE", LEVEE, 30), ("CLEAR", GRASS, 5),
          ("OFFICE", None, 0)]
 T_OFFICE = 11                # opens the town office: the tax, the report card and the survey map
@@ -62,21 +62,21 @@ MAX_SUM = 9999              # a year's tax, and its upkeep, are counted no highe
 START_FUNDS = 2000
 # The levels: a name, the money the town starts with, and whether the
 # starter town is laid out. The title screen chooses one; NORMAL is first.
-LEVELS = [("EASY", 3000, True), ("NORMAL", START_FUNDS, False), ("HARD", 1000, False)]
+LEVELS = [("EASY", 3000, True), ("NORMAL", START_FUNDS, False), ("HARD", 1500, False)]
 MAX_FUNDS = 9999
 START_RATE = 5              # the rate of tax, 0 to 9
-TAX_PER = 2                 # a year's tax: this x the rate, for every size of every building
+TAX_PER = 1                 # a year's tax: this x the rate, for every size of every building
 LEAVE_RATE = 8              # at this rate of tax or more, people sometimes leave
-DENSE_RATE = 10             # at this rate of tax or more, nothing grows to the largest size (10: never so)
-KEEP_ROAD, KEEP_STATION, KEEP_PARK = 1, 20, 5       # what each costs to keep, a year
+DENSE_RATE = 6              # at this rate of tax or more, nothing grows to the largest size
+KEEP_ROAD, KEEP_STATION, KEEP_PARK = 4, 64, 5       # what each costs to keep, a year
 KEEP_FIRE = 20              # a fire house, and a school: counted in parks (SVC_KEEP)
 KEEP_SCHOOL = 10
 CRIME_R = 0xA3              # a shop is robbed when chance gives this, in a town of CRIME_POP people or more
 CRIME_POP = 200
 FIRE_R2 = 0x2B              # and a works on this too: twice as often
 FIRE_R = 0x5D               # a building catches fire when chance gives this: one visit in 255
-GOAL_YEAR = 25              # the goal: a city, 120 people, by the end of this year
-RANKS = [(120, "CITY"), (40, "TOWN"), (10, "VILLAGE"), (0, "CAMP")]     # a town's rank, by its people
+GOAL_YEAR = 25              # the goal: a city, 200 people, by the end of this year
+RANKS = [(200, "CITY"), (40, "TOWN"), (10, "VILLAGE"), (0, "CAMP")]     # a town's rank, by its people
 GRADES = "ABCDF"            # a year's grade: A, and one lower for each thing wrong
 
 ROAD_BASE = 16              # tiles 16 to 31: a road, by which neighbours are road
@@ -637,11 +637,12 @@ class Town:
       - the higher the tax, the less often: always at a rate of 3 or less,
         three times in four at 5, once in four at 9.
     At a rate of 8 or 9 a building sometimes shrinks instead: people leave.
+    At a rate of 6 or more nothing grows to the largest size.
     The town wants houses while people < 2 x (shops + works) + 4, shops while
     3 x shops < people, and works while 3 x works < people. Each is counted
     in sizes. One power station serves CAP sizes.
 
-    Every twelfth month is the year's end. Tax comes in: the rate x 2 for
+    Every twelfth month is the year's end. Tax comes in: the rate for
     every size of every building. Upkeep goes out: each road lot, station and
     park. If the town cannot pay, its funds are 0 and it is in debt. In debt
     at two year ends running, it is bankrupt, and the rules stop.
@@ -1117,7 +1118,7 @@ def main(out):
         f.write(f"NTOOLS = {len(TOOLS)}\nT_OFFICE = {T_OFFICE}\nPOWER_CAP = {CAP}\n")
         f.write("LevelLo .byte " + ",".join(str(m & 255) for _, m, _ in LEVELS) + "\n")
         f.write("LevelHi .byte " + ",".join(str(m >> 8) for _, m, _ in LEVELS) + "\n")
-        f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nGOAL_YEAR = {GOAL_YEAR}\nMAX_SUM = {MAX_SUM}\n")
+        f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nGOAL_YEAR = {GOAL_YEAR}\nMAX_SUM = {MAX_SUM}\nTAX_PER = {TAX_PER}\nDENSE_RATE = {DENSE_RATE}\n")
         f.write(f"START_BX = {START_BX}\nSTART_BY = {START_BY}\n")
         f.write("".join(f"RANK_{name} = {least}\n" for least, name in RANKS if least))
         f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\nKEEP_FIRE = {KEEP_FIRE}\nKEEP_SCHOOL = {KEEP_SCHOOL}\nFIRE_R2 = {FIRE_R2}\nGRANT = {GRANT}\nFIRE_R = {FIRE_R}\nSVC_TILE = {SVC_TILE}\n")

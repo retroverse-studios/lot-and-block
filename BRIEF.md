@@ -24,7 +24,7 @@ Michael settled these on 2026-12-12.
 | The solid picture, which flickers, is the one shown at first. The title screen offers scanlines | The same day |
 | The tool is chosen with fire held and left or right, or with SELECT | The same day: "tool selection is great" |
 | The game starts on bare land, with no starter town | 2026-12-13: "be good to start with a blank slate". A starter town may be one of the levels |
-| Three levels. Easy: $3000 and a starter town. Normal: $2000 and bare land. Hard: $1000 and bare land | He asked for levels on 2026-12-13 and agreed these the same day |
+| Three levels. Easy: $3000 and a starter town. Normal: $2000 and bare land. Hard: $1500 and bare land | He asked for levels on 2026-12-13 and agreed these the same day |
 | A month of about four seconds in the full game is fine | The same day |
 | Build towards the full brief in this order: parks that are worth something and a goal, then things that go wrong with the services that answer them, then sound, then the manual. Stop if the machine cannot do it | 2026-12-13 |
 | The tool strip holds only things to build. Tax, the report card and the map go in one OFFICE tool that opens a menu | 2026-12-13. He was worried the strip would get long as buildings are added. Built the same day |

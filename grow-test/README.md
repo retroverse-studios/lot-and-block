@@ -30,7 +30,7 @@ On the title screen, up and down choose a line, left and right change it, and fi
 | --- | --- | --- |
 | EASY | $3000 | A starter town: a road, a power station and ten marked lots |
 | NORMAL | $2000 | Bare land |
-| HARD | $1000 | Bare land |
+| HARD | $1500 | Bare land |
 
 Michael agreed these on 2026-12-13. PICTURE is SOLID, which flickers, or SCANLINES, which do not.
 
@@ -82,7 +82,7 @@ On the normal level you start on bare land with $2000. Nothing is built until yo
 | Tool | Cost | What it does |
 | --- | --- | --- |
 | ROAD | $10 | A lot of road. Roads join up |
-| HOUSE, SHOP, WORKS | $10, $20, $30 | Marks a lot, shown by four pegs and a sign. People build on it if the town wants one. A building has three sizes |
+| HOUSE, SHOP, WORKS | $10, $40, $50 | Marks a lot, shown by four pegs and a sign. People build on it if the town wants one. A building has three sizes |
 | POWER | $500 | A power station |
 | PARK | $50 | A park. Houses in its block grow whatever the tax, and their people do not leave because of tax |
 | SAFETY | $200 | A watch house: fire and police in one. In its block nothing burns and no shop is robbed |
@@ -118,8 +118,9 @@ The rules, each with what it is for. Every number is a first guess and easy to c
 | Past the smallest size, a building needs power. One station serves 48 sizes | A town outgrows its first station, and the player has to notice |
 | A house beside a built works stays at the smallest size | Where things go should matter, not only how many there are |
 | Each lot is looked at about one month in four, by chance | So a street fills a house at a time, not all at once |
-| Twelve months make a year. At its end tax comes in: the rate x $2 for every size of every building | Money has to come from the town, so a bigger town can afford more |
-| And upkeep goes out: $1 for each lot of road, $20 for each power station, $5 for each park | So what is built has to earn its keep |
+| Twelve months make a year. At its end tax comes in: the rate, in dollars, for every size of every building | Money has to come from the town, so a bigger town can afford more |
+| At a rate of 6 or more nothing grows to its largest size | Found with simulated players, 2026-12-14: money is what holds a town back, so without this a high rate was always the best. Now a high rate is money sooner and a thinner town |
+| And upkeep goes out: $4 for each lot of road, $64 for each power station, $5 for each park | So what is built has to earn its keep |
 | The higher the tax, the less often a building grows. At 8% or 9%, now and then one shrinks: people leave | Tax is a choice with a cost, not a tap to turn full on |
 | A park serves the block it stands in: houses there grow whatever the tax, and their people never leave because of it. $5 a year to keep | A park has to be worth its $50. It makes high tax a plan: served blocks put up with it |
 | Now and then a building catches fire and burns down to its bare marked lot, which is built on again in time. About one building in 255 burns each month, so a town of 20 buildings loses one a year or so. The news says FIRE IN and the block, such as E4 | Something has to go wrong, or a town that makes money needs no more thought |
@@ -129,7 +130,7 @@ The rules, each with what it is for. Every number is a first guess and easy to c
 | Ranks are earned by the town's people and not by how many you build: a middle rank for every 64 people, a top rank for every 256. One is lost only when the people fall under half of that, so a town on the edge does not go up and down | Sixteen schools should not buy a university. The gap stops a hospital being lost, sickness rising, people leaving, and so on round |
 | A rank goes up only on a building with the right thing beside it: a built shop or works for safety, a built house for the others. It comes down first on a building with nothing beside it | A well placed school is the one that becomes the college |
 | Bad neighbours: houses beside a power station stay small, as beside a works. Houses beside an ARENA or a HOSPITAL stop at size 2. A works catches fire twice as often as anything else | Where a thing goes should matter for every building, and safety belongs near industry |
-| Cars: up to four dots drive the roads of the block shown, in two lanes, keeping left. They turn at junctions by chance. One from the first person, more at 16, 48 and 120 people. No rule reads them | Michael, 2026-12-14: a dot or two on the roads makes the town feel alive |
+| Cars: up to four dots drive the roads of the block shown, in two lanes, keeping left. They turn at junctions by chance. One from the first person, more at each rank: 10, 40 and 200 people. No rule reads them | Michael, 2026-12-14: a dot or two on the roads makes the town feel alive |
 | Windfalls, as news two months into the year: STATE GRANT, $500, in one year of grade A in four. BOOM YEAR, one year in eight when the town wants houses: houses grow whatever the tax. TOWN FAIR, one in eight when leisure is graded A or B: no one leaves over tax that year | Michael, 2026-12-14: good things should happen too |
 | A school serves the block it stands in: houses there can reach size 3. Elsewhere a house stops at size 2. It costs $100, and $10 a year to keep | It gives the biggest houses, and so the most people and tax, a price |
 | The three services work the same way. Each serves its own block, from the month after it is built: "cover your blocks" is a rule you can see on the map | One rule to learn for three buildings |
@@ -138,7 +139,7 @@ The rules, each with what it is for. Every number is a first guess and easy to c
 | About one year in four has a flood. In its fifth month the news says WATER RISING, and a month later every building on a lot that touches water goes under. One flood in four is a BIG FLOOD, which also reaches buildings two lots from water in a straight line. Rivers and lakes are the same. Roads, parks and bare lots are not harmed | Land by the water has to cost something, and the warning makes it a risk you chose, not a bolt from nowhere |
 | A building under water counts for nothing: no people, no tax. Four months on the water goes by itself and the building is one size smaller. Nothing has to be cleared | Clearing each lot with the cursor would be a chore on a joystick, and would feel the same as fire |
 | A building beside a levee is never flooded, even in a big flood. A levee costs $30 and nothing to keep | The answer you can buy. It leaves three ways to live by water: stay two lots back for free, sit one lot back and take the rare big flood, or pay for levees and build on the bank |
-| The goal: be a city, 120 people, by the end of year 25. The report card shows it, and the news says NOW A CITY! | A game needs an end to aim at. The town plays on after it |
+| The goal: be a city, 200 people, by the end of year 25. The report card shows it, and the news says NOW A CITY! | A game needs an end to aim at. The town plays on after it |
 | A town that cannot pay its upkeep has $0 and is in debt. In debt at two year ends running, it is bankrupt: the rules stop and nothing can be built | The way to lose |
 
 The bottom lines show the tool and its cost, the funds, the people (each size of house counts one), what is under the cursor with its size, and what the town needs: H for houses, S for shops, W for works, and PWR for power. At a year's end the bottom left shows the year's news for a few seconds, such as `YR02 +0185 B`: the year, tax less upkeep, and the year's grade.

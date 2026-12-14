@@ -90,7 +90,7 @@ def main():
     lab.press("L"); lab.press("L"); lab.press("L"); lab.frames(6)
     easy = lab.text(48, G)
     lab.press("R"); lab.frames(6)
-    r.append((hard == still == "> LEVEL     HARD   $1000" and easy == "> LEVEL     EASY   $3000" and title_text(lab) == TITLE,
+    r.append((hard == still == "> LEVEL     HARD   $1500" and easy == "> LEVEL     EASY   $3000" and title_text(lab) == TITLE,
               f"left and right choose the level: {hard[12:]!r}, {easy[12:]!r}, and back to normal"))
     lab.press("D"); lab.press("R"); lab.frames(6)
     learn = title_text(lab)[:2]
@@ -377,7 +377,8 @@ def main():
         goto(x, 28); use()
     tool("POWER")
     goto(53, 26); use()
-    spent = 5 * 10 + 4 * 10 + 2 * 20 + 2 * 30 + 500
+    cost = {name: c for name, _, c in town.TOOLS}
+    spent = 5 * cost["ROAD"] + 4 * cost["HOUSE"] + 2 * cost["SHOP"] + 2 * cost["WORKS"] + cost["POWER"]
     r.append((not bad and t.funds == town.START_FUNDS - spent,
               f"five roads, four house lots, two shop lots, two works lots and a power station cost ${spent}: ${t.funds} left"))
     wet = max(x for x in range(49) if t.w[27][x] == town.WATER)
@@ -416,7 +417,7 @@ def main():
     r.append((lab.text(72, G)[:10] == "ON WATER  ", f"which gives way to the lot's name: {lab.text(72, G)[:12]!r}"))
     while t.year < 3:
         frame()
-    r.append((not bad and t.pop >= 5 and t.net > 0,
+    r.append((not bad and t.pop >= 5 and t.net == t.tax - t.keep,   # so small a town does not pay for its power station
               f"after three years: people {t.pop}, shops {t.shops}, works {t.works}, ${t.funds}, {t.net:+d} a year"))
     picture_ok("with the town grown")
     text_ok("then")
@@ -499,7 +500,7 @@ def main():
     lab.press("R"); lab.press("R")
     lab.press(fire=True)
     laid_out(lab)
-    r.append((ram_world(lab) == town.world() and word("FUNDS") == 1000, "the hard level: bare land and $1000"))
+    r.append((ram_world(lab) == town.world() and word("FUNDS") == 1500, "the hard level: bare land and $1500"))
     r.append((not bad, f"{lab.n} frames: the cartridge and the model agreed after every one"
               + ("" if not bad else f"; NOT: {bad[:3]}")))
     lab.finish(r)
@@ -524,7 +525,8 @@ def main():
             grades.append(lab3.m.e3ram[RAM_WORLD][STATS + 10])
     while t3.year < 2:
         t3.step()
-    r.append((grades == [0, 0] and t3.grade == 0 and t3.pop == 3,
+    lost = int(t3.net < 0)      # a grade lower for a year's loss, and none for standing still: there is no room to grow
+    r.append((grades == [lost, lost] and t3.grade == lost and t3.pop == 3,
               f"a town whose only house lot is full size, two years: grades {[town.GRADES[g] for g in grades]}, people still {t3.pop}"))
 
     # a city over the whole world: streets of houses, shops and works. The
