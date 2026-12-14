@@ -43,7 +43,15 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
    - [x] Windfalls, posted as news two months into the year: STATE GRANT ($500, one year of grade A in four), BOOM YEAR (one year in eight when the town wants houses: houses grow whatever the tax), TOWN FAIR (one in eight when leisure is graded A or B: no one leaves over tax)
    - [x] Against formula building (agreed 2026-12-14, after Michael put the design to a second model twice): a power station holds the houses beside it small; an ARENA or HOSPITAL holds them at size 2; a works catches fire twice as often; a middle rank is earned for every 64 people and lost under 32, a top rank for every 256 and lost under 128; a rank goes up only on a building with the right thing beside it (a built shop or works for safety, a built house for the others) and comes down first on one with nothing beside it
 6. [x] **Traffic:** up to four cars on the roads of the block shown, each one dot. A road has two lanes, and the cars keep left, so a street has traffic both ways. They turn at junctions by chance and turn back at a dead end. One car from the first person, then more at 16, 48 and 120 people. They are for show: no rule reads them. They are dots in the picture and not the ball, which is the kit's cursor. Not done: nobody has watched them on a TV or in the browser yet, only in screenshots; a car starts in the middle of a street and not at the block's edge.
-7. [ ] **Tune the numbers** by playing: costs, tax, the goal's year, the levels.
+7. [ ] **Tune the numbers** with simulated players and by playing: costs, tax, the goal's year, the levels. `grow-test/tools/tune.py` plays the Python rules for 25 years as 14 kinds of player (a planner, a hasty one, one with no services, one at each rate of tax and so on) and prints what each gets. First run, 840 games, numbers as they are now:
+   - Money is no worry. Every player who builds ends at the $9,999 limit and none goes bankrupt. A year's tax is about ten times its upkeep.
+   - The goal is easy. Every player who builds all three zones has a city by year 8 to 16 of 25.
+   - Building as fast as possible, whatever the town wants, is the best way to play.
+   - Tax at 7 brings more money than 5 and loses no people. Only 9 hurts.
+   - Works beside houses, and power bought late, cost almost nothing.
+   - HARD ends the same as NORMAL.
+   - Services do matter: with no fire house a town has over 100 fires, and schools with no doctor bring 350 cases of sickness.
+   Next: agree what a good spread looks like, then search the numbers for it.
 8. [ ] **How the game was made:** a story for a lay reader, linked from the landing page (asked for 2026-12-14). From finding no city builder in the 2600's catalogue to the game as it stands: the rules worked out in Python first, each idea tried, what was changed and why, and how each change was meant to give the player an interesting decision. Sources: the decisions table in `BRIEF.md`, this file, `PRIOR-ART.md`, the commit history and the session records.
 9. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
 10. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.
