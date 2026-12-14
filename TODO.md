@@ -52,7 +52,7 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 
 - [ ] The test's first town has 7 people after three years. It has four house lots and no school, so 8 is the most it can hold. Before schools it could hold 12 and the test asked for 8.
 - [ ] The cars cost time. They move in the time the rules leave over, with a sure move every other frame. In the test's worst-case city, every lot built, a month takes 11.9 seconds flat out; it was 10.5 before the cars.
-- [ ] Three time allowances were too small and the cars' build exposed them: a hospital changing rank (28.2 timer ticks against 27 allowed), and a city's year end (49.4 against 44). Both are measured and allowed for now. The timing moves when code moves, so the test's worst cases are the guard, and a new rule needs its longest step measured.
+- [ ] Two time allowances were too small and the cars' build exposed them: a hospital changing rank (28.2 timer ticks against 27 allowed), and a city's year end (49.4 against 44). Both are measured and allowed for now. The timing moves when code moves, so the test's worst cases are the guard, and a new rule needs its longest step measured.
 - [ ] The stack is full: the console has 12 bytes for it and the deepest call chain uses all 12. A new routine must not nest deeper, or push anything, inside the rules.
 - [ ] The report card's subjects are cut to SAF, HLT, LRN, FUN to fit four on a line.
 
