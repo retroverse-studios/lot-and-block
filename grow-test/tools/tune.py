@@ -23,7 +23,6 @@ from town import (BW, BH, NBX, NBY, WW, WH, START_BX, START_BY, GRASS, TREES, WA
                   POWER, PARK, FIRE, SCHOOL, HEALTH, S_PARK, S_FIRE, S_SCHOOL, S_HEALTH)
 
 TOOL = {kind: (i, cost) for i, (name, kind, cost) in enumerate(town.TOOLS) if kind is not None}
-MONTHS = town.GOAL_YEAR * 12 + 1        # the final grade is given a month into the goal year
 
 # A player: what it does differently from the planner.
 #   rate      the rate of tax it sets, or None to leave it
@@ -58,6 +57,7 @@ PLAYERS = {
 STREETS = [(1, (0, 2)), (5, (4, 6))]
 SVC_AT = {PARK: (2, 3), SCHOOL: (4, 3), HEALTH: (6, 3), FIRE: (10, 3)}
 POWER_AT = [(11, 7), (10, 7), (9, 7), (8, 7), (11, 3), (9, 3)]
+SLOW = False                            # step through every lot, to check the quick way
 HOUSE_LOTS = 8                          # with `apart`, houses keep to the first lots of a row
 
 
@@ -180,10 +180,52 @@ class Player:
         return self.act()
 
 
+DEFAULTS = {}
+
+
+def setup(overrides):
+    """Set town.py's numbers for a game: its own, then the ones given.
+    COST_HOUSE is a tool's cost, FUNDS_HARD a level's money, CITY the people a city has."""
+    if not DEFAULTS:
+        DEFAULTS.update(tools=list(town.TOOLS), levels=list(town.LEVELS), ranks=list(town.RANKS),
+                        final=list(town.FINAL_FUNDS),
+                        rest={k: v for k, v in vars(town).items() if k.isupper() and isinstance(v, int)})
+    town.TOOLS[:], town.LEVELS[:], town.RANKS[:] = DEFAULTS["tools"], DEFAULTS["levels"], DEFAULTS["ranks"]
+    town.FINAL_FUNDS[:] = DEFAULTS["final"]
+    for key, value in DEFAULTS["rest"].items():
+        setattr(town, key, value)
+    for key, value in overrides:
+        if key.startswith("COST_"):
+            i = next(i for i, tool in enumerate(town.TOOLS) if tool[0] == key[5:])
+            town.TOOLS[i] = (town.TOOLS[i][0], town.TOOLS[i][1], value)
+        elif key.startswith("FUNDS_"):
+            i = next(i for i, lv in enumerate(town.LEVELS) if lv[0] == key[6:])
+            town.LEVELS[i] = (town.LEVELS[i][0], value, town.LEVELS[i][2])
+        elif key == "CITY":
+            town.RANKS[0] = (value, "CITY")
+        elif key == "FINAL_A":
+            town.FINAL_FUNDS[:] = [value, value * 3 // 4, value // 2, value // 4]
+        elif key in DEFAULTS["rest"]:
+            setattr(town, key, value)
+        else:
+            sys.exit(f"town.py has no number called {key}")
+    TOOL.update({kind: (i, cost) for i, (name, kind, cost) in enumerate(town.TOOLS) if kind is not None})
+
+
+def month(t):
+    """One month of the rules. The same as stepping through every lot, but
+    quicker: a step does nothing on grass, woods or water, so those are
+    passed over. (The last lot of each row is always stepped: it ends the row.)"""
+    for y in range(WH):
+        row = t.w[y]
+        for x in [x for x in range(WW - 1) if row[x] > WATER] + [WW - 1]:
+            t.x = x
+            t.step()
+
+
 def game(job):
     name, level, land, seed, overrides = job
-    for key, value in overrides:
-        setattr(town, key, value)
+    setup(overrides)
     rng = random.Random(seed)
     w = town.world(land, None if land != town.L_RANDOM else rng.randrange(1, 65536))
     if town.LEVELS[level][2]:
@@ -194,12 +236,15 @@ def game(job):
     t.rnd = rng.randrange(1, 256)
     p = Player(t, PLAYERS[name], level, rng)
     low, years, grades = t.funds, {}, []
-    month = 0
-    while month < MONTHS and not t.bankrupt:
+    done = 0
+    while done < town.GOAL_YEAR * 12 + 1 and not t.bankrupt:
         p.month()
-        while t.months == month:
-            t.step()
-        month += 1
+        if SLOW:
+            while t.months == done:
+                t.step()
+        else:
+            month(t)
+        done += 1
         low = min(low, t.funds)
         if t.mon == 0:
             years[t.year] = (t.pop, t.funds)
@@ -257,12 +302,8 @@ def main():
     a = ap.parse_args()
     names = [n.strip() for n in a.p.split(",") if n.strip()] or list(PLAYERS)
     levels = [i for i, lv in enumerate(town.LEVELS) if not a.l or lv[0] in a.l.upper().split(",")]
-    overrides = []
-    for item in a.s:
-        key, value = item.split("=")
-        if not hasattr(town, key):
-            sys.exit(f"town.py has no number called {key}")
-        overrides.append((key, eval(value)))
+    overrides = [(item.split("=")[0], int(item.split("=")[1])) for item in a.s]
+    setup(overrides)
     jobs = [(name, level, i % len(town.LANDS), 1000 * level + i, overrides)
             for name in names for level in levels for i in range(a.n)]
     with Pool() as pool:

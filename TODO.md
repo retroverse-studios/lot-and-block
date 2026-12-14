@@ -51,7 +51,11 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
    - Works beside houses, and power bought late, cost almost nothing.
    - HARD ends the same as NORMAL.
    - Services do matter: with no fire house a town has over 100 fires, and schools with no doctor bring 350 cases of sickness.
-   Next: agree what a good spread looks like, then search the numbers for it.
+   The target agreed: the planner has a city about year 15 to 20, the hasty and careless do worse, tax at 5 and at 7 each cost something, HARD is harder than NORMAL. `grow-test/tools/search.py` tries sets of numbers against it (two searches, about 270 sets).
+   - Best set so far, in the model only: tax halved (the rate for each size, not twice it), a road $4 a year to keep and a station $60, a shop $40 and a works $50, a city is 200 people, HARD starts with $1,500.
+   - No numbers made tax a choice, so the model has one new rule to try: at a rate of 6 or more nothing grows to the largest size (`DENSE_RATE`, off until agreed). With it, 7 ends rich with a city about year 23, and 5 has the city about year 20 with less money.
+   - Still open: a rate of 3 or less never pays its way, and 9 never makes a city.
+   Next: Michael's yes, then the cartridge gets the numbers and the rule, and he plays it.
 8. [ ] **How the game was made:** a story for a lay reader, linked from the landing page (asked for 2026-12-14). From finding no city builder in the 2600's catalogue to the game as it stands: the rules worked out in Python first, each idea tried, what was changed and why, and how each change was meant to give the player an interesting decision. Sources: the decisions table in `BRIEF.md`, this file, `PRIOR-ART.md`, the commit history and the session records.
 9. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
 10. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.

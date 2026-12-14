@@ -221,6 +221,7 @@ The look test, copied, and these additions.
 | --- | --- |
 | `tools/town.py` | The pictures, the starting world, the costs, and the rules in Python (class `Town`) |
 | `tools/tune.py` | Simulated players, to tune the numbers: plays the Python rules for 25 years in 14 ways and prints what each gets |
+| `tools/search.py` | Tries sets of numbers with those players and marks each against what is wanted |
 | `src/rooms/sim.inc` | The same rules in 6507 assembly, in a slice of their own. It looks at one lot each time it is called, and does the month's and the year's sums |
 | `src/rooms/title.inc` | The title screen. Its picture is written by `tools/town.py`: big letters over a street of the game's own lots |
 | `src/rooms/text.inc` | The two lines of text |

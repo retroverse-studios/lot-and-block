@@ -65,6 +65,9 @@ START_FUNDS = 2000
 LEVELS = [("EASY", 3000, True), ("NORMAL", START_FUNDS, False), ("HARD", 1000, False)]
 MAX_FUNDS = 9999
 START_RATE = 5              # the rate of tax, 0 to 9
+TAX_PER = 2                 # a year's tax: this x the rate, for every size of every building
+LEAVE_RATE = 8              # at this rate of tax or more, people sometimes leave
+DENSE_RATE = 10             # at this rate of tax or more, nothing grows to the largest size (10: never so)
 KEEP_ROAD, KEEP_STATION, KEEP_PARK = 1, 20, 5       # what each costs to keep, a year
 KEEP_FIRE = 20              # a fire house, and a school: counted in parks (SVC_KEEP)
 KEEP_SCHOOL = 10
@@ -830,13 +833,13 @@ class Town:
                 if not road:
                     if size:
                         new = size - 1
-                elif self.rate >= 8 and luck == 7 and size and not parked and self.luck != LUCK_FAIR:
+                elif self.rate >= LEAVE_RATE and luck == 7 and size and not parked and self.luck != LUCK_FAIR:
                     new = size - 1
                 elif (z == 0 and size and luck == SICK_LUCK and not self.served(S_HEALTH, x, y)
                       and (size == 3 or dirty and not parked)):  # sickness: no health, and crowded, or a works beside it and no park
                     new = size - 1
                     self.sick.append((x, y, self.months))
-                elif self.want[z] and size < 3 and (parked or z == 0 and self.luck == LUCK_BOOM or luck + 3 >= self.rate):
+                elif self.want[z] and size < 3 and not (size == 2 and self.rate >= DENSE_RATE) and (parked or z == 0 and self.luck == LUCK_BOOM or luck + 3 >= self.rate):
                     if size == 0 or (self.powok and not (z == 0 and dirty) and taught and not (z == 0 and size == 2 and busy)):
                         new = size + 1
                 now = self.view(z, x, y)
@@ -924,7 +927,7 @@ class Town:
         if self.mon == 12:
             self.mon = 0
             self.year = min(99, self.year + 1)
-            tax = min(MAX_SUM, 2 * max(0, sizes + self.cval - self.rob) * self.rate)
+            tax = min(MAX_SUM, TAX_PER * max(0, sizes + self.cval - self.rob) * self.rate)
             self.rob = 0
             keep = min(MAX_SUM, self.croad * KEEP_ROAD + self.stn * KEEP_STATION + self.cpark * KEEP_PARK)
             self.tax, self.keep, self.net = tax, keep, tax - keep
