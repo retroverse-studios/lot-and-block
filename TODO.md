@@ -61,6 +61,16 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 9. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
 10. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.
 
+## A colour version, being explored
+
+Michael's idea, 2026-12-15: the same rules with County Seat's kind of screen: chunky pictures in colour on the full width, a HUD of pictures and no words, cars on sprites, and Dot & Dash's survey map that shows where regions join. A second ROM beside this game, which stays as it is.
+
+1. [x] The board in colour, with a cursor and a row of tools: `colour-test/`. For Michael to look at.
+2. [ ] Cars on sprites.
+3. [ ] Money and people: sprite digits, or a money bar with the chosen tool's price marked on it in another colour. A tool that cannot be paid for is drawn broken, with a low note.
+4. [ ] The survey map, in Dot & Dash's style.
+5. [ ] The title in the colour kernel; try the options and office menu in it too. The report card stays as text.
+
 ## Small things known
 
 - [ ] The test's first town has 7 people after three years. It has four house lots and no school, so 8 is the most it can hold. Before schools it could hold 12 and the test asked for 8.
