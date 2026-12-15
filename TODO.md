@@ -64,7 +64,7 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
    Michael played the tuned build on 2026-12-15: "Looks good, plays well."
 8. [x] **How the game was made:** a story for a lay reader, linked from the landing page (asked for 2026-12-14). From finding no city builder in the 2600's catalogue to the game as it stands: the rules worked out in Python first, each idea tried, what was changed and why, and how each change was meant to give the player an interesting decision. Sources: the decisions table in `BRIEF.md`, this file, `PRIOR-ART.md`, the commit history and the session records. A first draft is `MAKING-OF.md`, in Michael's voice. Linked from the landing page's "How it is made" section at his word, 2026-12-15.
 9. [x] **Manual**, with the "About This Cartridge" page: `site/manual.html`, linked from the landing page, 2026-12-15. On the same day, at Michael's word, "The job" on the landing page moved out of the player into a section of its own. The manual prints as an A5 booklet; nobody has printed it yet.
-10. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.
+10. [x] **Box art and cartridge label**, 2026-12-15: `art/box.png`, and `tools/compose_print.py` makes the box front and back, both labels and their PDFs in `site/print/`. Michael asked for them to be made; he has not yet said whether he likes the painting. Nothing has been printed.
 
 ## A colour version: tested and parked, 2026-12-15
 

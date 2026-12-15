@@ -19,7 +19,8 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 | [`colour-test/README.md`](colour-test/README.md) | A third ROM, tested and parked: the same block as chunky pictures in colour on the full width of the screen. No rules in it |
 | [`kit/KIT.md`](kit/KIT.md) | The lab kit the ROM is built on, copied in |
 | [`PRIOR-ART.md`](PRIOR-ART.md) | The games this one learns from, and their makers |
-| [`art/README.md`](art/README.md) | The painting and how it was made |
+| [`art/README.md`](art/README.md) | The paintings and how they were made |
+| [`tools/compose_print.py`](tools/compose_print.py) | Makes the box, the cartridge labels and their PDFs in `site/print/` |
 | [`site/`](site/) | The web page, published to GitHub Pages |
 | [`site/manual.html`](site/manual.html) | The manual, [on the web page](https://lot-and-block.retroverse.studio/manual.html) |
 | [`MAKING-OF.md`](MAKING-OF.md) | How the game came to be as it is, step by step |

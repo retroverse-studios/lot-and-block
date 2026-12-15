@@ -4,12 +4,12 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 
 ## Where the project is
 
-*Lot & Block* is a brief, a web page where an early build plays in the browser, one painting, and two test ROMs. The look test draws one block of the town, with a cursor and tools. The grow test adds a town that grows by itself, money, tax, upkeep, bankruptcy, a report card and a survey map, on the full world of 64 blocks. It has a title screen with three levels, and a manual on the web page.
+*Lot & Block* is a brief, a web page where an early build plays in the browser, two paintings, a box and cartridge labels to print, and two test ROMs. The look test draws one block of the town, with a cursor and tools. The grow test adds a town that grows by itself, money, tax, upkeep, bankruptcy, a report card and a survey map, on the full world of 64 blocks. It has a title screen with three levels, and a manual on the web page.
 
 ## What generative AI models did
 
 - **Design.** Drafted the brief ([`BRIEF.md`](BRIEF.md)), the prior-art list and the README, proposed the size of a block and of the world, the cartridge type and the rules of the town, and suggested the name from a short list.
-- **Pictures.** The painting at the top of the web page was made by a generative image model run on my own machine. [`art/README.md`](art/README.md) has the prompt.
+- **Pictures.** The painting at the top of the web page was made by a generative image model run on my own machine. The painting on the box and the cartridge label was made the same way, and a script written by a model sets the type and lays out the box, the labels and their PDFs ([`tools/compose_print.py`](tools/compose_print.py)). [`art/README.md`](art/README.md) has the prompts.
 - **Site.** Built the web page in [`site/`](site/), and set up its browser player from the one this studio's other games use.
 - **Design.** Proposed the rules by which the town grows in the grow test, every cost, tax and upkeep number in it, and what the report card shows and how it grades a year. Michael put the rules for services to a second model twice, and its points changed them: sickness has two causes, ranks are earned by people, and a rank goes to the building that is well placed.
 - **Code.** Wrote the 6507 assembly of the look test ([`look-test/`](look-test/)), the grow test ([`grow-test/`](grow-test/)) and the colour look test ([`colour-test/`](colour-test/)), and the Python tool that turns text drawings of the lots into tables for the cartridge.
