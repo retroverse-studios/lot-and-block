@@ -11,7 +11,8 @@ Writes, in OUT_DIR:
   label-end.png                   its end label, 2 3/4 by 9/16 inches
   lot-and-block-labels-letter.pdf, lot-and-block-labels-a4.pdf
                                   both labels with crop marks, on US Letter or A4
-  box-front-small.jpg, box-back-small.jpg, label-front-small.jpg
+  lot-and-block-poster.pdf        a poster of the painting, A3 upright
+  box-front-small.jpg, box-back-small.jpg, label-front-small.jpg, poster-small.jpg
                                   small ones for the web page
 All at 300 dots an inch. The labels have 1/8 inch of bleed round them, as
 cartridge makers ask for; the crop marks show the trim.
@@ -177,6 +178,29 @@ def box_back():
     return img
 
 
+def poster():
+    """A3 upright at 300 dots an inch. The painting is made at 896 by 1152
+    and is enlarged about three and a half times here, so it is soft close to."""
+    w, h = 3508, 4961
+    img = Image.new("RGB", (w, h), INK)
+    d = ImageDraw.Draw(img)
+    pad = 190
+    d.text((pad, 180), "RETROVERSE STUDIOS", font=font(70, "Medium"), fill=PAPER)
+    d.text((w - pad, 180), "FOR THE ATARI 2600", font=font(70, "Medium"), fill=DIM, anchor="ra")
+    tf = fit(d, TITLE, 760, w - 2 * pad, "Condensed", "Bold")
+    tb = d.textbbox((0, 0), TITLE, font=tf)
+    ty = 330
+    d.text((pad, ty - tb[1]), TITLE, font=tf, fill=PAPER)
+    ry = ty + (tb[3] - tb[1]) + 90
+    rules(d, pad, w - pad, ry, 30, 56)
+    top, bottom = ry + 230, h - 520
+    img.paste(window(w - 2 * pad, bottom - top), (pad, top))
+    d.rectangle([pad, top, w - pad, bottom], outline=PAPER, width=8)
+    d.text((w / 2, h - 360), TAG.upper(), font=font(96, "Medium"), fill=BRASS, anchor="mm")
+    d.text((w / 2, h - 220), KIND + "  ·  lot-and-block.retroverse.studio", font=font(60, "Medium"), fill=DIM, anchor="mm")
+    return img
+
+
 def label_front():
     """2 3/4 by 3 3/8 inches, with 1/8 inch of bleed all round."""
     bleed = DPI // 8
@@ -258,6 +282,9 @@ def main(out):
     for name, im in (("box-front", front), ("box-back", back), ("label-front", lf)):
         im.resize((600, round(600 * im.height / im.width)), Image.LANCZOS).save(
             os.path.join(out, f"{name}-small.jpg"), quality=85)
+    po = poster()
+    po.save(os.path.join(out, "lot-and-block-poster.pdf"), resolution=DPI)
+    po.resize((600, round(600 * po.height / po.width)), Image.LANCZOS).save(os.path.join(out, "poster-small.jpg"), quality=85)
     print(f"box, labels and their PDFs in {os.path.relpath(out, ROOT)}")
 
 

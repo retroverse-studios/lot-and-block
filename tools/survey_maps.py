@@ -4,7 +4,9 @@
     python3 tools/survey_maps.py OUT_DIR
 
 Writes, in OUT_DIR, a PNG for each land (river-bend.png and so on) and
-lot-and-block-survey-maps.pdf, one land a page, A4 on its side.
+lot-and-block-survey-maps.pdf, one land a page, A4 on its side. Also the
+founder's planning pad, lot-and-block-planning-pad.pdf: a blank block and a
+blank world to plan on, A4 upright.
 
 The land comes from the game's own rules in grow-test/tools/town.py, which
 the cartridge is tested against, so each sheet is the land the cartridge
@@ -105,6 +107,57 @@ def sheet(land):
     return name, img
 
 
+def pad():
+    """The founder's planning pad: A4 upright, one blank block to plan a
+    screen on, and the world's 64 blocks to keep track of."""
+    w, h = PH, PW
+    img = Image.new("RGB", (w, h), (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    x0 = 200
+    d.text((x0, 150), "LOT & BLOCK  ·  FOUNDER'S PLANNING PAD", font=font(40, "Medium"), fill=SOFT)
+    f = font(44, "Medium")
+    for k, label in enumerate(("Town", "Land", "Level", "Focus")):
+        fx = x0 + k * 530
+        d.text((fx, 250), label, font=f, fill=INK)
+        d.line([(fx + d.textlength(label, font=f) + 20, 296), (fx + 480, 296)], fill=INK, width=2)
+    lf = font(48, "Condensed", "Bold")
+    d.text((x0, 400), "ONE BLOCK: one screen, 12 lots by 8.   Block ______", font=lf, fill=INK)
+    lot, gy = 170, 490                          # the block
+    gx = (w - 12 * lot) // 2
+    for c in range(13):
+        d.line([(gx + c * lot, gy), (gx + c * lot, gy + 8 * lot)], fill=INK, width=5 if c in (0, 12) else 2)
+    for r in range(9):
+        d.line([(gx, gy + r * lot), (gx + 12 * lot, gy + r * lot)], fill=INK, width=5 if r in (0, 8) else 2)
+    ky = gy + 8 * lot + 40
+    d.text((gx, ky), "R road   H house   S shop   W works   P power   K park   F safety   L school   D health   V levee",
+           font=font(36, "Medium"), fill=SOFT)
+    wy = ky + 170                               # the world
+    d.text((x0, wy), "THE WORLD: 64 blocks. Mark what each has.", font=lf, fill=INK)
+    bw, bh = 210, 140
+    wx, wy = x0 + 60, wy + 150
+    for c in range(9):
+        d.line([(wx + c * bw, wy), (wx + c * bw, wy + 8 * bh)], fill=INK, width=4)
+        if c < 8:
+            d.text((wx + c * bw + bw / 2, wy - 10), "ABCDEFGH"[c], font=lf, fill=INK, anchor="mb")
+    for r in range(9):
+        d.line([(wx, wy + r * bh), (wx + 8 * bw, wy + r * bh)], fill=INK, width=4)
+        if r < 8:
+            d.text((wx - 24, wy + r * bh + bh / 2), str(r + 1), font=lf, fill=INK, anchor="rm")
+    sx, sy = wx + town.START_BX * bw, wy + town.START_BY * bh
+    d.text((sx + bw / 2, sy + bh / 2), "START", font=font(34, "Medium"), fill=LINE, anchor="mm")
+    nx = wx + 8 * bw + 70                       # notes beside the world
+    f = font(36, "Medium")
+    for k, line in enumerate(("In each block, write", "the services that", "reach it:", "", "K  park", "F  safety", "L  school",
+                              "D  health", "", "A middle rank also", "serves the eight", "blocks round it.", "A top rank, two", "blocks each way.", "",
+                              "Health reaches a", "block each way", "from the start.")):
+        d.text((nx, wy + k * 52), line, font=f, fill=SOFT if k > 2 else INK)
+    yy = wy + 8 * bh + 80
+    d.text((x0, yy), "Year by year:  year / people / money / grade", font=lf, fill=INK)
+    for k in range(3):
+        d.line([(x0, yy + 150 + k * 110), (w - x0, yy + 150 + k * 110)], fill=INK, width=2)
+    return img
+
+
 def main(out):
     os.makedirs(out, exist_ok=True)
     pages = []
@@ -115,6 +168,9 @@ def main(out):
         pages.append(img)
         print("drew", slug)
     pages[0].save(os.path.join(out, "lot-and-block-survey-maps.pdf"), resolution=300, save_all=True, append_images=pages[1:])
+    p = pad()
+    p.save(os.path.join(out, "lot-and-block-planning-pad.pdf"), resolution=300)
+    p.resize((p.width // 4, p.height // 4), Image.LANCZOS).save(os.path.join(out, "planning-pad.png"))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lot &amp; Block: a strategy guide</title>
+<meta name="description" content="A strategy guide for Lot & Block on the Atari 2600, written from hundreds of simulated games. Spoilers.">
+<meta name="theme-color" content="#f3ead2">
+<link rel="canonical" href="https://lot-and-block.retroverse.studio/strategy.html">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@500;800&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+:root { --paper:#f3ead2; --sheet:#fbf5e3; --ink:#23324a; --soft:#56627a; --line:#c9bd9a;
+        --roof:#c8452f; --field:#3f7d4e; --brass:#b98a2e;
+        --disp:'Rokkitt', Georgia, serif; --body:'Courier Prime', 'Courier New', monospace; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); font:400 1.02rem/1.6 var(--body); background:var(--paper);
+       background-image:linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+       background-size:48px 48px; background-position:center top; }
+a { color:var(--roof); }
+img { max-width:100%; display:block; }
+.top { border-bottom:2px solid var(--ink); background:var(--sheet); }
+.top div { max-width:1100px; margin:0 auto; padding:.7rem 1.25rem; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+.top a { font-weight:700; text-decoration:none; }
+.top a.brand { font:800 1.25rem/1.2 var(--disp); color:var(--ink); }
+main { max-width:1100px; margin:0 auto; padding:0 1.25rem 3rem; }
+.page { margin-top:2rem; background:var(--sheet); border:2px solid var(--ink); padding:1.5rem 1.7rem; box-shadow:6px 6px 0 var(--line); }
+.cover { text-align:center; }
+.cover img { border:2px solid var(--ink); margin:1.2rem auto 0; }
+.cover .for { color:var(--soft); font-weight:700; letter-spacing:.14em; text-transform:uppercase; font-size:.85rem; }
+h1 { font:800 clamp(2.8rem, 10vw, 5rem)/.95 var(--disp); margin:.4rem 0 .2rem; }
+h1 i { font-style:normal; color:var(--roof); }
+.cover h2 { font:800 1.5rem/1.2 var(--disp); margin:.4rem 0 0; }
+.cover h2::before { display:none; }
+h2 { font:800 1.6rem/1.15 var(--disp); margin:0 0 .6rem; }
+h2::before { content:attr(data-n); display:inline-block; min-width:2.1rem; margin-right:.7rem; padding:.05rem .45rem;
+             background:var(--roof); color:#fff; text-align:center; font-size:1.15rem; vertical-align:.1rem; }
+h3 { font:800 1.15rem/1.2 var(--disp); color:var(--field); margin:1.3rem 0 .4rem; }
+p { margin:.6rem 0; }
+ol, ul { padding-left:1.3rem; } li { margin:.3rem 0; }
+table { border-collapse:collapse; width:100%; margin:.8rem 0; font-size:.96rem; }
+th, td { text-align:left; padding:.4rem .7rem .4rem 0; border-bottom:1px dashed var(--line); vertical-align:top; }
+th { color:var(--soft); font-size:.82rem; letter-spacing:.08em; text-transform:uppercase; border-bottom:1px solid var(--ink); }
+td:first-child { font-weight:700; white-space:nowrap; }
+td.n, th.n { text-align:right; white-space:nowrap; }
+kbd { background:var(--paper); border:1px solid var(--ink); padding:0 .35rem; font:700 .85rem var(--body); }
+.memo { border:1px dashed var(--ink); border-left:.4rem solid var(--roof); background:var(--paper); padding:.8rem 1rem; margin:1rem 0; }
+figure { margin:1rem 0; }
+figure img { border:2px solid var(--ink); image-rendering:pixelated; width:100%; background:#000; }
+figcaption { font-size:.9rem; color:var(--soft); margin-top:.4rem; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+@media (max-width:600px) { .two { grid-template-columns:1fr; } .page { padding:1.2rem 1rem; } }
+.contents { columns:2; column-gap:2rem; list-style:none; padding:0; }
+.contents a { text-decoration:none; font-weight:700; }
+.log td { height:2.1rem; }
+.printnote { color:var(--soft); font-size:.9rem; }
+footer { max-width:1100px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-size:.92rem; color:var(--soft); }
+
+@page { size:A5; margin:14mm; }
+@media print {
+  body { background:#fff; font-size:10pt; }
+  .top, .printnote { display:none; }
+  .page { break-before:page; margin-top:0; border:0; box-shadow:none; padding:0; background:#fff; }
+  .cover { break-before:auto; }
+  h2, h3 { break-after:avoid; } figure, tr, .memo { break-inside:avoid; }
+  figure img { width:72%; margin:0 auto; } .two figure img { width:100%; }
+  a { color:inherit; text-decoration:none; }
+}
+</style>
+<style>
+.tabs { display:flex; flex-wrap:wrap; gap:.5rem; margin:1rem 0; }
+.tabs button { font:700 1rem/1 var(--body); color:var(--ink); background:var(--paper); border:2px solid var(--ink); padding:.6rem .9rem; cursor:pointer; box-shadow:3px 3px 0 var(--line); }
+.tabs button[aria-selected="true"] { background:var(--roof); color:#fff; box-shadow:none; }
+.sheetimg img, .tiles img { height:auto; }
+.sheetimg img { image-rendering:auto; background:var(--sheet); }
+.tiles { display:grid; grid-template-columns:minmax(0,300px) 1fr; gap:1.5rem; align-items:start; }
+@media (max-width:700px) { .tiles { grid-template-columns:1fr; } }
+.tiles img { image-rendering:auto; border:2px solid var(--ink); }
+</style>
+</head>
+<body>
+
+<div class="top"><div>
+  <a class="brand" href="./">Lot &amp; Block</a>
+  <a href="./#play">Play the game</a>
+  <a href="manual.html">The manual</a>
+  <a href="maps.html">Survey maps</a>
+  <a href="models.html">Models to print</a>
+  <a href="strategy.html">Strategy guide</a>
+</div></div>
+
+<main>
+
+<section class="page">
+  <h2 data-n="1">A strategy guide</h2>
+  <div class="memo"><b>This page gives answers away.</b> Lot &amp; Block is meant to be worked out by playing. If you would rather do that, read <a href="manual.html">the manual</a> and stop here.</div>
+  <p>This guide comes from simulated games. The game's rules also exist as a Python program, the one the cartridge is tested against, and simulated players have played it thousands of times to set the game's numbers. Each simulated player follows one fixed habit for 25 years. The table on <a href="#table">page 5</a> is what sixteen games of each came to, on NORMAL, and the advice comes from it.</p>
+</section>
+
+<section class="page">
+  <h2 data-n="2">A block plan that works</h2>
+  <p>The planner lays every block out the same way, and reaches a city in all sixteen games.</p>
+  <table>
+    <tr><th>Row of the block</th><th>What goes there</th></tr>
+    <tr><td>1</td><td>Lots</td></tr>
+    <tr><td>2</td><td>A road, the whole width</td></tr>
+    <tr><td>3</td><td>Lots</td></tr>
+    <tr><td>4</td><td>The four services, with gaps between them</td></tr>
+    <tr><td>5</td><td>Lots</td></tr>
+    <tr><td>6</td><td>A road, the whole width</td></tr>
+    <tr><td>7</td><td>Lots</td></tr>
+    <tr><td>8</td><td>A power station, when one is needed</td></tr>
+  </table>
+  <p>Every lot touches a road. Houses fill each row from the left and shops and works from the right, so a works is never beside a house until the row is full. The <a href="maps/lot-and-block-planning-pad.pdf">planning pad</a> has a blank block to draw your own on.</p>
+  <h3>The order of building</h3>
+  <ol>
+    <li>One road and the power station first. Then mark a few lots of whatever NEED shows.</li>
+    <li>Keep marking what NEED asks for, a few lots a month, and no more. Lots nobody builds on earn nothing, and their road costs $4 a lot every year.</li>
+    <li>Add the block's services once it has houses to serve.</li>
+    <li>When the block is full, start the next one beside it. A neighbour is inside the reach of the first block's services when they rise in rank.</li>
+  </ol>
+</section>
+
+<section class="page">
+  <h2 data-n="3">What the habits cost</h2>
+  <h3>Building too fast</h3>
+  <p>The hasty player marks lots faster than the town wants them and keeps nothing back. It makes a city in ten games of sixteen and ends with about $700. Roads and stations cost money every year whether or not anyone has moved in. This is the commonest way to do badly without going bankrupt.</p>
+  <h3>Works beside houses</h3>
+  <p>A house beside a works stays at size 1 and can fall sick. The careless player loses about a sixth of its people and a quarter of its money to this.</p>
+  <h3>Skipping services</h3>
+  <p>Without a school a house stops at size 2, so a town with no schools has to be half as big again to hold 200 people. With no services at all, four games in sixteen made a city, and a game without safety has about a hundred fires. Schools alone are enough for a city and good money. Parks alone nearly are. But either one fails ALL ROUND, and schools without health bring a great deal of sickness.</p>
+  <h3>Houses and nothing else</h3>
+  <p>People do not come where there is no work. The town reaches five people and goes bankrupt.</p>
+  <h3>Sitting on the money</h3>
+  <p>The miser keeps $1,000 back and builds no services. It ends with 122 people. Money in the funds earns nothing; lots that people want earn tax.</p>
+</section>
+
+<section class="page">
+  <h2 data-n="4">Tax</h2>
+  <ul>
+    <li><b>5 is the rate to grow at.</b> It is where the game starts, and the planner never changes it.</li>
+    <li><b>Low tax does not pay at any time.</b> At 3 the tax barely covers the upkeep, so there is nothing to build with: the town stalls at about 30 people, and one game in four ends bankrupt. Dropping to 3 once rich gives the same city in the same year and $3,400 less.</li>
+    <li><b>7 is money sooner and a smaller town.</b> At 6 or more nothing grows to size 3. Held at 7 all game, the city comes three years later and three games in sixteen miss it, but the funds come close to the most the counter holds.</li>
+    <li><b>The best line found:</b> grow at 5, and raise the rate to 7 once the funds pass $3,000. The city still comes in year 20, with about 20 fewer people, and the funds reach $9,949.</li>
+    <li><b>Starting at 7 and dropping to 5</b> at $3,000 gave the earliest city, year 18, and the most people.</li>
+    <li><b>9 never makes a city.</b> The town stays under 100 people.</li>
+  </ul>
+</section>
+
+<section class="page" id="table">
+  <h2 data-n="5">The table</h2>
+  <p>Sixteen games of each player on NORMAL. "City" is how many of the sixteen reached 200 people by year 25, and the year is the usual one. People and money are the averages at the end of year 25.</p>
+  <table>
+    <tr><th>Player</th><th>Habit</th><th class="n">City</th><th class="n">Year</th><th class="n">People</th><th class="n">Money</th></tr>
+    <tr><td>Planner</td><td>Follows NEED, keeps works away from houses, gives every block all four services, tax at 5</td><td class="n">100%</td><td class="n">20</td><td class="n">294</td><td class="n">$6,057</td></tr><tr><td>Slow planner</td><td>The same, building more slowly</td><td class="n">100%</td><td class="n">22</td><td class="n">242</td><td class="n">$6,406</td></tr><tr><td>Tax to 7 once rich</td><td>The planner, raising tax to 7 when the funds pass $3,000</td><td class="n">100%</td><td class="n">20</td><td class="n">272</td><td class="n">$9,949</td></tr><tr><td>Tax 7 first, then 5</td><td>Starts at 7 and drops to 5 at $3,000</td><td class="n">100%</td><td class="n">18</td><td class="n">331</td><td class="n">$8,674</td></tr><tr><td>Tax 7 throughout</td><td></td><td class="n">81%</td><td class="n">23</td><td class="n">220</td><td class="n">$9,949</td></tr><tr><td>Tax to 3 once rich</td><td></td><td class="n">100%</td><td class="n">20</td><td class="n">296</td><td class="n">$2,652</td></tr><tr><td>Tax 3 throughout</td><td></td><td class="n">0%</td><td class="n"></td><td class="n">31</td><td class="n">$256</td></tr><tr><td>Tax 9 throughout</td><td></td><td class="n">0%</td><td class="n"></td><td class="n">82</td><td class="n">$7,410</td></tr><tr><td>Careless</td><td>Puts works beside houses</td><td class="n">87%</td><td class="n">22</td><td class="n">248</td><td class="n">$4,457</td></tr><tr><td>Hasty</td><td>Marks lots faster than the town asks for and spends to the last dollar</td><td class="n">62%</td><td class="n">21</td><td class="n">226</td><td class="n">$726</td></tr><tr><td>Late power</td><td>Builds the first power station late</td><td class="n">100%</td><td class="n">20</td><td class="n">295</td><td class="n">$6,176</td></tr><tr><td>Schools only</td><td></td><td class="n">100%</td><td class="n">20</td><td class="n">260</td><td class="n">$8,819</td></tr><tr><td>Parks only</td><td></td><td class="n">93%</td><td class="n">21</td><td class="n">244</td><td class="n">$9,260</td></tr><tr><td>No services</td><td></td><td class="n">25%</td><td class="n">25</td><td class="n">186</td><td class="n">$7,352</td></tr><tr><td>Miser</td><td>No services, and never lets the funds fall under $1,000</td><td class="n">6%</td><td class="n">25</td><td class="n">122</td><td class="n">$2,800</td></tr><tr><td>Houses only</td><td>Never marks a shop or a works</td><td class="n">0%</td><td class="n"></td><td class="n">5</td><td class="n">$0, bankrupt</td></tr>
+  </table>
+  <p>The simulated players are simple. They build one fixed plan, never use levees and never look at the map, so a person can do better than the best of them. <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/grow-test/tools/tune.py">The program that plays them</a> is in the game's repository, and <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/MAKING-OF.md">the making-of</a> tells how they were used to set the game's numbers.</p>
+</section>
+
+<section class="page">
+  <h2 data-n="6">By focus</h2>
+  <table>
+    <tr><th>Focus</th><th>What the results say</th></tr>
+    <tr><td>MONEY</td><td>An A needs $8,000. The plain planner ends on about $6,000, a B. Raising tax to 7 once rich reaches the A. So do schools only, and parks only, by saving the upkeep of the rest</td></tr>
+    <tr><td>LEARNING</td><td>A school in every block of houses, and stay out of debt. Every player that built schools got an A</td></tr>
+    <tr><td>LEISURE</td><td>The same with parks, which are the cheapest service to build and to keep</td></tr>
+    <tr><td>ALL ROUND</td><td>The worst of four grades, so nothing can be skipped. The planner gets an A with all four services in every block and the tax left alone. The hasty player's empty funds pull it down to a B</td></tr>
+  </table>
+</section>
+</main>
+
+<footer>
+  Lot &amp; Block is a <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> game for the Atari 2600, made with the help of generative AI models: <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/AI-USE.md">how</a>.
+  Atari and Atari 2600 are trademarks of their owner, which has no part in this.
+</footer>
+
+</body>
+</html>
