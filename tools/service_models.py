@@ -38,11 +38,12 @@ def grid(pic):
     return [[ch == "#" for ch in row] for row in town.PICS[pic].strip().split("\n")]
 
 
-def mesh(cells, ox=0.0):
+def mesh(cells, ox=0.0, dot=DOT):
     """Triangles of a block of columns: cells[row][col] is each one's height.
     Row 0 is the top of the picture, which is the far side of the tile."""
     rows, cols = len(cells), len(cells[0])
-    tris = []
+    cuts = sorted({v for row in cells for v in row})       # every height there is: walls are cut at each,
+    tris = []                                               # so that they meet their neighbours edge to edge
 
     def quad(a, b, c, d):                       # corners anticlockwise seen from outside
         tris.extend(((a, b, c), (a, c, d)))
@@ -53,15 +54,15 @@ def mesh(cells, ox=0.0):
     for r in range(rows):
         for c in range(cols):
             z = cells[r][c]
-            x0, x1 = ox + c * DOT, ox + (c + 1) * DOT
-            y1, y0 = (rows - r) * DOT, (rows - r - 1) * DOT
+            x0, x1 = ox + c * dot, ox + (c + 1) * dot
+            y1, y0 = (rows - r) * dot, (rows - r - 1) * dot
             quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z))            # top
             quad((x0, y0, 0), (x0, y1, 0), (x1, y1, 0), (x1, y0, 0))            # bottom
             for nz, p, q in ((h(r, c + 1), (x1, y0), (x1, y1)), (h(r, c - 1), (x0, y1), (x0, y0)),
                              (h(r - 1, c), (x1, y1), (x0, y1)), (h(r + 1, c), (x0, y0), (x1, y0))):
-                levels = [nz] + ([BASE] if nz < BASE < z else []) + [z]
-                for lo, hi in zip(levels, levels[1:]):      # a wall down to the lower neighbour, cut at the base's top
-                    if lo < hi:                             # so that it meets its neighbours' walls edge to edge
+                levels = [nz] + [v for v in cuts if nz < v < z] + [z]
+                for lo, hi in zip(levels, levels[1:]):      # a wall down to the lower neighbour
+                    if lo < hi:
                         quad((p[0], p[1], lo), (q[0], q[1], lo), (q[0], q[1], hi), (p[0], p[1], hi))
     return tris
 
