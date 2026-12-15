@@ -13,14 +13,13 @@ B_STEP_TICKS    = 27            ; one step of the rules: about 19 ticks at most 
                                 ; and 3 more at the end of a row of blocks, when what the services serve is turned over
 B_FLOOD_TICKS   = 33            ; and in the month of a big flood, when a building looks two lots off: about 6 more (at 22 a frame ran long)
 B_SIM_TICKS     = 52            ; and the world's last lot, with the month's sums and the year's: 49.4 ticks at a city's year end, measured
-                                ; (at 44 that frame ran 5 lines long)
+                                ; (at 44 that frame ran 5 lines long; at 52, once a year's start asked whether a picture is due, 1 line)
                                 ; (the step grew by 2 with a service's look at its neighbours: at 25 a frame ran a line long)
 B_TEXT_TICKS    = TEXT_TICKS+10 ; half a line of text made of several pieces
 B_CARD_TICKS    = 29            ; a piece of the report card: 26.3 ticks at most, measured the same way
 B_SVC_TICKS     = 29            ; a service's step, from where the rules know the lot is one: 28.2 ticks in all for a hospital that
                                 ; changes rank and serves all eight rows of blocks, and 2.4 of them are behind it by then
 B_CAR_TICKS     = 21            ; a car's move: 17.6 ticks at most, measured in the test
-B_SPEED         = 120           ; a month is two seconds, or as long as a pass over the world takes
 
 ; Called once when the room is entered. The picture is already clear.
         SUBROUTINE
@@ -83,7 +82,11 @@ BlockWork
 .late   jsr BlockSwitches
         lda CARD
         beq .play
-        jsr CardInput           ; the report card or the survey map is up: the town waits
+        ldx #0                  ; the report card or the survey map is up: the town waits,
+        lda #SL_OFFICE          ; and the stick is read in the office's slice (office.inc)
+        jsr FarCall
+        bcc .units
+        jsr BlockFlip           ; carry: back to the town
         jmp .units
 .play   jsr BlockInput
         jsr BlockTick
@@ -95,10 +98,25 @@ BlockWork
         cmp #CARD_PIECES+1      ; the card, a piece a unit, until it is all drawn
         bcs .done
         bcc .piece
-.office cmp #OFFICE_SHOWN       ; the town office the same way
+.office cmp #OFFICE_SHOWN       ; the town office the same way, from its own slice
         beq .done
-        bne .piece
-.map    cmp #MAP_SHOWN          ; the survey map the same way
+        TIME_LEFT B_CARD_TICKS
+        bcc .done
+        ldx #1
+        lda #SL_OFFICE
+        jsr FarCall
+        jmp .units
+.map    cmp #FIN_FIRST
+        bcc .survey
+        cmp #FIN_SHOWN          ; the final grade's screen is the office's too
+        beq .done
+        TIME_LEFT B_CARD_TICKS
+        bcc .done
+        ldx #1
+        lda #SL_OFFICE
+        jsr FarCall
+        jmp .units
+.survey cmp #MAP_SHOWN          ; the survey map the same way
         beq .done
 .piece
         TIME_LEFT B_CARD_TICKS
@@ -130,8 +148,9 @@ BlockWork
         inc DX
         lda DX
         cmp #12
-        bcc .units
-        lda #0
+        bcs .dxend
+        jmp .units
+.dxend  lda #0
         sta DX
         inc DY
         jmp .units
@@ -186,15 +205,36 @@ BlockWork
         bcs .step
 .usual  TIME_LEFT B_STEP_TICKS
         bcc .out
-.step
-        lda #SL_SIM
+.step   lda SWX                 ; as a year starts, is a picture of the town due? (.snapq)
+        ora SWY
+        ora MON
+        beq .snapq
+.rule   lda #SL_SIM
         jsr FarCall
         lda TD
         asl
-        beq .rules
+        bne .out
+        jmp .rules
 .out    bit TD                  ; the time left over: a car's move, if one waits
-        bmi .car
-        rts
+        bpl .nocar
+        jmp .car
+.nocar  rts
+; As years 5 and 15 start a picture of the town is taken, for the final
+; grade's screen: the town waits about a second. (It is asked at a step, in
+; the step's own time: asked before the time was looked at, a city's year end
+; ran a line long.)
+.snapq  lda YEAR
+        cmp #SNAP_Y1
+        beq .snap
+        cmp #SNAP_Y2
+        bne .rule
+.snap   ldx #2
+        lda #SL_OFFICE
+        jsr FarCall
+        bcc .rule
+        lda #255                ; the month's wait is over, and stays so
+        sta MCLK
+        bne .out
 
 ; The TV type switch: colour is lamp yellow on black, black and white is
 ; the kit's green.
@@ -395,159 +435,6 @@ BlockPrevTool
         lda #NTOOLS-1
         sta TOOL
         bne .ok
-
-; The controls while the town office, the report card or the survey map is
-; up. RESET starts again. In the office the stick chooses a line and, on
-; the tax line, the rate; fire opens the line. On the card, fire puts the
-; block back. On the map, once it is
-; drawn, the stick moves the block's mark from block to block and fire goes
-; to the block marked.
-        SUBROUTINE
-CardInput
-        lda #0                  ; no tune while the town waits
-        sta AUDV1
-        lda btnNew
-        and #$01
-        beq .noreset
-        lda #ROOM_TITLE
-        sta nextroom
-        rts
-.noreset
-        lda CARD
-        bmi .map
-        cmp #OFFICE_FIRST
-        bcs .office
-        lda btnNew
-        bpl .stay
-.back   lda #0
-        sta CARD
-        jmp BlockFlip
-.stay   rts
-.office cmp #OFFICE_SHOWN       ; the town office, once it is drawn: DX is the line marked
-        bne .stay
-        lda btnNew
-        bpl .ostick
-        ldx DX                  ; fire: the tax line does nothing,
-        beq .stay
-        cpx #3
-        bcs .back               ; the last goes back to the town,
-        lda #0
-        sta DX
-        sta DY
-        lda #1                  ; and between them the report card
-        cpx #1
-        beq .open
-        lda #MAP_FIRST          ; and the survey map
-.open   sta CARD
-        rts
-.ostick lda joyNew
-        beq .stay
-        and #$20                ; down and up move the mark
-        beq .oup
-        lda DX
-        cmp #3
-        bcs .oup
-        inc DX
-.oup    lda joyNew
-        and #$10
-        beq .otax
-        lda DX
-        beq .otax
-        dec DX
-.otax   lda DX                  ; on the tax line, right and left move the rate,
-        bne .odraw
-        lda DEBT                ; unless the town is bankrupt
-        cmp #2
-        bcs .odraw
-        lda joyNew
-        bpl .oleft
-        lda RATE
-        cmp #9
-        bcs .oleft
-        inc RATE
-.oleft  bit joyNew
-        bvc .odraw
-        lda RATE
-        beq .odraw
-        dec RATE
-.odraw  lda #OFFICE_DYN         ; the marks and the rate again
-        sta CARD
-        rts
-.map    cmp #MAP_SHOWN
-        bne .stay
-        lda btnNew
-        bmi .back
-        inc BLINK               ; the mark blinks: it is on while bit 4 is 0
-        lda BLINK
-        and #$0F
-        bne .stick
-        jsr MapMark
-.stick  lda joyNew
-        beq .stay
-        lda BLINK
-        and #$10
-        bne .off
-        jsr MapMark             ; off, where it was
-.off    lda joyNew
-        bpl .nr
-        lda BX
-        cmp #NBX-1
-        bcs .nr
-        inc BX
-.nr     bit joyNew
-        bvc .nl
-        lda BX
-        beq .nl
-        dec BX
-.nl     lda joyNew
-        and #$20
-        beq .nd
-        lda BY
-        cmp #NBY-1
-        bcs .nd
-        inc BY
-.nd     lda joyNew
-        and #$10
-        beq .nu
-        lda BY
-        beq .nu
-        dec BY
-.nu     jsr MapMark             ; and on, where it is
-        lda #1
-        sta BLINK
-        lda #MAP_NAME           ; the block's name again
-        sta CARD
-        rts
-
-; MapMark: turn over the 12 by 8 dots of the block BX, BY on the survey map.
-; Two blocks are three column strips: an even block has a strip and the
-; left half of the next, an odd one the right half of a strip and the next.
-        SUBROUTINE
-MapMark lda BX
-        lsr
-        sta WX
-        asl
-        adc WX                  ; carry is clear: 3 x half the block
-        sta WX
-        lda BX
-        lsr
-        bcs .odd
-        ldx WX
-        lda #$FF
-        jsr MapXor
-        ldx WX
-        inx
-        lda #$F0
-        jmp MapXor
-.odd    ldx WX
-        inx
-        lda #$0F
-        jsr MapXor
-        ldx WX
-        inx
-        inx
-        lda #$FF
-        jmp MapXor
 
 ; BlockQueue: draw the lot at X, Y again soon. Lots off the block, and more
 ; than the queue holds, are let go.

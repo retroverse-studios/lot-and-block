@@ -50,6 +50,7 @@ The repository has more than 40 commits. Most are one step that I could play.
 | 16 | A manual |
 | 17 | A box and cartridge labels |
 | 18 | Survey maps, models to print, a strategy guide, a planning pad and a poster |
+| 19 | A last pass: a pace, a number for every random land, a map of what each service reaches, and a screen for the final grade with the town as it was |
 
 Most steps started with me playing the last one and saying what felt wrong.
 
@@ -83,6 +84,8 @@ Every step ran into the machine somewhere.
 - **Time.** The rules get what is left of each frame after the picture is drawn. Each new rule had to be measured.
 
 The cars show how this goes. The first version worked, and the test showed it made a full city run a third slower. The second version moved the cars into time the rules were not using. That run then found two older rules that had always been slightly over their time and had passed by luck. Each was measured and given the time it needs. A one-line idea took four builds.
+
+The last pass went the same way. I asked for four things I thought were small: a choice of pace, a number for a random land so it can be played again, a map of what each service reaches, and a proper screen for the final grade. For that last one I asked whether the game could keep pictures of the town early, midway and late, and show them at the end like a slide show. It can: each picture is the survey map's dots, kept in a memory bank of its own. The work was fitting it in. The block's part of the cartridge had three bytes free, so the town office moved to a part of its own. Asking "is a picture due?" at the start of each year cost seventeen cycles, and that made the year's end of a whole-world city run one TV line long. The test caught it; the question now gets asked inside time that was already set aside. The pace turned out to be a floor: it sets the least time a month may take, and a big city takes longer whatever it is set to. The manual says so.
 
 ## Tuning by the hundred
 

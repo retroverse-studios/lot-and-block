@@ -137,8 +137,10 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
     <tr><td>FOREST</td><td>Thick woods, a river across the south, a small lake</td></tr>
     <tr><td>CROSSING</td><td>Two wide rivers, one down the east and one across the north</td></tr>
     <tr><td>PLAINS</td><td>A few trees and no water, so no floods</td></tr>
-    <tr><td>RANDOM</td><td>A new land every game</td></tr>
+    <tr><td>RANDOM</td><td>A new land every game, one of the 256 numbered lands</td></tr>
+    <tr><td>NO. 000 to NO. 255</td><td>A land by its number. Push right once more from RANDOM, then left and right change the number. Hold the stick and the numbers run</td></tr>
   </table>
+  <p>Every RANDOM land has a number, and the town office shows it on its top line, as in <b>LAND NO. 137</b>. To play that land again, or to give it to a friend, choose the number here. After a RANDOM game its number is the one waiting to the right of RANDOM.</p>
   <p><a href="maps.html">The book of survey maps</a> shows each named land, screen by screen.</p>
   <h3>Picture</h3>
   <p>SOLID draws filled shapes, and flickers a little. SCANLINES draws every other line and does not flicker. Choose the one that looks better on your television.</p>
@@ -294,8 +296,18 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
 <section class="page" id="office">
   <h2 data-n="10">The town office</h2>
   <p>Choose the OFFICE tool and press the button. The town waits while the office is open.</p>
-  <figure><img src="assets/office.png" alt="The town office: a menu of TAX RATE 5%, REPORT CARD, SURVEY MAP and BACK TO TOWN, with MONEY BY YR 25 under it"><figcaption>The office. The line under the menu is your focus and when the final grade comes.</figcaption></figure>
-  <p>Up and down move the mark. On the TAX RATE line, left and right change the rate. On the other lines, the button opens them.</p>
+  <figure><img src="assets/office.png" alt="The town office: TOWN OFFICE and the land's name on the top line, then a menu of TAX RATE 5%, REPORT CARD, SURVEY MAP PLAIN, PACE NORMAL and BACK TO TOWN, with MONEY BY YR 25 under it"><figcaption>The office. The top line names the land. The line under the menu is your focus and when the final grade comes.</figcaption></figure>
+  <p>Up and down move the mark.</p>
+  <table>
+    <tr><th>Line</th><th>Left and right</th><th>Button</th></tr>
+    <tr><td>TAX RATE</td><td>Change the rate, 0 to 9</td><td></td></tr>
+    <tr><td>REPORT CARD</td><td></td><td>Opens the card</td></tr>
+    <tr><td>SURVEY MAP</td><td>Choose what the map shows: PLAIN, PARKS, SAFETY, SCHOOL or HEALTH</td><td>Opens the map</td></tr>
+    <tr><td>PACE</td><td>SLOW, NORMAL or FAST</td><td></td></tr>
+    <tr><td>BACK TO TOWN</td><td></td><td>Closes the office</td></tr>
+  </table>
+  <h3>Pace</h3>
+  <p>The pace is the least time a month may take: four seconds at SLOW, two at NORMAL, one at FAST. A game starts at NORMAL and you can change it whenever you like. A large town needs longer than that to work out its month, so the pace changes a small town most, and a very large city takes its own time at any pace.</p>
   <div class="two">
     <figure><img src="assets/card.png" alt="The report card: rank, people, shops, works, last year's tax and upkeep, four service grades, funds and a money grade"><figcaption>The report card of a town not yet founded.</figcaption></figure>
     <figure><img src="assets/map.png" alt="The survey map: a winding dotted river, a dotted lake and a short line of road"><figcaption>The survey map of RIVER BEND.</figcaption></figure>
@@ -312,11 +324,18 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
   <p>The MONEY grade starts at A and drops one for each of these: the year lost money; the town could not pay; the power stations cannot serve the town; the town has no more people than a year ago while it still has room for them.</p>
   <h3>The survey map</h3>
   <p>The whole world, one dot for each lot. Roads and everything built are lit, water is dotted, and bare land and woods are dark. The stick moves a mark from block to block, with the block's name underneath. Press the button and you are in that block: it is the quick way across the world.</p>
+  <h3>What a service reaches</h3>
+  <p>Set the SURVEY MAP line to PARKS, SAFETY, SCHOOL or HEALTH and open the map. Every block that service reaches is turned over: the block is lit, and what is built in it is dark. A block with houses that stays dark is a block to build that service in or next to. The reach is counted once a year, so a new building shows on this map after the year's end.</p>
 </section>
 
 <section class="page" id="grade">
   <h2 data-n="11">The final grade</h2>
-  <p>A month into year 25 the news shows the final grade, as in <b>FINAL: B</b>, with a fanfare. The office shows it from then on. The town plays on afterwards for as long as you like.</p>
+  <p>A month into year 25 a fanfare plays and the town gives way to a screen of its own: the year, <b>YOUR FINAL GRADE</b>, the grade and your focus.</p>
+  <div class="two">
+    <figure><img src="assets/final.png" alt="The final grade's screen: YEAR 25, YOUR FINAL GRADE, a letter, FOCUS and FIRE: BACK TO TOWN"><figcaption>The final grade.</figcaption></figure>
+    <figure><img src="assets/memory.png" alt="A picture of the whole town as dots, with THE TOWN IN YEAR 25 under it"><figcaption>The town as it was. This one is bare land with a river, a lake and a single building.</figcaption></figure>
+  </div>
+  <p>After a few seconds it shows the whole town as it was at the start of year 5, then year 15, then as it is in year 25, and comes round to the grade again. The cartridge keeps those pictures as you play; the town waits about a second while each is taken. Press the button to go back to the town. The office shows the grade from then on, and the town plays on for as long as you like.</p>
   <table>
     <tr><th>Focus</th><th>The final grade is</th></tr>
     <tr><td>MONEY</td><td>By the town's money: A from $8000, B from $6000, C from $4000, D from $2000</td></tr>
@@ -368,7 +387,8 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
   <ul>
     <li>The screen is black for a few seconds while a land is drawn.</li>
     <li>The survey map does not show woods, and a marked lot looks the same as a building.</li>
-    <li>A RANDOM land cannot be played a second time.</li>
+    <li>A numbered land has no name, and the book of survey maps shows the five named lands only.</li>
+    <li>The pictures of years 5 and 15 are shown once, with the final grade. They cannot be called up again.</li>
     <li>In a very large city a month takes longer than two seconds.</li>
   </ul>
   <p>Mistakes may remain. If you find one, please <a href="https://github.com/retroverse-studios/lot-and-block/issues">open an issue</a> or send a pull request.</p>

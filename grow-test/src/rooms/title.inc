@@ -5,7 +5,8 @@
 ;                                   Easy also starts with a small town laid out
 ;     FOCUS     MONEY               what the final grade, in year 25, is for:
 ;                                   money, learning, leisure or all round
-;     LAND      RIVER BEND          one of five lands, or RANDOM: a new one each game
+;     LAND      RIVER BEND          one of five lands, or RANDOM: a new one each game, or NO. 000 to NO. 255:
+;                                   right of RANDOM, any land by its number. The last RANDOM land's is there first
 ;     PICTURE   SOLID
 ;
 ; Up and down choose the line, left and right change it, fire starts. The
@@ -14,7 +15,7 @@
 ; scanlines, which do not: the kit draws both.
 
 T_TILE_TICKS    = 8             ; a tile of the picture: 5.8 ticks at most, measured by run_rom.py, and 2 to spare
-T_TEXT_TICKS    = TEXT_TICKS+4
+T_TEXT_TICKS    = TEXT_TICKS+10        ; the number's line is put together first
 
         SUBROUTINE
 TitleInit
@@ -36,10 +37,13 @@ TitleInit
         sta TFOC
         cmp #4
         bcs .fresh
-        ldx #S_LAND
+        ldx #S_LNUM
+        jsr StatRd
+        sta TNUM
+        inx                     ; S_LPICK
         jsr StatRd
         sta TLAND
-        cmp #NLANDS
+        cmp #NLANDS+1
         bcs .fresh
         ldx #S_PICT
         jsr StatRd
@@ -51,6 +55,7 @@ TitleInit
         lda #0
         sta TFOC
         sta TLAND
+        sta TNUM
         lda #1
         sta TPIC
 .set    lda TPIC
@@ -94,14 +99,29 @@ TitleWork
         ldx #S_FOCUS
         lda TFOC
         jsr StatWr
-        ldx #S_LAND
+        lda TLAND               ; a RANDOM land's number is how long the title was up
+        cmp #L_RANDOM
+        bne .numbd
+        lda TRND
+        sta TNUM
+.numbd  ldx #S_LPICK
         lda TLAND
         jsr StatWr
-        inx                     ; S_RSEED
-        lda TRND
+        dex                     ; S_LNUM
+        lda TNUM
+        jsr StatWr
+        ldx #S_LAND             ; to the room that draws it, a numbered land is a RANDOM one
+        lda TLAND
+        cmp #NLANDS
+        bcc .lkind
+        lda #L_RANDOM
+.lkind  jsr StatWr
+        inx                     ; S_RSEED: the number, and the number turned over
+        lda TNUM
         jsr StatWr
         inx
-        lda TRND+1
+        lda TNUM
+        eor #$FF
         jsr StatWr
         ldx #S_MAGIC
         lda #KEPT
@@ -112,7 +132,28 @@ TitleWork
         lda #ROOM_SEED
         sta nextroom
         rts
-.stick  lda joyNew
+.stick  lda TSEL                ; on a land's number, a stick held runs through the numbers
+        cmp #2
+        bne .norpt
+        lda TLAND
+        cmp #NLANDS
+        bne .norpt
+        lda joy
+        and #$C0
+        bne .held
+        sta TRPT
+        beq .norpt
+.held   inc TRPT
+        lda TRPT
+        cmp #26
+        bcc .norpt
+        lda #24                 ; after 24 frames, a step every other frame
+        sta TRPT
+        lda joy
+        and #$C0
+        ora joyNew
+        sta joyNew
+.norpt  lda joyNew
         and #$20                ; down: the next line
         beq .up
         lda TSEL
@@ -144,18 +185,30 @@ TitleWork
         sta flicker
         lda #$80
         bne .ask
-.land   bit joyNew              ; the land: RANDOM is the last
+.land   bit joyNew              ; the land: RANDOM is the last, and right of it are the numbers
         bpl .lleft
         lda TLAND
-        cmp #NLANDS-1
-        bcs .units
-        inc TLAND
+        cmp #NLANDS
+        bcc .linc
+        lda TNUM
+        cmp #255
+        beq .lnone
+        inc TNUM
+        bne .ldraw              ; always: it is not 0
+.linc   inc TLAND
         bne .ldraw
 .lleft  lda TLAND
-        beq .units
-        dec TLAND
+        beq .lnone
+        cmp #NLANDS
+        bcc .ldec
+        lda TNUM
+        beq .ldec               ; left of number 0 is RANDOM
+        dec TNUM
+        jmp .ldraw
+.ldec   dec TLAND
 .ldraw  lda #$20
         bne .ask
+.lnone  jmp .units
 .focus  bit joyNew              ; the focus: four of them
         bpl .fleft
         lda TFOC
@@ -269,9 +322,44 @@ TitleText
         ldx #>TitlePict
         bne .twelve
 .land   ldy TLAND
+        cpy #NLANDS
+        bcs .number
         lda #<LandNames
         ldx #>LandNames
         bne .twelve
+.number ldx #11                 ; NO. and the number, put together in TSTR
+        lda #" "
+.space  sta TSTR,x
+        dex
+        bpl .space
+        lda #"N"
+        sta TSTR
+        lda #"O"
+        sta TSTR+1
+        lda #"."
+        sta TSTR+2
+        lda TNUM
+        ldx #"0"
+.hund   cmp #100
+        bcc .tens
+        sbc #100
+        inx
+        bne .hund
+.tens   stx TSTR+4
+        ldx #"0"
+.ten    cmp #10
+        bcc .ones
+        sbc #10
+        inx
+        bne .ten
+.ones   stx TSTR+5
+        ora #"0"
+        sta TSTR+6
+        lda #TSTR
+        sta tptr
+        lda #0
+        sta tptr+1
+        jmp DrawStr
 .focus  ldy TFOC
         lda #<FocusNames
         ldx #>FocusNames

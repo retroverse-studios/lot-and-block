@@ -29,7 +29,7 @@ import town                         # noqa: E402
 RAM_WORLD = 1
 ROM = os.path.join(ROOT, "build", "growtown.bin")
 SYM = os.path.join(ROOT, "build", "growtown.sym")
-STATS = 0x380                               # the kept numbers, in the world's RAM bank
+STATS = 0x300                               # the kept numbers, in the world's RAM bank
 TOOL = {name: i for i, (name, _, _) in enumerate(town.TOOLS)}
 
 
@@ -74,6 +74,62 @@ def laid_out(lab):
     return took
 
 
+def memories(r):
+    lab = Lab(ROM, SYM)
+    start(lab)
+    lab.frames(200)
+    z = lambda n: lab.sym[n] & 0x7F
+    S = lambda n: lab.m.e3ram[RAM_WORLD][STATS + lab.sym[n]]
+    lab.m.ram[z("SPEED")] = 0
+    took, same, waited = [], [], []
+    for k, year in enumerate(town.SNAP_YEARS):
+        lab.m.ram[z("YEAR")] = year - 1
+        lab.m.ram[z("MON")] = 11
+        while not (lab.z("YEAR") == year and lab.z("MON") == 0):
+            lab.frame()
+        first = lab.n
+        while S("S_SNAPN") == k and lab.n - first < 600:
+            lab.frame()
+            if S("S_SNAPN") == k:
+                waited.append((lab.z("SWX"), lab.z("SWY")))
+        took.append(lab.n - first)
+        same.append(town.snap_dots(lab.m.e3ram[9 + k]) == town.map_dots(ram_world(lab)))
+    r.append((all(same) and set(waited) == {(0, 0)} and S("S_SNAPN") == 2,
+              f"as years {town.SNAP_YEARS[0]} and {town.SNAP_YEARS[1]} start a picture of the town is kept, the survey map's dots, "
+              f"and the town waits: {took[0]} and {took[1]} frames"))
+    lab.m.ram[z("YEAR")] = town.GOAL_YEAR - 1
+    lab.m.ram[z("MON")] = 11
+    while lab.z("CARD") != lab.sym["FIN_SHOWN"] and lab.n < 40000:
+        lab.frame()
+    grade = S("S_FINAL") - 1
+    focus = S("S_FOCUS")
+    def text():
+        return {row: lab.text(row, G) for row in (8, 24, 32, 48, 64, 72)}
+    want = town.final_text(0, grade, focus)
+    got = text()
+    r.append((all(got[row] == line for row, line in want.items()) and town.snap_dots(lab.m.e3ram[11]) == town.map_dots(ram_world(lab)),
+              "a month into year 25 the final grade has a screen of its own: " + " / ".join(" ".join(got[row].split()) for row in sorted(want))))
+    at = (lab.z("YEAR"), lab.z("MON"), lab.z("SWX"), lab.z("SWY"))
+    slides, times = [], []
+    for s in (1, 2, 3, 0):
+        first = lab.n
+        while not (S("S_SLIDE") == s and lab.z("CARD") == lab.sym["FIN_SHOWN"]) and lab.n - first < 900:
+            lab.frame()
+        times.append(lab.n - first)
+        want = town.final_text(s, grade, focus)
+        ok = all(lab.text(row, G) == line for row, line in want.items())
+        if s:
+            ok = ok and {d for d in lab.picture() if d[1] < 64} == town.snap_dots(lab.m.e3ram[8 + s])
+        slides.append(ok)
+    r.append((all(slides) and at == (lab.z("YEAR"), lab.z("MON"), lab.z("SWX"), lab.z("SWY")),
+              f"then the town in years 5, 15 and 25, each drawn from its picture, and the grade again, while the town waits: "
+              f"a screen every {min(times)} to {max(times)} frames ({slides})"))
+    lab.press(fire=True)
+    lab.frames(120)
+    r.append((lab.z("CARD") == 0 and lab.text(64, G) != town.FIN_FIRE and lab.text(72, G) != town.FIN_FIRE, "fire puts the block back"))
+    lab.finish(r)
+
+
 def main():
     lab = Lab(ROM, SYM)
     r = []
@@ -111,9 +167,9 @@ def main():
     for _ in range(len(town.LANDS)):
         lab.press("L")
     lab.frames(6)
-    want = [f"> LAND      {l[0]:<12}" for l in town.LANDS[1:]] + ["> LAND      RANDOM      "]
+    want = [f"> LAND      {l[0]:<12}" for l in town.LANDS[1:]] + ["> LAND      NO. 000     "]
     r.append((lands == want and title_text(lab)[2] == "> LAND      RIVER BEND  ",
-              "down again, the land: " + ", ".join(l[12:].strip() for l in lands[:-1]) + ", and back to the first"))
+              "down again, the land: " + ", ".join(l[12:].strip() for l in lands) + ", and back to the first"))
     lab.press("D"); lab.press("R"); lab.frames(6)
     scan = (title_text(lab)[2:], lab.z("flicker"))
     lab.press("L"); lab.press("U"); lab.press("U"); lab.press("U"); lab.press("U"); lab.frames(6)
@@ -228,7 +284,7 @@ def main():
 
     def office(line):
         """Open the town office and put the mark on a line: 0 tax, 1 report
-        card, 2 survey map, 3 back to the town."""
+        card, 2 survey map, 3 pace, 4 back to the town."""
         tool("OFFICE")
         for _ in range(3):
             frame(fire=True)
@@ -246,7 +302,7 @@ def main():
         raise SystemExit("the town office was never drawn")
 
     def office_text():
-        return [lab.text(row, G) for row in (8, 24, 32, 40, 48, 56)]
+        return [lab.text(row, G) for row in town.OFFICE_ROWS]
 
     def tax(by):
         """In the office, on the tax line: push the rate up or down one. -> done?"""
@@ -256,7 +312,7 @@ def main():
         return done
 
     def leave():
-        for _ in range(3 - lab.z("DX")):
+        for _ in range(4 - lab.z("DX")):
             push("D")
             office_wait()
         for _ in range(3):
@@ -285,8 +341,11 @@ def main():
         picture_ok("after the card")
         text_ok("and")
 
-    def map_ok():
-        """Ask for the survey map, move its mark, and go to the block marked."""
+    def map_ok(show=0):
+        """Ask for the survey map, move its mark, and go to the block marked.
+        With `show`, ask it for the blocks that service serves: the test
+        first says which blocks those are, to the cartridge and the model
+        alike, since this town has no services of its own."""
         shown = lab.sym["MAP_SHOWN"]
 
         def wait():
@@ -299,21 +358,33 @@ def main():
 
         def dots_ok():
             want = town.map_dots(t.w)
+            if t.show:
+                want ^= town.reach_dots(t.cover[t.show - 1])
             if not lab.z("BLINK") & 0x10:
                 want ^= town.block_dots(lab.z("BX"), lab.z("BY"))
             return {d for d in lab.picture() if d[1] < 64} == want
 
         def name():
-            return f"SURVEY MAP      BLOCK {'ABCDEFGH'[lab.z('BX')]}{lab.z('BY') + 1}"
+            what = f"{town.KINDS[town.SERVICES[t.show - 1]]} REACH" if t.show else "SURVEY MAP"
+            return f"{what:<16}BLOCK {'ABCDEFGH'[lab.z('BX')]}{lab.z('BY') + 1}"
 
         office(2)
+        if show:
+            for by, mask in enumerate((0x18, 0x3C, 0x7E, 0x99, 0x01, 0x80, 0x00, 0xFF)):
+                lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_COVER"] + 8 * (show - 1) + by] = t.cover[show - 1][by] = mask
+            for _ in range(show):
+                push("R"); office_wait()
+            t.show = show
+            r.append((office_text() == t.office(2) and lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_SHOW"]] == show,
+                      f"right on the map's line chooses what it shows: {office_text()[3].strip()!r}"))
         for _ in range(3):
             frame(fire=True)
         first = lab.n
         wait()
         took = lab.n - first
         at = (lab.z("SWX"), lab.z("SWY"))
-        r.append((dots_ok(), f"the survey map is the model's, a dot a lot, with the block marked; drawn in {took} frames"))
+        r.append((dots_ok(), (f"the map of {town.SHOWS[show]}: the blocks served are turned over, lit with what is built dark"
+                              if show else "the survey map is the model's, a dot a lot, with the block marked") + f"; drawn in {took} frames"))
         r.append((lab.text(64, G) == name() and lab.text(72, G) == "STICK: BLOCK    FIRE: GO",
                   f"under it: {lab.text(64, G)!r} and {lab.text(72, G)!r}"))
         seen = set()
@@ -324,11 +395,12 @@ def main():
                 seen.add("wrong")
         r.append((seen == {True, False}, "the mark blinks, and the map under it stays right"))
         was = (lab.z("BX"), lab.z("BY"))
-        push("R"); wait()
+        side = -1 if was[0] == town.NBX - 1 else 1
+        push("R" if side > 0 else "L"); wait()
         push("D"); wait()
         now = (lab.z("BX"), lab.z("BY"))
-        r.append((now == (was[0] + 1, was[1] + 1) and dots_ok() and lab.text(64, G) == name(),
-                  f"right and down move the mark a block: {lab.text(64, G)[16:]!r}"))
+        r.append((now == (was[0] + side, was[1] + 1) and dots_ok() and lab.text(64, G) == name(),
+                  f"{'right' if side > 0 else 'left'} and down move the mark a block: {lab.text(64, G)[16:]!r}"))
         for _ in range(9):
             push("R")
         for _ in range(9):
@@ -343,6 +415,14 @@ def main():
         r.append((lab.z("CARD") == 0 and (lab.z("BX"), lab.z("BY")) == (7, 0), "fire goes to the block marked"))
         picture_ok("there")
         text_ok("and")
+        if show:                        # and back to the plain map
+            office(2)
+            for _ in range(show + 1):
+                push("L"); office_wait()
+            t.show = 0
+            r.append((office_text() == t.office(2) and lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_SHOW"]] == 0,
+                      "left on the map's line, and once more than needed: PLAIN, and no further"))
+            leave()
 
     CARD_DONE = lab.sym["CARD_PIECES"] + 1
     laid_out(lab)
@@ -397,6 +477,7 @@ def main():
     r.append((lab.z("SPEED") == 120 and 119 <= per_month <= 124,
               f"a month, a pass over all 6,144 lots, is held to {per_month:.1f} frames: {per_month / 60:.1f} seconds"))
     lab.m.ram[lab.sym["SPEED"] & 0x7F] = 0      # from here as fast as the 6507 can, to keep the test short
+    t.pace = 2                                  # which the office calls FAST
     first, m0 = lab.n, t.year * 12 + t.mon
     months(3)
     flat = (lab.n - first) / (t.year * 12 + t.mon - m0)
@@ -423,6 +504,7 @@ def main():
     text_ok("then")
     card_ok("after three years")
     map_ok()
+    map_ok(2)
 
     # tax: up to 9, and no further
     office(0)
@@ -443,9 +525,36 @@ def main():
     refused = not tax(+1)
     r.append((t.rate == 9 == lab.z("RATE") and refused and office_text() == t.office(0),
               f"right on the tax line, four times: {office_text()[1].strip()!r}, and no higher"))
+    # the pace: a month takes at least 240 frames, 120 or 60
+    for _ in range(3):
+        push("D"); office_wait()
+    lab.m.ram[lab.sym["SPEED"] & 0x7F] = town.PACES[1][1]       # the test has had it at 0, to be quick
+    push("U"); office_wait(); push("D"); office_wait()          # so that the word is drawn again
+    t.pace = 1
+    words = [(office_text() == t.office(3), True, office_text()[4].split()[-1])]
+    for stick, pace in (("R", 2), ("R", 2), ("L", 1), ("L", 0), ("L", 0), ("R", 1)):
+        push(stick); office_wait()
+        t.pace = pace
+        words.append((office_text() == t.office(3), lab.z("SPEED") == town.PACES[pace][1], office_text()[4].split()[-1]))
+    r.append((all(w[0] and w[1] for w in words), "the pace's line, then right, right, left, left, left, right: " + ", ".join(w[2] for w in words)))
+    push("R"); office_wait()
+    t.pace = 2
     leave()
     r.append((lab.z("CARD") == 0, "BACK TO TOWN puts the block back"))
     picture_ok("after the office")
+    months(2)                               # to a month's start; the first is short by the time the office was up
+    first = lab.n
+    months(3)
+    fast = (lab.n - first) / 3
+    office(3)
+    push("L"); office_wait()
+    t.pace = 1
+    back = office_text() == t.office(3) and lab.z("SPEED") == town.PACES[1][1]
+    leave()
+    lab.m.ram[lab.sym["SPEED"] & 0x7F] = 0      # and flat out again, to keep the test short
+    t.pace = 2
+    # the pace is the least a month may take: a town this size needs more than FAST's 60 frames
+    r.append((59 <= fast < 100 and back, f"at FAST a month of this town is {fast:.1f} frames, where NORMAL's is 120; then back to NORMAL"))
     pop = t.pop
     while t.pop >= t.then[0] and t.year < 6:
         frame()
@@ -938,7 +1047,7 @@ def main():
         news = ""
         while not (t9.year == town.GOAL_YEAR and t9.mon == 2) and lab9.n < 90000:
             was = lab9.z("MON")
-            lab9.frame()
+            lab9.frame(fire=lab9.z("CARD") == lab9.sym["FIN_SHOWN"])       # the final grade's screen: fire, and on
             want = (lab9.z("YEAR"), lab9.z("MON"), lab9.z("SWX"), lab9.z("SWY"))
             while (t9.year, t9.mon, t9.x, t9.y) != want:
                 t9.step()
@@ -956,7 +1065,7 @@ def main():
         lab9.press(select=True)
     lab9.press(fire=True)
     lab9.frames(40)
-    r.append((lab9.text(56, G) == t9.office(0)[5] == f"LEISURE          FINAL {finals[-1][1]}", f"the office's last line: {lab9.text(56, G)!r}"))
+    r.append((lab9.text(56, G) == t9.office(0)[-1] == f"LEISURE          FINAL {finals[-1][1]}", f"the office's last line: {lab9.text(56, G)!r}"))
     lab9.finish(r)
 
     # the lands: each as the model draws it, and RANDOM from the number the
@@ -977,6 +1086,74 @@ def main():
             seeds.append(f"{water} water, {trees} trees")
     r.append((not wrong, "each land is drawn as the model draws it: " + ", ".join(l[0] for l in town.LANDS) + (f"; NOT {wrong}" if wrong else "")))
     r.append((seeds[0] != seeds[2] and seeds[1] != seeds[3], f"RANDOM is a different land when the title is up for a different time: numbers {seeds[0]} ({seeds[1]}) and {seeds[2]} ({seeds[3]})"))
+    # a land by its number: right of RANDOM, and a stick held runs through them
+    labn = Lab(ROM, SYM)
+    labn.frames(40)
+    for stick in "DD" + "R" * (len(town.LANDS) + 3):
+        labn.press(stick)
+    labn.frames(6)
+    three = title_text(labn)[2]
+    for _ in range(90):
+        labn.frame("R")
+    labn.frames(8)
+    ran = labn.z("TNUM")
+    for _ in range(700):
+        labn.frame("R")
+    labn.frames(8)
+    top = title_text(labn)[2]
+    for _ in range(140):
+        labn.frame("L")
+    labn.frames(8)
+    n = labn.z("TNUM")
+    line = title_text(labn)[2]
+    labn.press(fire=True)
+    laid_out(labn)
+    r.append((three == "> LAND      NO. 003     " and 20 < ran < 60 and top == "> LAND      NO. 255     "
+              and line == f"> LAND      NO. {n:03d}     " and 150 < n < 255,
+              f"right of RANDOM a land is chosen by its number: three pushes {three[12:].strip()!r}, held a second and a half NO. {ran:03d}, "
+              f"it stops at {top[12:].strip()!r}, and held left comes to {line[12:].strip()!r}"))
+    r.append((ram_world(labn) == town.world(town.L_RANDOM, town.number_seed(n)),
+              f"and land NO. {n:03d} is the land the model draws for that number"))
+    labn.frames(200)
+    for _ in range(town.T_OFFICE):
+        for _ in range(3):
+            labn.frame(select=True)
+        labn.frames(3)
+    labn.press(fire=True)
+    labn.frames(120)
+    first = labn.text(0, G)
+    r.append((first == f"TOWN OFFICE LAND NO. {n:03d}", f"the town office names the land: {first!r}"))
+    # a RANDOM land's number is kept: the office shows it, and after RESET it is right of RANDOM
+    labr = Lab(ROM, SYM)
+    labr.frames(211)
+    start(labr, "D", "D", *["R"] * town.L_RANDOM)
+    kept = labr.m.e3ram[RAM_WORLD][STATS:STATS + 256]
+    n = kept[labr.sym["S_LNUM"]]
+    same = ram_world(labr) == town.world(town.L_RANDOM, town.number_seed(n))
+    labr.frames(200)
+    for _ in range(town.T_OFFICE):
+        for _ in range(3):
+            labr.frame(select=True)
+        labr.frames(3)
+    labr.press(fire=True)
+    labr.frames(120)
+    first = labr.text(0, G)
+    labr.press(reset=True)
+    labr.frames(60)
+    was = title_text(labr)[2]
+    for stick in "DDR":
+        labr.press(stick)
+    labr.frames(6)
+    again = title_text(labr)[2]
+    labr.press(fire=True)
+    laid_out(labr)
+    r.append((same and first == f"TOWN OFFICE LAND NO. {n:03d}" and was == "  LAND      RANDOM      " and again == f"> LAND      NO. {n:03d}     "
+              and ram_world(labr) == town.world(town.L_RANDOM, town.number_seed(n)),
+              f"a RANDOM land has a number too: the office says {first[12:]!r}; after RESET the title says RANDOM, and one push right "
+              f"{again[12:].strip()!r}, which draws the same land again"))
+    labn.finish(r)
+    labr.finish(r)
+    memories(r)
     r.append((max(took) < 400, f"a land takes {min(took)} to {max(took)} frames to draw: {max(took) / 60:.1f} seconds at most"))
 
     # switched on with anything in memory, the console's and the cartridge's

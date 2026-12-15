@@ -56,8 +56,12 @@ TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 40), ("WORKS",
          ("POWER", POWER, 500), ("PARK", PARK, 50), ("SAFETY", FIRE, 200), ("SCHOOL", SCHOOL, 100), ("HEALTH", HEALTH, 150), ("LEVEE", LEVEE, 30), ("CLEAR", GRASS, 5),
          ("OFFICE", None, 0)]
 T_OFFICE = 11                # opens the town office: the tax, the report card and the survey map
-OFFICE = ["      TOWN OFFICE       ", "    TAX RATE       %    ", "    REPORT CARD         ",
-          "    SURVEY MAP          ", "    BACK TO TOWN        "]
+OFFICE = ["TOWN OFFICE             ", "    TAX RATE       %    ", "    REPORT CARD         ",
+          "    SURVEY MAP          ", "    PACE                ", "    BACK TO TOWN        "]
+OFFICE_ROWS = (0, 16, 24, 32, 40, 48, 56)       # where its lines are on the screen, the focus's last
+O_MAP, O_PACE = 3, 4                            # the lines with a word that left and right change
+SHOWS = ["PLAIN", "PARKS", "SAFETY", "SCHOOL", "HEALTH"]    # what the survey map shows: plain, or the blocks a service serves
+PACES = [("SLOW", 240), ("NORMAL", 120), ("FAST", 60)]      # the pace: the fewest frames a month takes
 MAX_SUM = 9999              # a year's tax, and its upkeep, are counted no higher
 START_FUNDS = 2000
 # The levels: a name, the money the town starts with, and whether the
@@ -481,6 +485,38 @@ class Rng:
         return self.s & 3
 
 
+SNAP_YEARS = (5, 15)            # as these years start a picture of the town is kept, and a third with the final grade
+FIN_FIRE = "   FIRE: BACK TO TOWN   "
+# The final grade's screens: the rows and lines of each.
+FIN_SLIDES = [[(8, f"{'YEAR ' + str(GOAL_YEAR):^24}"), (24, f"{'YOUR FINAL GRADE':^24}"), (48, "    FOCUS:              "),
+               (64, " " * 24), (72, FIN_FIRE)]] + [
+              [(64, f"{'THE TOWN IN YEAR ' + str(y):^24}"), (72, FIN_FIRE)] for y in SNAP_YEARS + (GOAL_YEAR,)]
+
+
+def final_text(slide, grade, focus):
+    """The text of the final grade's screen `slide`, row -> 24 characters."""
+    out = dict(FIN_SLIDES[slide])
+    if slide == 0:
+        out[32] = f"{'':11}{GRADES[grade]}{'':12}"
+        out[48] = out[48][:12] + f"{FOCUS[focus]:<12}"
+    return out
+
+
+def snap_dots(bank):
+    """The dots of a kept picture of the town: a RAM bank's first 768 bytes, 64 x the column strip + the row."""
+    return {(s * 8 + b, y) for s in range(12) for y in range(WH) for b in range(8) if bank[s * 64 + y] & (0x80 >> b)}
+
+
+def number_seed(n):
+    """The number a land numbered n, 0 to 255, is drawn from: n, and n turned over above it."""
+    return (n ^ 0xFF) << 8 | n
+
+
+def land_name(land, n=0):
+    """A land's name in the town office."""
+    return LANDS[land][0] if land < L_RANDOM else f"LAND NO. {n:03d}"
+
+
 def land_params(land, seed=None):
     """-> the chance, clumps, lakes, size, rivers of a land."""
     name, number, clumps, lakes, size, rivers = LANDS[land]
@@ -590,6 +626,13 @@ def map_dots(w):
             if w[y][x] & 15 in MAP_LIT or (w[y][x] == WATER and (x ^ y) & 1)}
 
 
+def reach_dots(cover):
+    """The dots of the blocks a service serves: the survey map turns them
+    over, so a served block is lit and what is built in it is dark. `cover`
+    is the service's row of Town.cover."""
+    return {d for by in range(NBY) for bx in range(NBX) if cover[by] >> bx & 1 for d in block_dots(bx, by)}
+
+
 def block_dots(bx, by):
     """The dots of block bx, by on the survey map."""
     return {(bx * BW + x, by * BH + y) for y in range(BH) for x in range(BW)}
@@ -674,6 +717,10 @@ class Town:
         self.grade = None                   # and its grade, 0 (A) to 4 (F)
         self.then = (0, 0, 0)               # people, shops and works at the last year's end
         self.won = 0                        # the year the town became a city, or 0
+        self.land = 0               # the land, of LANDS, and its number if it is the last: the office names it
+        self.lnum = 0
+        self.show = 0               # what the survey map shows, of SHOWS
+        self.pace = 1               # the pace, of PACES. It changes no rule: only how long the cartridge waits between months
         self.cover = [[0] * NBY for _ in SERVICES]  # blocks each service serves: a byte a row of blocks, bit bx
         self.cnext = [[0] * NBY for _ in SERVICES]  # and those seen this pass
         self.scnt = [[0, 0, 0] for _ in SERVICES]   # this pass's count of each service at each rank
@@ -749,7 +796,10 @@ class Town:
         """The town office's six lines, with the mark on item `line`. The last
         is the focus, and the final grade once it is given."""
         out = OFFICE[:]
+        out[0] = out[0][:12] + f"{land_name(self.land, self.lnum):<12}"
         out[1] = out[1][:18] + f"{self.rate}%" + out[1][20:]
+        out[O_MAP] = out[O_MAP][:16] + f"{SHOWS[self.show]:<6}  "
+        out[O_PACE] = out[O_PACE][:16] + f"{PACES[self.pace][0]:<6}  "
         out[1 + line] = "  > " + out[1 + line][4:]
         out.append(f"{FOCUS[self.focus]:<12}" + (f"    BY YR {GOAL_YEAR:02d}" if self.final is None else f"     FINAL {GRADES[self.final]}"))
         return out
@@ -1137,6 +1187,20 @@ def main(out):
         f.write("OfficeFocus\n")
         for name in FOCUS:
             f.write(f'        .byte "{name:<12}"\n')
+        f.write("OfficeLands\n")
+        for land in range(len(LANDS)):
+            f.write(f'        .byte "{(land_name(land)[:9] if land == L_RANDOM else land_name(land)):<12}"\n')
+        f.write("; The final grade's screens: where each one's lines start, how many halves it has, their rows and the text.\n")
+        firsts = [sum(len(s) for s in FIN_SLIDES[:i]) for i in range(len(FIN_SLIDES))]
+        f.write("FinLine0 .byte " + ", ".join(str(n) for n in firsts) + "\n")
+        f.write("FinHalves .byte " + ", ".join(str(2 * len(s)) for s in FIN_SLIDES) + "\n")
+        f.write("FinRows .byte " + ", ".join(str(row) for s in FIN_SLIDES for row, _ in s) + "\n")
+        f.write("FinText\n")
+        for s in FIN_SLIDES:
+            for row, line in s:
+                assert len(line) == 24, line
+                f.write(f'        .byte "{line[:12]}", "{line[12:]}"\n')
+        f.write(f"SNAP_Y1 = {SNAP_YEARS[0]}\nSNAP_Y2 = {SNAP_YEARS[1]}\n")
         f.write(f'OfficeBy .byte "    BY YR {GOAL_YEAR:02d}", "     FINAL  "\n')
     with open(os.path.join(out, "names.inc"), "w") as f:
         f.write("; Written by tools/town.py. A tool's line is 12 characters, a kind's name 10.\nToolName\n")

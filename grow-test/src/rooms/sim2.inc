@@ -243,6 +243,8 @@ SimFinal
         lda TD
         ora #$14
         sta TD
+        lda #FIN_FIRST          ; and the final grade's own screen comes up (office.inc)
+        sta CARD
 .out    rts
 .fix    cmp #NO_GRADE
         bcc .f

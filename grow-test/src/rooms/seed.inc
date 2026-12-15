@@ -481,6 +481,12 @@ SeedStats
         dex
         cpx #S_SUBJ
         bcs .none
+        ldx #S_SHOW             ; the map shows the plain world
+        lda #0
+        jsr StatWr
+        ldx #S_SNAPN            ; and no picture of the town is taken yet
+        ldy #S_SLIDE+1
+        jsr StatZero
         ldx #S_GRADE
         lda #NO_GRADE
         jmp StatWr

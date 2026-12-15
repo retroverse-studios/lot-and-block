@@ -34,7 +34,7 @@ On the title screen, up and down choose a line, left and right change it, and fi
 
 Michael agreed these on 2026-12-13. PICTURE is SOLID, which flickers, or SCANLINES, which do not.
 
-FOCUS is what the game is about. A month into year 25 the town gets a final grade, A to F, and the focus says what for. The news line shows it (`FINAL:  B`), and the town plays on.
+FOCUS is what the game is about. A month into year 25 the town gets a final grade, A to F, and the focus says what for. It has a screen of its own (below, The final grade's screen), the news line shows it too (`FINAL:  B`), and the town plays on.
 
 | Focus | The final grade |
 | --- | --- |
@@ -43,7 +43,7 @@ FOCUS is what the game is about. A month into year 25 the town gets a final grad
 | LEISURE | The report card's LEISURE grade; F if the town is in debt |
 | ALL ROUND | The worst of MONEY, SAFE, LEARN and LEISURE on the report card |
 
-LAND is the ground the game is played on. Five are always the same, and RANDOM is a new one each game.
+LAND is the ground the game is played on. Five are always the same, RANDOM is a new one each game, and right of RANDOM are `NO. 000` to `NO. 255`: any of the 256 lands RANDOM can draw, by its number. Left and right change the number, and a stick held runs through them.
 
 | Land | What it has |
 | --- | --- |
@@ -56,7 +56,7 @@ LAND is the ground the game is played on. Five are always the same, and RANDOM i
 
 ![The survey map of CROSSING: two wide rivers](shots/map-crossing.png) ![The survey map of LAKELAND: five lakes](shots/map-lakeland.png)
 
-No map is stored in the cartridge. It draws each land from a number: clumps of woods, then lakes, then rivers that wander inside a band. A named land has its own number; RANDOM takes its number from how long the title screen was up, so it is different every game. Nothing is drawn across the block the game starts in. Michael asked for a choice of lands with one random, on 2026-12-13, so that games differ and each land asks for a different town.
+No map is stored in the cartridge. It draws each land from a number: clumps of woods, then lakes, then rivers that wander inside a band. A named land has its own number; RANDOM takes a number from 0 to 255 from how long the title screen was up, so it is different most games. The town office shows the number (`LAND NO. 137`), and after a RANDOM game it is the number waiting right of RANDOM on the title, so a good land can be played again or passed on. Michael asked for this on 2026-12-15. Nothing is drawn across the block the game starts in. Michael asked for a choice of lands with one random, on 2026-12-13, so that games differ and each land asks for a different town.
 
 **Land value.** A house with water, woods or a park on one of its four sides has a view. Its name shows a plus, `HOUSE +2`, and its size counts twice for tax. So the riverbank is worth building on, a flood can take it away, and clearing woods for houses costs the houses beside them their view. A house notices a change beside it the next time it is looked at for growing, which can take a few months.
 
@@ -97,16 +97,27 @@ On the normal level you start on bare land with $2000. Nothing is built until yo
 Fire with the OFFICE tool opens it over the block:
 
 ```
-      TOWN OFFICE
+TOWN OFFICE RIVER BEND
 
   > TAX RATE      5%
     REPORT CARD
-    SURVEY MAP
+    SURVEY MAP  PLAIN
+    PACE        NORMAL
     BACK TO TOWN
 MONEY           BY YR 25
 ```
 
-Up and down move the mark. On the tax line, left and right change the rate, 0% to 9%; it starts at 5%. Fire on another line opens it. Fire on the report card, or on a block of the map, goes back to the town. The last line is the focus chosen on the title, and when the final grade comes; after that it shows the grade, as in `MONEY            FINAL B`. The office is there so that the strip of tools holds only things to build, however many buildings are added later.
+Up and down move the mark. The top line names the land. On the tax line, left and right change the rate, 0% to 9%; it starts at 5%. On the map's line they choose what the map shows: PLAIN, or the reach of PARKS, SAFETY, SCHOOL or HEALTH. On the pace's line they choose SLOW, NORMAL or FAST. Fire on the card's line, the map's or the last opens it.
+
+**Pace** is the least a month may take: 240 frames at SLOW, 120 at NORMAL (what the game had before), 60 at FAST. It is a floor and not a speed: the test's town of a few blocks gets its 60 frames at FAST, and a whole-world city needs about 12 seconds a month whatever the pace.
+
+**A service's reach.** With the map's line on a service, the survey map turns over every block that service serves: the block is lit and what is built in it is dark. It reads the same numbers the rules use, which are counted at the year's end. This is for the player who could not see why a block was unserved. Fire on the report card, or on a block of the map, goes back to the town. The last line is the focus chosen on the title, and when the final grade comes; after that it shows the grade, as in `MONEY            FINAL B`. The office is there so that the strip of tools holds only things to build, however many buildings are added later.
+
+### The final grade's screen
+
+A month into year 25 the block gives way to a screen with the year, YOUR FINAL GRADE, the grade and the focus. After about four seconds it shows the town at the start of year 5, then of year 15, then in year 25, and the grade again, round and round until fire, which puts the block back. Michael asked for the grade to mark the end, and for a slide show of the town early, midway and late, on 2026-12-15.
+
+The pictures are the survey map's dots, a bit a lot, 768 bytes each, in three RAM banks of their own (9, 10 and 11), so the cartridge now asks for 12K of RAM where it asked for 9K. A picture is taken a few bytes a frame in the time the rules would have had; the town waits for it, about a second and a half.
 
 The rules, each with what it is for. The numbers were first guesses, then tuned with simulated players: see How the numbers were checked and tuned, below. Where a later row changes an earlier one (fire houses became SAFETY, ranks are earned by people), the later row is the rule.
 
@@ -225,7 +236,7 @@ Michael played the tuned build on 2026-12-15 and kept the numbers. The table of 
 - The people shown stop making sense past 9,999. A town would need over 3,300 full house lots to get there.
 - Power stations are counted to 255, so no more than 12,240 sizes of building can have power.
 - A year's tax and a year's upkeep are each counted to $9,999 and no higher.
-- The cartridge now uses 9K of its RAM. It has not been tried on a Harmony or UnoCart.
+- The cartridge now uses 12K of its RAM. It has not been tried on a Harmony or UnoCart.
 
 ## How it is made
 

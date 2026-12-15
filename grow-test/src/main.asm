@@ -14,6 +14,7 @@ SL_CARD         = 3             ; the report card, called from the block's room 
 SL_SEED         = 4             ; the room that lays out the world
 SL_SIM2         = 6             ; the rules' sums that come once a month or less
 SL_TEXT         = 5             ; the two lines of text under the block, called from the block's room
+SL_OFFICE       = 7             ; the stick, while the office, the card or the map is up: called from the block's room
 
 KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
@@ -49,8 +50,9 @@ NBY             = 8
 BANK_UNITS      = 24            ; a bank's lots, 32 at a time
 
 ; The town's kept numbers, in the world's first RAM bank after its lots: the
-; last year's end, for the report card. StatRd and StatWr reach them.
-STATS           = $F380
+; last year's end, for the report card. StatRd and StatWr reach them. A bank
+; is 1K and the lots take 768 bytes of it, so there are 256 kept numbers.
+STATS           = $F300
 S_YPOP          = 0             ; people, shops and works at the last year's end, 16 bits each
 S_YSHOPS        = 2
 S_YWORKS        = 4
@@ -80,10 +82,27 @@ S_LUCK          = 117           ; this year's windfall: 0 none, 1 a boom year, 2
 S_CAR           = 118           ; 8 bytes: the four cars, two each (cars.inc)
 S_CRND          = 126           ; the cars' chance
 S_CARN          = 127           ; and whose turn it was
-        IF S_CARN > 127
-            ECHO "the kept numbers have 128 bytes"
+S_SHOW          = 128           ; what the survey map shows: 0 plain, 1 to 4 the blocks a service serves
+S_LNUM          = 129           ; the land's number, 0 to 255: what a RANDOM land was drawn from, or the one chosen. Kept with the level
+S_LPICK         = 130           ; the land as the title showed it: 0 to NLANDS-1, or NLANDS, a land chosen by its number
+S_SNAPN         = 131           ; pictures of the town taken so far: 0 to 2
+S_SNAPX         = 132           ; where the picture being taken has reached: the column strip, and the row
+S_SNAPY         = 133
+S_SLIDE         = 134           ; the final grade's screen: 0 the grade, 1 to 3 the town in years 5, 15 and 25
+RAM_SNAP        = 9             ; three RAM banks, a picture of the town each: 768 bytes, a bit a lot
+B_SNAP_TICKS    = 14            ; timer ticks a byte of a picture needs
+FIN_FIRST       = $C0           ; CARD, the final grade's screen: the last picture is taken,
+FIN_CLEAR       = $C1           ; the block is darkened,
+FIN_TEXT        = $C2           ; the lines are drawn,
+FIN_DYN         = $C3           ; then the grade and the focus,
+FIN_DOTS        = $C4           ; or the town's dots,
+FIN_SHOWN       = $C5           ; and it is up
+        IF S_SLIDE > 255
+            ECHO "the kept numbers have 256 bytes"
             ERR
         ENDIF
+B_SPEED         = 120           ; a month is two seconds at the normal pace, or as long as a pass over the world takes.
+                                ; Slow is twice that and fast half: the office changes SPEED
 NEWS_FRAMES     = 152           ; frames a fire's or a flood's news shows. The year's shows 200. The tunes count on both
 CRIME_POP       = 200           ; a town of fewer people has no robberies
 CRIME_R         = $A3           ; a shop is robbed when chance gives this: one visit in 255
@@ -167,9 +186,48 @@ ZPEND   = BLOCKZP_END
         include "rooms/sim2.inc"        ; that crosses a page is a cycle longer
         ECHO "slice 6, the sums:", [$F800 - *]d, "bytes free"
 
-        org 7 * $800
+; MAPMARK: turn over the 12 by 8 dots of the block in column {1}, row BY, on
+; the survey map. Two blocks are three column strips: an even block has a
+; strip and the left half of the next, an odd one the right half of a strip
+; and the next. It is written out where it is used, in the card's slice and
+; the office's, and not called, so that the stack goes no deeper than it
+; did when this was in the block's slice: 12 bytes are left for it.
+        MAC MAPMARK
+        lda {1}
+        lsr
+        sta WX
+        asl
+        adc WX                  ; carry is clear: 3 x half the block
+        sta WX
+        lda {1}
+        lsr
+        bcs .odd
+        ldx WX
+        lda #$FF
+        jsr MapXor
+        ldx WX
+        inx
+        lda #$F0
+        bne .last
+.odd    ldx WX
+        inx
+        lda #$0F
+        jsr MapXor
+        ldx WX
+        inx
+        inx
+        lda #$FF
+.last   jsr MapXor
+        ENDM
+
+        org SL_OFFICE * $800
         rorg $F000
-        ds (SLICES - 8) * $800, $FF
+        include "rooms/office.inc"
+        ECHO "slice 7, the office:", [$F800 - *]d, "bytes free"
+
+        org 8 * $800
+        rorg $F000
+        ds (SLICES - 9) * $800, $FF
 
         SUBROUTINE              ; the kit's first local labels get a scope of their own
         include "kit_fixed.inc"

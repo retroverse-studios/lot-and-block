@@ -91,18 +91,21 @@ Michael looked at step 1 and kept the one-colour game: the playfield has one col
 - [ ] The stack is full: the console has 12 bytes for it and the deepest call chain uses all 12. A new routine must not nest deeper, or push anything, inside the rules.
 - [ ] The report card's subjects are cut to SAF, HLT, LRN, FUN to fit four on a line.
 
-- [ ] Run the build from a Harmony cartridge on a real console (Michael). Its cartridge type, 3E with 9K of RAM, is untried there.
+- [ ] Run the build from a Harmony cartridge on a real console (Michael). Its cartridge type, 3E with 12K of RAM, is untried there.
 - [ ] Drawing a land takes 1 to 4 seconds, with a black screen. A word or two on screen while it draws would help.
-- [ ] A RANDOM land's number is not shown, so a good one cannot be played again or shared.
+- [x] A RANDOM land's number is shown in the town office, and the title has NO. 000 to NO. 255 right of RANDOM (2026-12-15). RANDOM draws from those 256 lands now, where it drew from 65,536.
 - [ ] Woods are not shown on the survey map, and a marked lot looks the same as a full building.
 - [ ] The people count breaks past 9,999, and power stations are counted to 255.
 - [ ] The screen is black for about half a second at the start.
 - [ ] High tax may pay too well.
 - [ ] A flood has no sound either, and the first year never has one.
 - [ ] The tool strip has eleven tools now, which is as many as its name table holds. It wants splitting or a quicker way round before another is added.
-- [ ] The cartridge's always-present code (the "fixed slice") has 41 bytes left, the block's slice 3, and the rules' slice about 290.
-- [ ] The final grade has no screen of its own: a news line and a line in the office. The whole-world worst-case city takes 12 seconds a month flat out.
-- [ ] Nothing on screen shows which blocks a service serves; you have to know the rule. The survey map could show it.
+- [ ] The cartridge's always-present code (the "fixed slice") has 41 bytes left, the office's slice 52, the block's 189, and the rules' slice about 270.
+- [x] The final grade has a screen of its own, followed by the town in years 5, 15 and 25 (2026-12-15). The pictures need three more RAM banks: 12K in all.
+- [x] A pace in the town office: SLOW, NORMAL, FAST (2026-12-15). It is the least a month takes, so it changes a small town most.
+- [ ] The whole-world worst-case city takes 12 seconds a month flat out, at any pace.
+- [ ] The pictures of years 5 and 15 are shown with the final grade only; the office has no line to see them again.
+- [x] The survey map shows the blocks a service serves, chosen on the map's line in the office (2026-12-15).
 - [ ] A fire has no picture and no sound: the building is just gone, and the news line names the block. Sound comes with item 4.
 - [ ] WORKS means workplaces: factories and yards. Michael read it as utilities; FACTORY may be a clearer name.
 - [ ] When many lots change in one frame, a few are not drawn again until the block is next shown whole.

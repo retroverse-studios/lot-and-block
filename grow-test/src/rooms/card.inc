@@ -26,10 +26,7 @@ CardStep
         lda CARD
         bpl .notmap
         jmp MapStep
-.notmap cmp #OFFICE_FIRST
-        bcc .card
-        jmp OfficeStep
-.card   ldx CARD
+.notmap ldx CARD                ; (the town office draws itself, in its own slice)
         inc CARD
         dex
         cpx #CARD_WIPE
@@ -344,12 +341,14 @@ CardLines
 ;   STICK: BLOCK    FIRE: GO
 ;
 ; CARD from MAP_FIRST says what to draw next: the four half lines, then the
-; dots, MAP_BYTES bytes of 8 a step, then the block's name. At MAP_SHOWN the
+; dots, MAP_BYTES bytes of 8 a step, then (MAP_REACH) the blocks the chosen
+; service serves, turned over a block a step, then the block's name. At MAP_SHOWN the
 ; block's room moves the mark (block.inc, CardInput).
 MAP_FIRST       = $80
 MAP_DOTS        = $84
-MAP_NAME        = $85
-MAP_SHOWN       = $86
+MAP_REACH       = $85
+MAP_NAME        = $86
+MAP_SHOWN       = $87
 MAP_BYTES       = 4
 
         SUBROUTINE
@@ -369,7 +368,26 @@ MapStep and #$7F
         lda #>MapLines
         adc #0
         sta tptr+1
-        cpx #2
+        cpx #0
+        bne .second
+        stx WY                  ; the first half is the map's name, or whose reach it shows
+        ldx #S_SHOW
+        jsr StatRd
+        tax
+        beq .draw
+        asl
+        asl
+        sta WX                  ; x 12
+        asl
+        clc
+        adc WX
+        adc #<(MapReach-12)     ; carry is clear
+        sta tptr
+        lda #>(MapReach-12)
+        adc #0
+        sta tptr+1
+        bne .draw               ; always
+.second cpx #2
         bcc .draw
         clc                     ; and the second line 24
         lda tptr
@@ -417,14 +435,52 @@ MapStep and #$7F
         lda DY
         cmp #WORLD_H
         bcc .more
-        lda #$1F                ; the mark comes on with the next frame
-        sta BLINK
+        lda #0                  ; then the blocks a service serves, from the first
+        sta DY
         inc CARD
         rts
 .more   dec SLOT
         bne .byte
         rts
-.name   clc
+.name   cmp #MAP_NAME-MAP_FIRST
+        beq .named
+        ldx #S_SHOW             ; a block a unit: turn over the dots of each one served
+        jsr StatRd
+        tax                     ; (StatRd comes back with the flags of something else)
+        beq .shown              ; the plain map has none
+        asl
+        asl
+        asl
+        clc
+        adc #S_COVER-8
+        adc DY                  ; carry is clear
+        tax
+        jsr StatRd
+        ldx DX
+        and CardBit,x
+        beq .next
+        lda BY                  ; MapXor works on row BY. No pushing: the stack is full
+        sta WY
+        lda DY
+        sta BY
+        MAPMARK DX
+        lda WY
+        sta BY
+.next   inc DX
+        lda DX
+        cmp #NBX
+        bcc .rret
+        lda #0
+        sta DX
+        inc DY
+        lda DY
+        cmp #NBY
+        bcc .rret
+.shown  lda #$1F                ; the mark comes on with the next frame
+        sta BLINK
+        inc CARD
+.rret   rts
+.named  clc
         lda BX
         adc #"A"
         sta DIG
@@ -441,6 +497,9 @@ MapStep and #$7F
         lda #2
         jmp CardZp
 
+CardBit .byte 1, 2, 4, 8, 16, 32, 64, 128
+MapReach
+        .byte "PARK REACH  ", "SAFETY REACH", "SCHOOL REACH", "HEALTH REACH"
 MapRow  .byte ST_ROW, ST_ROW, KN_ROW, KN_ROW
 MapCol  .byte 0, 12, 0, 12
 MapLines
@@ -460,146 +519,3 @@ N       SET 0
 N       SET N + 1
         REPEND
 
-; The town office: what the OFFICE tool opens, so that the strip of tools
-; holds only things to build.
-;
-;         TOWN OFFICE
-;     > TAX RATE      5%            left and right change it
-;       REPORT CARD
-;       SURVEY MAP
-;       BACK TO TOWN
-;
-;   MONEY           BY YR 25        the focus chosen on the title screen, and when the final
-;                                   grade comes; then FINAL and the grade
-;
-; CARD from OFFICE_FIRST: 12 pieces darken the block's picture, 10 are the
-; half lines (office.inc, written by tools/town.py), 3 the focus's line, then from OFFICE_DYN
-; the four marks and the rate. At OFFICE_SHOWN the block's room reads the
-; stick (block.inc, CardInput), and sets CARD back to OFFICE_DYN to draw
-; the marks and the rate again. DX is the line marked.
-OFFICE_FIRST    = $40
-OFFICE_DYN      = OFFICE_FIRST + 25
-OFFICE_SHOWN    = OFFICE_FIRST + 30
-
-        SUBROUTINE
-OfficeStep
-        inc CARD
-        and #$3F
-        tax
-        cpx #12
-        bcs .lines
-        jmp ColClear
-.lines  sbc #12                 ; carry is set
-        tax
-        cpx #10
-        bcs .marks
-        lsr
-        tay
-        lda OfficeRow,y
-        sta trow
-        txa
-        and #1
-        beq .left
-        lda #12
-.left   sta tcol
-        txa
-        asl
-        asl
-        sta WX                  ; the piece x 12
-        asl
-        clc
-        adc WX
-        clc
-        adc #<OfficeLines
-        sta tptr
-        lda #>OfficeLines
-        adc #0
-        sta tptr+1
-        lda #12
-        sta tlen
-        jmp DrawStr
-.marks  sbc #10                 ; carry is set
-        cmp #3
-        bcs .marks2
-        tay                     ; the focus's line: its name, then the year the final
-        lda #56                 ; grade comes, or the grade
-        sta trow
-        lda #12
-        sta tlen
-        cpy #0
-        bne .fright
-        sty tcol
-        ldx #S_FOCUS
-        jsr StatRd
-        asl
-        asl
-        sta WX                  ; x 12
-        asl
-        clc
-        adc WX
-        clc
-        adc #<OfficeFocus
-        sta tptr
-        lda #>OfficeFocus
-        adc #0
-        sta tptr+1
-        jmp DrawStr
-.fright sty WY                  ; StatRd uses Y
-        ldx #S_FINAL
-        jsr StatRd
-        tax
-        ldy WY
-        cpy #2
-        beq .fgrade
-        sta tcol                ; 12 is its column too
-        lda #12
-        sta tcol
-        lda #<OfficeBy
-        cpx #0
-        beq .fby
-        lda #<(OfficeBy+12)
-.fby    sta tptr
-        lda #>OfficeBy
-        sta tptr+1
-        jmp DrawStr
-.fgrade cpx #0
-        beq .fnone
-        lda CardGrades-1,x
-        sta DIG+1
-        lda #" "
-        sta DIG
-        lda #22
-        sta tcol
-        lda #2
-        jmp CardZp
-.fnone  rts
-.marks2 sbc #3                  ; carry is set
-        cmp #4
-        bcs .rate
-        tax
-        lda OfficeRow+1,x
-        sta trow
-        lda #2
-        sta tcol
-        lda #" "
-        sta DIG+1
-        cpx DX
-        bne .blank
-        lda #">"
-.blank  sta DIG
-        lda #2
-        jmp CardZp
-.rate   lda RATE
-        ora #"0"
-        sta DIG
-        lda #"%"
-        sta DIG+1
-        lda OfficeRow+1
-        sta trow
-        lda #18
-        sta tcol
-        lda #2
-        jmp CardZp
-
-OfficeRow   .byte 8, 24, 32, 40, 48
-        include "office.inc"
