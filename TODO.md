@@ -56,7 +56,12 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
    - No numbers made tax a choice, so the model has one new rule to try: at a rate of 6 or more nothing grows to the largest size (`DENSE_RATE`, off until agreed). With it, 7 ends rich with a city about year 23, and 5 has the city about year 20 with less money.
    - Still open: a rate of 3 or less never pays its way, and 9 never makes a city.
    Michael agreed on 2026-12-14, and that a rate of 3 or of 9 being a poor choice is for the player to find out. The numbers and the rule are in the cartridge (a station is $64 a year, not $60: one shift for the 2600), and the test passes with them.
-   Next: Michael plays it; a simulated player who lowers the tax once rich; the money for each final grade.
+   Four more players who change the tax part way (2026-12-15, 24 games each on NORMAL):
+   - Lowering the tax to 3 once rich gains nothing: the same city in the same year, and $2,700 at the end where the planner has $6,100. Low tax is a poor choice at any time. Michael has said that is for the player to find out.
+   - Starting at 3 fails, as a steady 3 does.
+   - Raising it to 7 once rich is the best line found: a city in year 20 as the planner has, about 20 fewer people, and nearly all the money the game counts. Starting at 7 and dropping to 5 gets the city a year sooner with less money.
+   The money for each final grade ($8,000 for an A, then $6,000, $4,000, $2,000) is left as it is. With the new numbers the planner's middle game ends on $6,600 (a B), the careless player's on $4,300 (C), the hasty one's on $900 (F), and tax at 7 or no services reach an A.
+   Next: Michael plays it.
 8. [ ] **How the game was made:** a story for a lay reader, linked from the landing page (asked for 2026-12-14). From finding no city builder in the 2600's catalogue to the game as it stands: the rules worked out in Python first, each idea tried, what was changed and why, and how each change was meant to give the player an interesting decision. Sources: the decisions table in `BRIEF.md`, this file, `PRIOR-ART.md`, the commit history and the session records. A first draft is `MAKING-OF.md`, in Michael's voice. Linked from the landing page's "How it is made" section at his word, 2026-12-15.
 9. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
 10. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.

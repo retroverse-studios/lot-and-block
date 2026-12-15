@@ -26,6 +26,7 @@ TOOL = {kind: (i, cost) for i, (name, kind, cost) in enumerate(town.TOOLS) if ki
 
 # A player: what it does differently from the planner.
 #   rate      the rate of tax it sets, or None to leave it
+#   rich      (money, rate): once it has this much money it sets this rate instead, and goes back under half of it
 #   pace      lots it builds in a month, at most
 #   kinds     the zones it builds
 #   apart     keeps works and power away from houses
@@ -33,7 +34,7 @@ TOOL = {kind: (i, cost) for i, (name, kind, cost) in enumerate(town.TOOLS) if ki
 #   power     buys power stations before they are needed (else only once the card says NEEDS POWER)
 #   services  each service, and the people the town has when it starts buying them
 #   reserve   money it will not spend
-PLANNER = dict(rate=None, pace=3, kinds=(HOUSE, SHOP, WORKS), apart=True, follow=True, power=True,
+PLANNER = dict(rate=None, rich=None, pace=3, kinds=(HOUSE, SHOP, WORKS), apart=True, follow=True, power=True,
                services={PARK: 8, SCHOOL: 16, FIRE: 40, HEALTH: 60}, reserve=50)
 PLAYERS = {
     "planner": {},
@@ -49,6 +50,10 @@ PLAYERS = {
     "tax 3": dict(rate=3),
     "tax 7": dict(rate=7),
     "tax 9": dict(rate=9),
+    "low when rich": dict(rate=5, rich=(3000, 3)),
+    "low at start": dict(rate=3, rich=(1500, 5)),
+    "high at start": dict(rate=7, rich=(3000, 5)),
+    "high when rich": dict(rate=5, rich=(3000, 7)),
     "idle": dict(pace=0),
 }
 
@@ -77,6 +82,7 @@ class Player:
         self.used = []                  # blocks with lots in
         self.turn = 0
         self.spent = 0
+        self.isrich = False
 
     def buy(self, kind, x, y):
         tool, cost = TOOL[kind]
@@ -86,8 +92,16 @@ class Player:
         return True
 
     def month(self):
-        if self.rate is not None and self.t.rate != self.rate:
-            self.t.retax(1 if self.rate > self.t.rate else -1)
+        want = self.rate
+        if self.rich:
+            if self.t.funds >= self.rich[0]:
+                self.isrich = True
+            elif self.t.funds < self.rich[0] // 2:
+                self.isrich = False
+            if self.isrich:
+                want = self.rich[1]
+        if want is not None and self.t.rate != want:
+            self.t.retax(1 if want > self.t.rate else -1)
         n = self.pace
         if n > 1:
             n = self.rng.randint(n - 1, n)
@@ -253,7 +267,7 @@ def game(job):
     for focus in range(4):
         t.focus = focus
         finals.append(4 if t.bankrupt else t.final_grade())
-    return dict(name=name, level=level, won=t.won, pop=t.pop, funds=t.funds, low=low, bankrupt=t.bankrupt,
+    return dict(name=name, level=level, won=t.won, top=max(y[0] for y in years.values()) if years else 0, pop=t.pop, funds=t.funds, low=low, bankrupt=t.bankrupt,
                 finals=finals, years=years, grades=grades, fires=len(t.fires), sick=len(t.sick),
                 floods=len(t.floods), robs=len(t.robs), spent=p.spent, tax=t.tax, keep=t.keep,
                 lots=len(p.mine), subj=t.subj)
