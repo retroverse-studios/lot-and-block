@@ -88,7 +88,7 @@ The cars show how this goes. The first version worked, and the test showed it ma
 
 When the rules were in, the numbers were guesses: what a shop costs, what tax brings in, how many people make a city. I had played a few games, and a few games by one person say little.
 
-The Python rules run a 25-year game in about a second, so the models wrote players for them. Each is a simple way of playing, written down: a planner who builds what the town asks for, a hasty one who builds as fast as possible, a careless one who puts works beside houses, one with no services, one at each rate of tax. Fourteen in all.
+The Python rules run a 25-year game in about a second, so the models wrote players for them. Each is a simple way of playing, written down: a planner who builds what the town asks for, a hasty one who builds as fast as possible, a careless one who puts works beside houses, one with no services, one at each rate of tax. Fourteen at first, and eighteen by the end.
 
 The first 840 games showed the numbers were far too kind. Every player ended with all the money the game can count. Every one had a city years early. The hasty player did best, so thinking was not rewarded.
 

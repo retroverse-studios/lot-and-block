@@ -108,7 +108,7 @@ MONEY           BY YR 25
 
 Up and down move the mark. On the tax line, left and right change the rate, 0% to 9%; it starts at 5%. Fire on another line opens it. Fire on the report card, or on a block of the map, goes back to the town. The last line is the focus chosen on the title, and when the final grade comes; after that it shows the grade, as in `MONEY            FINAL B`. The office is there so that the strip of tools holds only things to build, however many buildings are added later.
 
-The rules, each with what it is for. Every number is a first guess and easy to change.
+The rules, each with what it is for. The numbers were first guesses, then tuned with simulated players: see How the numbers were checked and tuned, below. Where a later row changes an earlier one (fire houses became SAFETY, ranks are earned by people), the later row is the rule.
 
 | Rule | Why it is there |
 | --- | --- |
@@ -191,21 +191,34 @@ Michael played it at that speed on 2026-12-13 and found it too fast, so a month 
 
 A month is held to **at least 120 frames, two seconds** (`B_SPEED` in `src/rooms/block.inc`), and takes longer only when the pass does. A big town, a third of the world, should stay near two or three seconds; that is worked out from the two rows above and not yet measured.
 
-## What to look at
+## How the numbers were checked and tuned
 
-1. Are the three levels far enough apart? A first town of a power station, a street and a dozen lots costs about $700, so hard leaves $300.
-2. Is a year (about 22 seconds) the right wait for money?
-3. Is tax worth thinking about? In the test, a small town earned $185 a year at 5%, and $209 at 9% with a third of its people gone. High tax may pay too well.
-4. Is going bankrupt fair, and does the game tell you clearly enough that you are in debt?
-5. Tax, the report card and the map are in the town office, so the tools are only things to build. Is the office quick enough to reach?
-6. Is "a service serves its block" clear in play? Are $50, $200 and $100 fair prices, and is one promotion a year too slow?
-7. Are fires too many or too few, and is $200 for a fire house a fair price? Is "FIRE IN E4" on the news line enough to notice, with no sound yet?
-8. Are floods too often, and too hard or too soft? Is a levee at $30 a lot worth it against staying back from the water?
-9. Do the four grades and the focus make four different games? Are the MONEY marks ($8000 for an A) and year 25 right?
-10. Is the title clear without FIRE TO START? Do the lands play differently, and is a RANDOM land ever unfair (too much water)?
-11. Does the grade feel fair? And is a city by year 25 too easy or too hard? The year is a guess.
-12. Is the map readable? Woods are not shown, and a marked lot looks the same as a full building.
-13. Does a month of two seconds still feel right on the big world?
+The rules are written twice, in Python (`tools/town.py`, class `Town`) and in the cartridge's assembly. The Python is used three ways.
+
+**1. To hold the cartridge to the rules.** `make test` runs the cartridge in a model of the 6507 beside the Python town. After every frame the two must agree on every lot, every count and every sum: the tax, the upkeep, the people each service serves, the grades. So each calculation in the game is done twice by different code, and a difference stops the test. It also measures the time each step takes against what the picture leaves over. 146 checks, about five minutes.
+
+**2. To make the cartridge's tables.** The costs, the tax and upkeep numbers, the pictures and the lands' numbers are written once, in `town.py`, and `make` writes them into the assembly. A number is changed in one place.
+
+**3. To play the game by the hundred.** `tools/tune.py` plays 25-year games of the Python rules as 18 kinds of simulated player: a planner, a hasty one, a careless one, one with no services, one with only parks, one with only schools, one at each rate of tax, four who change the tax part way, and so on. A game takes about a second.
+
+```
+python3 tools/tune.py -n 16 -l NORMAL        16 games of every player, and a table
+python3 tools/tune.py -p planner -s COST_SHOP=60     one player, with a number changed
+python3 tools/search.py 120 out.jsonl        try 120 sets of numbers against the target
+```
+
+`tools/search.py` tries sets of numbers at random, then varies the best, and marks each set against a target Michael agreed on 2026-12-14: the planner has a city about year 15 to 20, the hasty and the careless do worse, HARD is harder and can still be won.
+
+What that found, and what was done:
+
+| Found | Done |
+| --- | --- |
+| With the first numbers every player ended with all the money the game counts, and the hasty one did best | Tax per size halved; a road costs $4 a year to keep and a power station $64; a shop costs $40 and a works $50; a city is 200 people; HARD starts with $1500 |
+| No set of numbers made tax a real choice: money holds a town back, so the highest tax that keeps people was always best | A new rule: at a rate of 6 or more nothing grows to its largest size |
+| The four services (park, safety, school, health) each have to earn their place | Checked with the players that leave some out: with none, a city in a quarter of games and about a hundred fires a game; schools alone or parks alone still make a city and end rich, and fail the ALL ROUND grade; all four give the planner an A all round |
+| Low tax never pays; raising it once rich is the best line found | Left for the player to find. The money for each final grade was left as it was |
+
+Michael played the tuned build on 2026-12-15 and kept the numbers. The table of all 18 players is in the strategy guide on the web page (`site/strategy.html`); run `tune.py` again and update it if a number changes.
 
 ## Limits known
 
@@ -221,7 +234,7 @@ The look test, copied, and these additions.
 | File | What |
 | --- | --- |
 | `tools/town.py` | The pictures, the starting world, the costs, and the rules in Python (class `Town`) |
-| `tools/tune.py` | Simulated players, to tune the numbers: plays the Python rules for 25 years in 14 ways and prints what each gets |
+| `tools/tune.py` | Simulated players, to tune the numbers: plays the Python rules for 25 years in 18 ways and prints what each gets |
 | `tools/search.py` | Tries sets of numbers with those players and marks each against what is wanted |
 | `src/rooms/sim.inc` | The same rules in 6507 assembly, in a slice of their own. It looks at one lot each time it is called, and does the month's and the year's sums |
 | `src/rooms/title.inc` | The title screen. Its picture is written by `tools/town.py`: big letters over a street of the game's own lots |

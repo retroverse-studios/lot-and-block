@@ -2,7 +2,7 @@
 
 A city-building game for the Atari 2600. You found a town on empty land and grow it one lot at a time: roads, houses, shops, works, power. The town is too big for one screen, so it is cut into blocks, and each block is a screen. The name is Lot & Block, chosen 2026-12-12.
 
-**Status, 2026-12-13:** this brief, a web page in `site/` where an early build plays in the browser, one painting in `art/`, and two test ROMs: `look-test/`, which draws a block of lots, and `grow-test/`, where marked lots are built on by themselves, everything costs money, tax comes in each year, a town that cannot pay goes bankrupt, and a report card grades each year. Its world is the full 64 blocks, with a survey map, and it has a title screen with three levels.
+**Status, 2026-12-15:** the grow test is the game. It plays from title to final grade, its numbers are tuned, and it has a manual and a box. This brief is the plan it grew from; where the two differ, `grow-test/README.md` and `TODO.md` say what was built. The decisions table below is kept as it was made.
 
 The name is the surveyor's term for how town land is written down: every parcel is a lot inside a block. It is also the shape of the game.
 
@@ -118,4 +118,4 @@ Lot & Block takes a kind of game, the city builder, and nothing from any one pub
 
 ## Next step
 
-Michael plays the grow test from its title screen: the three levels, the full world, the report card and the survey map (`grow-test/README.md` says what to look at). The build is on the web page as an early build, in the studio's browser player (he asked for that on 2026-12-13). It has still to run from a Harmony cartridge.
+Run the game from a Harmony cartridge on a real console, and wait for what players say. `TODO.md` has the small things known.
