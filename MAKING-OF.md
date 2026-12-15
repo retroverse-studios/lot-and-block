@@ -2,7 +2,7 @@
 
 Lot & Block is a city-building game for the Atari 2600, made with the help of generative AI models. It was not made in one request. This page tells how it went: what was tried, what was changed and why. [`AI-USE.md`](AI-USE.md) says who did which part.
 
-The game is not finished. This is the story as far as 14 December 2026.
+This is the story as far as 15 December 2026, when the game played from title to final grade and had a manual and a box.
 
 ## The gap
 
@@ -28,7 +28,7 @@ The Python rules had a second use later: games played by the hundred, to tune th
 
 ## Step 3: one small step at a time
 
-The repository has more than 30 commits. Most are one step that I could play.
+The repository has more than 40 commits. Most are one step that I could play.
 
 | Step | What it added |
 | --- | --- |
@@ -47,6 +47,9 @@ The repository has more than 30 commits. Most are one step that I could play.
 | 13 | Placement rules and windfalls |
 | 14 | Cars on the roads |
 | 15 | Numbers tuned by simulated players |
+| 16 | A manual |
+| 17 | A box and cartridge labels |
+| 18 | Survey maps, models to print, a strategy guide, a planning pad and a poster |
 
 Most steps started with me playing the last one and saying what felt wrong.
 
@@ -93,7 +96,9 @@ I agreed a target: the planner should reach a city around year 15 to 20, the has
 
 It found a set that fits, and it found something numbers could not fix. Money is what holds a town back, so high tax was always the best choice, whatever anything cost. That took a new rule: at a high rate of tax, buildings stop one size short of full. High tax is now money sooner and a thinner town.
 
-The simulated players are cruder than a person. Their numbers are a place to start, and playing decides.
+Tax also turned out to have a best answer that a player can find: low tax never pays, and the best line the simulated players found is to grow at the starting rate and raise it once the town is rich. I chose to leave that for the player to work out.
+
+The simulated players are cruder than a person. Their numbers are a place to start, and playing decides. I played the tuned game on 15 December and it played well, so the numbers stayed.
 
 ## An idea that was tested: colour
 
@@ -105,9 +110,27 @@ The 2600 can give the background picture one colour on a TV line. Every lot on a
 
 I looked at the two side by side and kept the one-colour game. The test stays in [`colour-test/`](colour-test/) with its picture, for anyone who wants to see the road not taken.
 
+## Round the game
+
+A cartridge used to come in a box, with a manual, and sometimes a map or a poster folded inside. Making those by hand is weeks of work for one person, which is why a hobby game often has none of them. With the models they took one afternoon, and that changed what was worth asking for. Each of these was a short request and a look at the result.
+
+| What | How it was made | What I decided |
+| --- | --- | --- |
+| The manual, "the founder's handbook" | Written from the rules as built, with pictures taken from the cartridge. Also a PDF booklet | It was written once the rules stopped changing. It does not give away the best tax |
+| The landing page | "The job" had been one long paragraph beside the player | I asked for it to be a section of its own |
+| The box and the cartridge labels | An image model on my own machine painted four pictures from one prompt, and one was kept. A script sets the type, because the model cannot spell | I asked whether the models could run the image tool themselves. They could |
+| A book of survey maps | Drawn from the game's own Python rules, so each map is the land the cartridge makes, lot for lot | My idea: let people look over the five lands and choose. I asked for grid lines where the screens are. The screens fit the grid exactly |
+| Buildings for a 3D printer | Flat tiles made from the game's own 8 by 8 pictures, then four standing buildings drawn as new shapes | My idea. The first try was the tiles; I had meant standing buildings, so both are offered |
+| A strategy guide | Written from sixteen simulated games of each kind of player | It is a page of its own, marked as spoilers |
+| A planning pad and a poster | A blank block and a blank world to plan on; the box painting at A3 | I said yes to a list of four |
+
+Two ideas were talked through and left. A board game, played with the printed tiles: the game is a town that grows by itself while you watch, and on a table somebody would have to do the cartridge's sums by hand. Hiding the guide's answers upside down or behind a button: a hidden answer invites a look, and the guide already sits apart behind a warning.
+
+This is the part of the project that shows most plainly what the models change for someone like me. The simulated players, the maps drawn from the rules and the printable buildings all come from the same place: the rules exist as a program that is easy to run, so anything that can be worked out from the rules can be made on request. Before, I could not have made any of them.
+
 ## What is not done
 
-The tuned numbers still need playing. There is no manual, no box and no label. [`TODO.md`](TODO.md) is the list.
+The game has run in Stella and in the browser. It has still to run from a cartridge on a real console; its cartridge type is untried there. Nothing here has been printed yet, on paper or in plastic. [`TODO.md`](TODO.md) is the list.
 
 ## Who made this, and how
 

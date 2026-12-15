@@ -4,7 +4,7 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 
 **The page:** https://lot-and-block.retroverse.studio/
 
-**Status, 2026-12-13:** a brief, a page where an early build plays in the browser, and two test ROMs. The second has a town that grows by itself on the lots you mark, with money, tax, a way to lose, a report card and a survey map, on the full world of 64 blocks, and a title screen with three levels.
+**Status, 2026-12-15:** the game plays from title to final grade, in the browser and in Stella: a town that grows by itself on the lots you mark, money and tax, four services, fire and flood, six lands, sound, a report card and a survey map, on a world of 64 blocks. Its numbers were tuned with simulated players. Around it are a manual, a box and cartridge labels, a book of survey maps, a planning pad, a strategy guide, a poster and models for a 3D printer, all on the page. Still to do: run it from a cartridge on a real console.
 
 ![The title screen](grow-test/shots/title.png)
 
@@ -15,7 +15,7 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 | [`TODO.md`](TODO.md) | What is built and what is next, in order |
 | [`BRIEF.md`](BRIEF.md) | The idea, what is settled and why, what the 2600 can draw, and the open questions |
 | [`look-test/README.md`](look-test/README.md) | The first ROM: a block of lots, a cursor and tools. How to build and play it, and what to look at |
-| [`grow-test/README.md`](grow-test/README.md) | The second ROM: marked lots are built on by themselves, and everything costs money. The rules, each with its reason |
+| [`grow-test/README.md`](grow-test/README.md) | The second ROM, which is the game: marked lots are built on by themselves, and everything costs money. The rules, each with its reason |
 | [`colour-test/README.md`](colour-test/README.md) | A third ROM, tested and parked: the same block as chunky pictures in colour on the full width of the screen. No rules in it |
 | [`kit/KIT.md`](kit/KIT.md) | The lab kit the ROM is built on, copied in |
 | [`PRIOR-ART.md`](PRIOR-ART.md) | The games this one learns from, and their makers |
@@ -38,7 +38,7 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 
 I have followed the Atari 2600 scene for years, mostly from the edges, and I am not an expert on this machine. The people credited in [`PRIOR-ART.md`](PRIOR-ART.md) are.
 
-Working with generative AI models lets me make things I could not make on my own. The brief, the other documents, the code, the tests, the web page, the manual and the painting here were made by generative AI models under my direction. I chose what the game is, and I check the work by playing it. I do not review the code line by line; automated checks do that job. [`AI-USE.md`](AI-USE.md) says which parts the models made and how the work is checked.
+Working with generative AI models lets me make things I could not make on my own. The brief, the other documents, the code, the tests, the web page, the manual, the paintings, and the maps, models and other things to print here were made by generative AI models under my direction. I chose what the game is, and I check the work by playing it. I do not review the code line by line; automated checks do that job. [`AI-USE.md`](AI-USE.md) says which parts the models made and how the work is checked.
 
 ## Licence
 
