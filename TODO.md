@@ -106,4 +106,4 @@ Michael looked at step 1 and kept the one-colour game: the playfield has one col
 - [ ] When many lots change in one frame, a few are not drawn again until the block is next shown whole.
 - [ ] How the solid picture's flicker looks in the browser player has been judged from screenshots only.
 - [ ] The lab kit should carry the check that keeps its sprite tables off a page edge; this game has its own copy of it.
-- [ ] The studio site has no Lot & Block card yet.
+- [x] Lot & Block has a card on the 2600 site and is in the studio site's list of games, 2026-12-15.
