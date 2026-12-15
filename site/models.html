@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lot &amp; Block: service buildings to print</title>
+<meta name="description" content="STL files of the service buildings of Lot & Block for the Atari 2600, as tiles for a 3D printer.">
+<meta name="theme-color" content="#f3ead2">
+<link rel="canonical" href="https://lot-and-block.retroverse.studio/models.html">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@500;800&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+:root { --paper:#f3ead2; --sheet:#fbf5e3; --ink:#23324a; --soft:#56627a; --line:#c9bd9a;
+        --roof:#c8452f; --field:#3f7d4e; --brass:#b98a2e;
+        --disp:'Rokkitt', Georgia, serif; --body:'Courier Prime', 'Courier New', monospace; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); font:400 1.02rem/1.6 var(--body); background:var(--paper);
+       background-image:linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+       background-size:48px 48px; background-position:center top; }
+a { color:var(--roof); }
+img { max-width:100%; display:block; }
+.top { border-bottom:2px solid var(--ink); background:var(--sheet); }
+.top div { max-width:1100px; margin:0 auto; padding:.7rem 1.25rem; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+.top a { font-weight:700; text-decoration:none; }
+.top a.brand { font:800 1.25rem/1.2 var(--disp); color:var(--ink); }
+main { max-width:1100px; margin:0 auto; padding:0 1.25rem 3rem; }
+.page { margin-top:2rem; background:var(--sheet); border:2px solid var(--ink); padding:1.5rem 1.7rem; box-shadow:6px 6px 0 var(--line); }
+.cover { text-align:center; }
+.cover img { border:2px solid var(--ink); margin:1.2rem auto 0; }
+.cover .for { color:var(--soft); font-weight:700; letter-spacing:.14em; text-transform:uppercase; font-size:.85rem; }
+h1 { font:800 clamp(2.8rem, 10vw, 5rem)/.95 var(--disp); margin:.4rem 0 .2rem; }
+h1 i { font-style:normal; color:var(--roof); }
+.cover h2 { font:800 1.5rem/1.2 var(--disp); margin:.4rem 0 0; }
+.cover h2::before { display:none; }
+h2 { font:800 1.6rem/1.15 var(--disp); margin:0 0 .6rem; }
+h2::before { content:attr(data-n); display:inline-block; min-width:2.1rem; margin-right:.7rem; padding:.05rem .45rem;
+             background:var(--roof); color:#fff; text-align:center; font-size:1.15rem; vertical-align:.1rem; }
+h3 { font:800 1.15rem/1.2 var(--disp); color:var(--field); margin:1.3rem 0 .4rem; }
+p { margin:.6rem 0; }
+ol, ul { padding-left:1.3rem; } li { margin:.3rem 0; }
+table { border-collapse:collapse; width:100%; margin:.8rem 0; font-size:.96rem; }
+th, td { text-align:left; padding:.4rem .7rem .4rem 0; border-bottom:1px dashed var(--line); vertical-align:top; }
+th { color:var(--soft); font-size:.82rem; letter-spacing:.08em; text-transform:uppercase; border-bottom:1px solid var(--ink); }
+td:first-child { font-weight:700; white-space:nowrap; }
+td.n, th.n { text-align:right; white-space:nowrap; }
+kbd { background:var(--paper); border:1px solid var(--ink); padding:0 .35rem; font:700 .85rem var(--body); }
+.memo { border:1px dashed var(--ink); border-left:.4rem solid var(--roof); background:var(--paper); padding:.8rem 1rem; margin:1rem 0; }
+figure { margin:1rem 0; }
+figure img { border:2px solid var(--ink); image-rendering:pixelated; width:100%; background:#000; }
+figcaption { font-size:.9rem; color:var(--soft); margin-top:.4rem; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+@media (max-width:600px) { .two { grid-template-columns:1fr; } .page { padding:1.2rem 1rem; } }
+.contents { columns:2; column-gap:2rem; list-style:none; padding:0; }
+.contents a { text-decoration:none; font-weight:700; }
+.log td { height:2.1rem; }
+.printnote { color:var(--soft); font-size:.9rem; }
+footer { max-width:1100px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-size:.92rem; color:var(--soft); }
+
+@page { size:A5; margin:14mm; }
+@media print {
+  body { background:#fff; font-size:10pt; }
+  .top, .printnote { display:none; }
+  .page { break-before:page; margin-top:0; border:0; box-shadow:none; padding:0; background:#fff; }
+  .cover { break-before:auto; }
+  h2, h3 { break-after:avoid; } figure, tr, .memo { break-inside:avoid; }
+  figure img { width:72%; margin:0 auto; } .two figure img { width:100%; }
+  a { color:inherit; text-decoration:none; }
+}
+</style>
+<style>
+.tabs { display:flex; flex-wrap:wrap; gap:.5rem; margin:1rem 0; }
+.tabs button { font:700 1rem/1 var(--body); color:var(--ink); background:var(--paper); border:2px solid var(--ink); padding:.6rem .9rem; cursor:pointer; box-shadow:3px 3px 0 var(--line); }
+.tabs button[aria-selected="true"] { background:var(--roof); color:#fff; box-shadow:none; }
+.sheetimg img, .tiles img { height:auto; }
+.sheetimg img { image-rendering:auto; background:var(--sheet); }
+.tiles { display:grid; grid-template-columns:minmax(0,300px) 1fr; gap:1.5rem; align-items:start; }
+@media (max-width:700px) { .tiles { grid-template-columns:1fr; } }
+.tiles img { image-rendering:auto; border:2px solid var(--ink); }
+</style>
+</head>
+<body>
+
+<div class="top"><div>
+  <a class="brand" href="./">Lot &amp; Block</a>
+  <a href="./#play">Play the game</a>
+  <a href="manual.html">The manual</a>
+  <a href="maps.html">Survey maps</a>
+  <a href="models.html">Models to print</a>
+</div></div>
+
+<main>
+<section class="page">
+  <h2 data-n="1">Service buildings to print</h2>
+  <p>The four services of the game as tiles for a 3D printer. Each tile is the game's own picture of the building, 8 dots by 8, with every dot a raised square on a flat base. Nothing is redrawn, so a tile is the shape the cartridge shows.</p>
+  <div class="tiles">
+    <figure><img src="models/models.png" width="592" height="776" alt="Twelve square tiles in four rows of three, each with a small raised picture of a building"><figcaption>The twelve tiles from above, drawn by the script that makes them. A row is one service, from the first rank to the top.</figcaption></figure>
+    <div>
+      <table>
+        <tr><th>Service</th><th>First</th><th>Middle</th><th>Top</th></tr>
+        <tr><td>PARK</td><td><a href="models/park.stl" download>PARK</a></td><td><a href="models/sports-ground.stl" download>SPORTS GND</a></td><td><a href="models/arena.stl" download>ARENA</a></td></tr><tr><td>SAFETY</td><td><a href="models/watch-house.stl" download>WATCH HSE</a></td><td><a href="models/station.stl" download>STATION</a></td><td><a href="models/headquarters.stl" download>HEADQTRS</a></td></tr><tr><td>SCHOOL</td><td><a href="models/school.stl" download>SCHOOL</a></td><td><a href="models/college.stl" download>COLLEGE</a></td><td><a href="models/university.stl" download>UNIVERSITY</a></td></tr><tr><td>HEALTH</td><td><a href="models/doctor.stl" download>DOCTOR</a></td><td><a href="models/clinic.stl" download>CLINIC</a></td><td><a href="models/hospital.stl" download>HOSPITAL</a></td></tr>
+      </table>
+      <p><a href="models/top-four.stl" download><b>The four top ranks on one plate</b></a>: arena, headquarters, university and hospital.</p>
+      <h3>Printing</h3>
+      <ul>
+        <li>A tile is 40 mm square and 4.4 mm thick. The base is 2 mm and the picture stands 2.4 mm above it.</li>
+        <li>It prints flat, with no supports.</li>
+        <li>For a two-colour tile, change filament at 2 mm.</li>
+      </ul>
+      <p>A program checked that every file is a closed solid. None has been through a slicer or a printer yet.</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>
+
+</main>
+
+<footer>
+  Lot &amp; Block is a <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> game for the Atari 2600, made with the help of generative AI models: <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/AI-USE.md">how</a>.
+  Atari and Atari 2600 are trademarks of their owner, which has no part in this.
+</footer>

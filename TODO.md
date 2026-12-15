@@ -66,6 +66,9 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 9. [x] **Manual**, with the "About This Cartridge" page: `site/manual.html`, linked from the landing page, 2026-12-15. On the same day, at Michael's word, "The job" on the landing page moved out of the player into a section of its own. The manual prints as an A5 booklet; nobody has printed it yet.
 10. [x] **Box art and cartridge label**, 2026-12-15: `art/box.png`, and `tools/compose_print.py` makes the box front and back, both labels and their PDFs in `site/print/`. Michael asked for them to be made; he has not yet said whether he likes the painting. Nothing has been printed.
 
+11. [x] **A book of survey maps**, asked for 2026-12-15: the five named lands, a square a lot, heavy lines on the edges of each screen, blocks named A to H and 1 to 8, woods shown. `site/maps.html` with a tab for each land, and a PDF. `tools/survey_maps.py` draws them from `town.py`'s `world()`.
+12. [x] **Service buildings to 3D print**, asked for 2026-12-15: the game's 8 by 8 pictures as raised tiles, all twelve ranks and one plate of the four top ranks. `site/models.html`, `tools/service_models.py`. Every file is a closed solid by a program's count of edges. None has been through a slicer or a printer.
+
 ## A colour version: tested and parked, 2026-12-15
 
 Michael's idea, 2026-12-15: the same rules with County Seat's kind of screen: chunky pictures in colour on the full width, a HUD of pictures and no words, cars on sprites, and Dot & Dash's survey map that shows where regions join. A second ROM beside this game, which stays as it is.

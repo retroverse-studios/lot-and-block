@@ -21,6 +21,8 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 | [`PRIOR-ART.md`](PRIOR-ART.md) | The games this one learns from, and their makers |
 | [`art/README.md`](art/README.md) | The paintings and how they were made |
 | [`tools/compose_print.py`](tools/compose_print.py) | Makes the box, the cartridge labels and their PDFs in `site/print/` |
+| [`tools/survey_maps.py`](tools/survey_maps.py) | Draws the book of survey maps in `site/maps/`: the five named lands, with each screen marked |
+| [`tools/service_models.py`](tools/service_models.py) | Makes STL files of the service buildings in `site/models/`, for a 3D printer |
 | [`site/`](site/) | The web page, published to GitHub Pages |
 | [`site/manual.html`](site/manual.html) | The manual, [on the web page](https://lot-and-block.retroverse.studio/manual.html) |
 | [`MAKING-OF.md`](MAKING-OF.md) | How the game came to be as it is, step by step |
