@@ -4,7 +4,7 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 
 ## Where the project is
 
-*Lot & Block* is a brief, a web page where an early build plays in the browser, one painting, and two test ROMs. The look test draws one block of the town, with a cursor and tools. The grow test adds a town that grows by itself, money, tax, upkeep, bankruptcy, a report card and a survey map, on the full world of 64 blocks. It has a title screen with three levels. There is no manual yet.
+*Lot & Block* is a brief, a web page where an early build plays in the browser, one painting, and two test ROMs. The look test draws one block of the town, with a cursor and tools. The grow test adds a town that grows by itself, money, tax, upkeep, bankruptcy, a report card and a survey map, on the full world of 64 blocks. It has a title screen with three levels, and a manual on the web page.
 
 ## What generative AI models did
 
@@ -16,7 +16,7 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 - **Tests.** Wrote a Python model of a block and a test that walks every block of the sample world, builds, and compares the picture with the model dot for dot. For the grow test, wrote the rules a second time in Python and a test that runs the cartridge beside them. Wrote simulated players that play those Python rules for 25 years in different ways, to show which numbers make the game too easy or leave no choice to make. Ran the ROMs in two emulators with no window.
 - **Pictures in the game.** The lots (house, shop, works and the rest) were drawn as text by a model.
 - **Sound.** Chose the numbers of the two sounds in the look test. Wrote the grow test's sounds: seven four-note tunes that play with the news, and a tick when a building in view changes.
-- **Manual.** None yet.
+- **Manual.** Wrote the manual, [`site/manual.html`](site/manual.html), from the rules as built, with screenshots taken from the ROM.
 
 More than one model may be used as the work goes on.
 

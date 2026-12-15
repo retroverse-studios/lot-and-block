@@ -10,7 +10,7 @@ The game is inspired by the city-building programs of the past, most of all thos
 
 | Game | Who and when | What Lot & Block learned | What it does differently |
 | --- | --- | --- | --- |
-| **SimCity** | Will Wright, Maxis, 1989 | The kind of game: you mark land and lay roads and power, and the town grows or shrinks by itself according to what you gave it | One screen is one block of 36 lots, and the world is 64 such screens. Lots are told apart by shape, not colour. A joystick and one button. Its own rules, numbers, land and words |
+| **SimCity** | Will Wright, Maxis, 1989 | The kind of game: you mark land and lay roads and power, and the town grows or shrinks by itself according to what you gave it | One screen is one block of 96 lots, and the world is 64 such screens. Lots are told apart by shape, not colour. A joystick and one button. Its own rules, numbers, land and words |
 | **Utopia** | Don Daglow, Mattel, for the Intellivision, 1982 | That a game of building and governing can work on a home console of that time, with a controller and no keyboard | One town, one player, no rival island |
 
 ## On the Atari 2600

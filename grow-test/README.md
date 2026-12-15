@@ -150,7 +150,7 @@ Michael asked for one after playing the money build, on 2026-12-13: a short one 
 
 | Line | What it says |
 | --- | --- |
-| The second line | The rank: camp, village from 10 people, town from 40, city from 120. Beside it the goal: CITY BY YR25, then CITY IN and the year once it is one, or MISSED after year 25 |
+| The second line | The rank: camp, village from 10 people, town from 40, city from 200. Beside it the goal: CITY BY YR25, then CITY IN and the year once it is one, or MISSED after year 25 |
 | PEOPLE, SHOPS, WORKS | Each count now, and UP, DOWN or SAME against the last year's end |
 | LAST YEAR TAX, UPKEEP | The last year's books |
 | SAF, HLT, LRN, FUN | A grade for each service: safety, health, schools, parks. It is by the share of the people who live in a block the service does not serve: A up to an eighth, B up to a quarter, C up to a half, D up to three quarters, F beyond. Counted once a year, in the eleventh month, so a new town shows a dash until then |

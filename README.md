@@ -21,6 +21,8 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 | [`PRIOR-ART.md`](PRIOR-ART.md) | The games this one learns from, and their makers |
 | [`art/README.md`](art/README.md) | The painting and how it was made |
 | [`site/`](site/) | The web page, published to GitHub Pages |
+| [`site/manual.html`](site/manual.html) | The manual, [on the web page](https://lot-and-block.retroverse.studio/manual.html) |
+| [`MAKING-OF.md`](MAKING-OF.md) | How the game came to be as it is, step by step |
 | [`AI-USE.md`](AI-USE.md) | Which parts generative AI models made, what Michael did, and how the work is checked |
 
 ## Related
@@ -32,7 +34,7 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 
 I have followed the Atari 2600 scene for years, mostly from the edges, and I am not an expert on this machine. The people credited in [`PRIOR-ART.md`](PRIOR-ART.md) are.
 
-Working with generative AI models lets me make things I could not make on my own. The brief, the other documents, the code, the tests, the web page and the painting here were made by generative AI models under my direction. I chose what the game is, and I check the work by playing it. I do not review the code line by line; automated checks do that job. [`AI-USE.md`](AI-USE.md) says which parts the models made and how the work is checked.
+Working with generative AI models lets me make things I could not make on my own. The brief, the other documents, the code, the tests, the web page, the manual and the painting here were made by generative AI models under my direction. I chose what the game is, and I check the work by playing it. I do not review the code line by line; automated checks do that job. [`AI-USE.md`](AI-USE.md) says which parts the models made and how the work is checked.
 
 ## Licence
 

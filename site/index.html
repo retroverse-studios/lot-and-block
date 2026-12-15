@@ -97,7 +97,7 @@ footer { margin-top:3rem; padding:1.6rem 0 2.4rem; border-top:2px solid var(--in
 <section id="play">
   <div class="sheet">
     <h2>Play the early build</h2>
-    <p>This is an early test build, running in a 2600 emulator in your browser. The numbers in it are first guesses, and it has no manual yet.</p>
+    <p>This is an early test build, running in a 2600 emulator in your browser. <a href="manual.html">The founder's handbook</a> is its manual.</p>
     <div class="player">
       <div class="screen" id="screen" tabindex="0" aria-label="The game screen. Click it, then use the arrow keys and Space.">
         <canvas id="tv"></canvas>
@@ -121,9 +121,7 @@ footer { margin-top:3rem; padding:1.6rem 0 2.4rem; border-top:2px solid var(--in
           <button class="btn" id="colour" type="button" disabled>Yellow / green</button>
           <button class="btn" id="sound" type="button">Sound on</button>
         </div>
-        <h3>The job</h3>
-        <p class="small">Lay a ROAD, mark HOUSE, SHOP and WORKS lots beside it, and build a POWER station. People build on the lots when the town wants them: the bottom right says what it needs. Tax comes in at each year's end and upkeep goes out. A town that cannot pay two years running is bankrupt. A PARK, a FIRE HS (fire house) and a SCHOOL each serve the block they stand in: houses near a park put up with tax, nothing burns near a fire house, and houses reach full size only near a school. Build enough of one kind and the town turns some into bigger ones. A house beside water, woods or a park has a view and pays double tax. Once people move in, cars drive the roads. Safety, health, schools and parks grow as the town does, and the well placed ones grow first. On the title, LAND chooses the ground: five named lands, or RANDOM for a new one each game. FOCUS chooses what your final grade in year 25 is for: money, learning, leisure or all round. Some years the water rises and floods buildings beside it, unless a LEVEE is next to them. The goal is a city, 200 people, by year 25. The OFFICE tool opens the town office: the tax rate (left and right change it), the year's report card, and a map of the whole world, where fire takes you to the block marked. A gamepad works too.</p>
-        <p class="small"><a href="lot-and-block.bin" download>Download the ROM</a> (32K, cartridge type 3E) to play in Stella. <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/grow-test/README.md">The rules, each with its reason</a>.</p>
+        <p class="small"><a href="lot-and-block.bin" download>Download the ROM</a> (32K, cartridge type 3E) to play in Stella. <a href="manual.html">The manual</a>. <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/grow-test/README.md">The rules, each with its reason</a>. A gamepad works too.</p>
       </div>
     </div>
     <div class="shots">
@@ -131,6 +129,23 @@ footer { margin-top:3rem; padding:1.6rem 0 2.4rem; border-top:2px solid var(--in
       <figure><img src="assets/card.png" alt="Ten lines of yellow text: report card, rank, people, shops, works, last year's tax, upkeep and gain, funds, and a grade" loading="lazy"><figcaption>The report card, with a grade for the year.</figcaption></figure>
       <figure><img src="assets/map.png" alt="A black screen with a winding dotted river, a dotted lake and one short line of road" loading="lazy"><figcaption>The survey map: the whole world, a dot a lot.</figcaption></figure>
     </div>
+  </div>
+</section>
+
+<section id="job">
+  <div class="sheet">
+    <h2>The job</h2>
+    <p>Found a town on empty land and make it a city of 200 people by year 25.</p>
+    <div class="plan">
+      <div><b>Found it</b>Lay a ROAD, mark HOUSE, SHOP and WORKS lots beside it, and build a POWER station. People build on the lots when the town wants them: the bottom right of the screen says what it needs.</div>
+      <div><b>Pay for it</b>Tax comes in at each year's end and upkeep goes out. A town that cannot pay two years running is bankrupt. A house beside water, woods or a park has a view and pays double tax.</div>
+      <div><b>Serve it</b>PARK, SAFETY, SCHOOL and HEALTH each serve the blocks near them. Houses near a park put up with tax, nothing burns near safety, houses reach full size only near a school, and health keeps sickness away.</div>
+      <div><b>Watch it grow</b>As the town gains people it turns some services into bigger ones, and the well placed ones grow first. Once people move in, cars drive the roads.</div>
+      <div><b>Mind the water</b>Some years the water rises and floods the buildings beside it, unless a LEVEE is next to them.</div>
+      <div><b>Run the office</b>The OFFICE tool opens the town office: the tax rate, the year's report card, and a map of the whole world, where fire takes you to the block marked.</div>
+    </div>
+    <p>On the title, LAND chooses the ground: five named lands, or RANDOM for a new one each game. FOCUS chooses what your final grade in year 25 is for: money, learning, leisure or all round.</p>
+    <p><a class="btn" href="manual.html">Read the manual</a></p>
   </div>
 </section>
 
@@ -143,7 +158,7 @@ footer { margin-top:3rem; padding:1.6rem 0 2.4rem; border-top:2px solid var(--in
       <div><b>Let it grow</b>People build on the lots you mark if the town gives them a reason, and leave if it stops.</div>
       <div><b>Keep it going</b>Set the tax, pay for safety and the school, and deal with fire, crime and flood.</div>
     </div>
-    <p class="note">Where it is: the early build above has roads, lots that are built on by themselves, power, tax, upkeep, bankruptcy, a report card, a survey map and three levels, on a world of 64 blocks. Fire houses, schools, power lines, fire and flood are still plans, and plans may change. No ARM chip in the cartridge.</p>
+    <p class="note">Where it is: the early build above has all of this, on a world of 64 blocks, with a title screen, three levels, six lands, a report card, a survey map and sound. A box and a cartridge label are still to come. No ARM chip in the cartridge.</p>
     <p><a href="https://github.com/retroverse-studios/lot-and-block/blob/main/BRIEF.md">Read the brief on GitHub</a></p>
   </div>
 </section>
@@ -151,7 +166,7 @@ footer { margin-top:3rem; padding:1.6rem 0 2.4rem; border-top:2px solid var(--in
 <section>
   <div class="sheet">
     <h2>How it is made</h2>
-    <p>Lot &amp; Block is made with the help of generative AI models, under the direction of Michael Borck. The models drafted the brief, wrote the 6507 assembly, the tools, the tests and this page, and a generative image model painted the picture at the top. Michael brought the idea, chose what the game is, and checks the work by playing it. He does not review the code line by line; automated checks do that job. <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/AI-USE.md">AI-USE.md</a> says which parts the models made and how the work is checked.</p>
+    <p>Lot &amp; Block is made with the help of generative AI models, under the direction of Michael Borck. The models drafted the brief, wrote the 6507 assembly, the tools, the tests, this page and the manual, and a generative image model painted the picture at the top. Michael brought the idea, chose what the game is, and checks the work by playing it. He does not review the code line by line; automated checks do that job. <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/AI-USE.md">AI-USE.md</a> says which parts the models made and how the work is checked.</p>
     <p>It was not made in one request. <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/MAKING-OF.md">How Lot &amp; Block was made</a> tells the story step by step: what was tried, what was changed and why, and how hundreds of simulated games tuned the numbers.</p>
     <p>The game is inspired by the city-building programs of the past, most of all those on the Commodore 64. No code, names, maps or artwork come from them. <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/PRIOR-ART.md">The prior-art list</a> names them and their makers.</p>
     <p>The browser player is <a href="https://github.com/6502ts/6502.ts">6502.ts</a> by Christian Speckner, MIT licence. The game's code is under the MIT licence and the documents and pictures under CC BY-NC-SA 4.0.</p>

@@ -28,7 +28,7 @@ In the order built. All of it is in `grow-test/`, and its test checks each item.
 
 Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 
-1. [ ] **Things that go wrong, and the services that answer them.**
+1. [x] **Things that go wrong, and the services that answer them.**
    - [x] Fire, and fire houses to build and pay for
    - [x] Flood on lots near water, with levees
    - [x] **Services that grow** (agreed 2026-12-13). Three services, each serving the block it stands in: a park (houses put up with tax), a fire house (nothing burns), a school (houses reach full size; without one they stop at size 2). You only build the basic one. One in four of a kind is the middle rank and one in sixteen the top: sports ground and arena, fire station and hospital, college and university. Chance picks which is promoted, once a year. The middle rank also serves the blocks touching it, the top rank two blocks each way. Built: SCHOOL is the one new tool.
@@ -37,13 +37,13 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 2. [x] **A choice of lands.** Five named lands and one RANDOM, chosen on the title screen. The cartridge draws them from a number; no map is stored.
 3. [x] **Land value:** a house beside water, woods or a park has a view. The lot reads `HOUSE +2`, and its size counts twice for tax. It fitted: every frame still keeps time. Not yet done: nothing on the block's picture marks a view, and the `+` in the lot's name is not checked by the test.
 4. [x] **Sound:** a four-note tune with the news: rising for a year in profit, falling for a loss, low in debt, an alarm for a fire, two low notes for water rising, a rumble for a flood, a fanfare for the final grade. A soft tick when a building in view changes. Not done: bankruptcy and reaching the goal have no tune of their own, and nobody has listened to any of it yet: the test only checks which notes are sent to the sound chip.
-5. [ ] **Four services, agreed 2026-12-14.** Safety (fire and police together), health, learning, leisure.
+5. [x] **Four services, agreed 2026-12-14.** Safety (fire and police together), health, learning, leisure.
    - [x] Safety and crime
    - [x] Health: DOCTOR, CLINIC, HOSPITAL, with a wide reach: a block each way, then two, then the whole world. Sickness makes a house a size smaller. It comes from a works next door, which a park prevents, and from crowding at size 3, which only health answers
    - [x] Windfalls, posted as news two months into the year: STATE GRANT ($500, one year of grade A in four), BOOM YEAR (one year in eight when the town wants houses: houses grow whatever the tax), TOWN FAIR (one in eight when leisure is graded A or B: no one leaves over tax)
    - [x] Against formula building (agreed 2026-12-14, after Michael put the design to a second model twice): a power station holds the houses beside it small; an ARENA or HOSPITAL holds them at size 2; a works catches fire twice as often; a middle rank is earned for every 64 people and lost under 32, a top rank for every 256 and lost under 128; a rank goes up only on a building with the right thing beside it (a built shop or works for safety, a built house for the others) and comes down first on one with nothing beside it
 6. [x] **Traffic:** up to four cars on the roads of the block shown, each one dot. A road has two lanes, and the cars keep left, so a street has traffic both ways. They turn at junctions by chance and turn back at a dead end. One car from the first person, then more at each rank: 10, 40 and 200 people. They are for show: no rule reads them. They are dots in the picture and not the ball, which is the kit's cursor. Not done: nobody has watched them on a TV or in the browser yet, only in screenshots; a car starts in the middle of a street and not at the block's edge.
-7. [ ] **Tune the numbers** with simulated players and by playing: costs, tax, the goal's year, the levels. `grow-test/tools/tune.py` plays the Python rules for 25 years as 14 kinds of player (a planner, a hasty one, one with no services, one at each rate of tax and so on) and prints what each gets. First run, 840 games, numbers as they are now:
+7. [x] **Tune the numbers** with simulated players and by playing: costs, tax, the goal's year, the levels. `grow-test/tools/tune.py` plays the Python rules for 25 years as 14 kinds of player (a planner, a hasty one, one with no services, one at each rate of tax and so on) and prints what each gets. First run, 840 games, numbers as they are now:
    - Money is no worry. Every player who builds ends at the $9,999 limit and none goes bankrupt. A year's tax is about ten times its upkeep.
    - The goal is easy. Every player who builds all three zones has a city by year 8 to 16 of 25.
    - Building as fast as possible, whatever the town wants, is the best way to play.
@@ -61,9 +61,9 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
    - Starting at 3 fails, as a steady 3 does.
    - Raising it to 7 once rich is the best line found: a city in year 20 as the planner has, about 20 fewer people, and nearly all the money the game counts. Starting at 7 and dropping to 5 gets the city a year sooner with less money.
    The money for each final grade ($8,000 for an A, then $6,000, $4,000, $2,000) is left as it is. With the new numbers the planner's middle game ends on $6,600 (a B), the careless player's on $4,300 (C), the hasty one's on $900 (F), and tax at 7 or no services reach an A.
-   Next: Michael plays it.
-8. [ ] **How the game was made:** a story for a lay reader, linked from the landing page (asked for 2026-12-14). From finding no city builder in the 2600's catalogue to the game as it stands: the rules worked out in Python first, each idea tried, what was changed and why, and how each change was meant to give the player an interesting decision. Sources: the decisions table in `BRIEF.md`, this file, `PRIOR-ART.md`, the commit history and the session records. A first draft is `MAKING-OF.md`, in Michael's voice. Linked from the landing page's "How it is made" section at his word, 2026-12-15.
-9. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
+   Michael played the tuned build on 2026-12-15: "Looks good, plays well."
+8. [x] **How the game was made:** a story for a lay reader, linked from the landing page (asked for 2026-12-14). From finding no city builder in the 2600's catalogue to the game as it stands: the rules worked out in Python first, each idea tried, what was changed and why, and how each change was meant to give the player an interesting decision. Sources: the decisions table in `BRIEF.md`, this file, `PRIOR-ART.md`, the commit history and the session records. A first draft is `MAKING-OF.md`, in Michael's voice. Linked from the landing page's "How it is made" section at his word, 2026-12-15.
+9. [x] **Manual**, with the "About This Cartridge" page: `site/manual.html`, linked from the landing page, 2026-12-15. On the same day, at Michael's word, "The job" on the landing page moved out of the player into a section of its own. The manual prints as an A5 booklet; nobody has printed it yet.
 10. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.
 
 ## A colour version: tested and parked, 2026-12-15

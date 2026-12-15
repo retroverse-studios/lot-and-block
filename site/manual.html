@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lot &amp; Block: the founder's handbook</title>
+<meta name="description" content="The manual for Lot & Block, a city-building game for the Atari 2600: the controls, the tools, the rules of the town and how it is graded.">
+<meta name="theme-color" content="#f3ead2">
+<link rel="canonical" href="https://lot-and-block.retroverse.studio/manual.html">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@500;800&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+:root { --paper:#f3ead2; --sheet:#fbf5e3; --ink:#23324a; --soft:#56627a; --line:#c9bd9a;
+        --roof:#c8452f; --field:#3f7d4e; --brass:#b98a2e;
+        --disp:'Rokkitt', Georgia, serif; --body:'Courier Prime', 'Courier New', monospace; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); font:400 1.02rem/1.6 var(--body); background:var(--paper);
+       background-image:linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+       background-size:48px 48px; background-position:center top; }
+a { color:var(--roof); }
+img { max-width:100%; display:block; }
+.top { border-bottom:2px solid var(--ink); background:var(--sheet); }
+.top div { max-width:780px; margin:0 auto; padding:.7rem 1.25rem; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+.top a { font-weight:700; text-decoration:none; }
+.top a.brand { font:800 1.25rem/1.2 var(--disp); color:var(--ink); }
+main { max-width:780px; margin:0 auto; padding:0 1.25rem 3rem; }
+.page { margin-top:2rem; background:var(--sheet); border:2px solid var(--ink); padding:1.5rem 1.7rem; box-shadow:6px 6px 0 var(--line); }
+.cover { text-align:center; }
+.cover img { border:2px solid var(--ink); margin:1.2rem auto 0; }
+.cover .for { color:var(--soft); font-weight:700; letter-spacing:.14em; text-transform:uppercase; font-size:.85rem; }
+h1 { font:800 clamp(2.8rem, 10vw, 5rem)/.95 var(--disp); margin:.4rem 0 .2rem; }
+h1 i { font-style:normal; color:var(--roof); }
+.cover h2 { font:800 1.5rem/1.2 var(--disp); margin:.4rem 0 0; }
+.cover h2::before { display:none; }
+h2 { font:800 1.6rem/1.15 var(--disp); margin:0 0 .6rem; }
+h2::before { content:attr(data-n); display:inline-block; min-width:2.1rem; margin-right:.7rem; padding:.05rem .45rem;
+             background:var(--roof); color:#fff; text-align:center; font-size:1.15rem; vertical-align:.1rem; }
+h3 { font:800 1.15rem/1.2 var(--disp); color:var(--field); margin:1.3rem 0 .4rem; }
+p { margin:.6rem 0; }
+ol, ul { padding-left:1.3rem; } li { margin:.3rem 0; }
+table { border-collapse:collapse; width:100%; margin:.8rem 0; font-size:.96rem; }
+th, td { text-align:left; padding:.4rem .7rem .4rem 0; border-bottom:1px dashed var(--line); vertical-align:top; }
+th { color:var(--soft); font-size:.82rem; letter-spacing:.08em; text-transform:uppercase; border-bottom:1px solid var(--ink); }
+td:first-child { font-weight:700; white-space:nowrap; }
+td.n, th.n { text-align:right; white-space:nowrap; }
+kbd { background:var(--paper); border:1px solid var(--ink); padding:0 .35rem; font:700 .85rem var(--body); }
+.memo { border:1px dashed var(--ink); border-left:.4rem solid var(--roof); background:var(--paper); padding:.8rem 1rem; margin:1rem 0; }
+figure { margin:1rem 0; }
+figure img { border:2px solid var(--ink); image-rendering:pixelated; width:100%; background:#000; }
+figcaption { font-size:.9rem; color:var(--soft); margin-top:.4rem; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+@media (max-width:600px) { .two { grid-template-columns:1fr; } .page { padding:1.2rem 1rem; } }
+.contents { columns:2; column-gap:2rem; list-style:none; padding:0; }
+.contents a { text-decoration:none; font-weight:700; }
+.log td { height:2.1rem; }
+.printnote { color:var(--soft); font-size:.9rem; }
+footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-size:.92rem; color:var(--soft); }
+
+@page { size:A5; margin:14mm; }
+@media print {
+  body { background:#fff; font-size:10pt; }
+  .top, .printnote { display:none; }
+  .page { break-before:page; margin-top:0; border:0; box-shadow:none; padding:0; background:#fff; }
+  .cover { break-before:auto; }
+  h2, h3 { break-after:avoid; } figure, tr, .memo { break-inside:avoid; }
+  figure img { width:72%; margin:0 auto; } .two figure img { width:100%; }
+  a { color:inherit; text-decoration:none; }
+}
+</style>
+</head>
+<body>
+
+<div class="top"><div>
+  <a class="brand" href="./">Lot &amp; Block</a>
+  <a href="./#play">Play the game</a>
+</div></div>
+
+<main>
+
+<section class="page cover">
+  <div class="for">Atari 2600 · a city-building game · for one player</div>
+  <h1>Lot <i>&amp;</i> Block</h1>
+  <h2>The founder's handbook</h2>
+  <p>Empty land, a little money and 25 years.</p>
+  <img src="assets/hero.jpg" alt="A painting of brick houses and a works among green hills, with a river, a dirt road and a power line">
+  <p class="printnote">This page prints as an A5 booklet: use your browser's Print.</p>
+</section>
+
+<section class="page" id="welcome">
+  <h2 data-n="1">The job</h2>
+  <p>You have been given a piece of empty land and some money. Lay roads, mark out lots, and build a power station. If the town has a reason to grow, people come and build on the lots you marked. Each year they pay tax, and each year you pay to keep what you built.</p>
+  <p><b>The goal is a city of 200 people by year 25.</b> In year 25 the town is also given a final grade, A to F, for the thing you chose to care about at the start.</p>
+  <p>A lot is one square of land. A block is one screen of lots, 12 across and 8 down. The world is 64 blocks.</p>
+  <ul class="contents">
+    <li><a href="#start">2 · Starting a game</a></li>
+    <li><a href="#controls">3 · The controls</a></li>
+    <li><a href="#screen">4 · Reading the screen</a></li>
+    <li><a href="#tools">5 · The tools</a></li>
+    <li><a href="#grow">6 · How a town grows</a></li>
+    <li><a href="#money">7 · Money and tax</a></li>
+    <li><a href="#services">8 · The four services</a></li>
+    <li><a href="#trouble">9 · Fire, flood and other news</a></li>
+    <li><a href="#office">10 · The town office</a></li>
+    <li><a href="#grade">11 · The final grade</a></li>
+    <li><a href="#tips">12 · Advice for founders</a></li>
+    <li><a href="#log">13 · Your town record</a></li>
+    <li><a href="#about">14 · About this cartridge</a></li>
+  </ul>
+</section>
+
+<section class="page" id="start">
+  <h2 data-n="2">Starting a game</h2>
+  <ol>
+    <li>With the console switched off, push the cartridge in. Plug a joystick into the left port.</li>
+    <li>Switch on. The title appears, with four lines under it.</li>
+    <li>Push the stick up or down to pick a line, and left or right to change it.</li>
+    <li>Press the red button. The land is drawn, which takes a few seconds, and the game begins.</li>
+  </ol>
+  <figure><img src="assets/title.png" alt="The title screen: LOT & BLOCK in big letters over a row of small buildings, then the lines LEVEL, FOCUS, LAND and PICTURE"><figcaption>The title. The mark at the left shows the line the stick will change.</figcaption></figure>
+  <h3>Level</h3>
+  <table>
+    <tr><th>Level</th><th>Money</th><th>You start with</th></tr>
+    <tr><td>EASY</td><td>$3000</td><td>A road, a power station and ten marked lots</td></tr>
+    <tr><td>NORMAL</td><td>$2000</td><td>Bare land</td></tr>
+    <tr><td>HARD</td><td>$1500</td><td>Bare land</td></tr>
+  </table>
+  <h3>Focus</h3>
+  <p>What the final grade in year 25 is for: MONEY, LEARNING, LEISURE or ALL ROUND. It cannot be changed once the game has begun. <a href="#grade">Page 11</a> has the details.</p>
+  <h3>Land</h3>
+  <table>
+    <tr><th>Land</th><th>What it has</th></tr>
+    <tr><td>RIVER BEND</td><td>A river down the west, one large lake, some woods</td></tr>
+    <tr><td>LAKELAND</td><td>Five lakes, no river</td></tr>
+    <tr><td>FOREST</td><td>Thick woods, a river across the south, a small lake</td></tr>
+    <tr><td>CROSSING</td><td>Two wide rivers, one down the east and one across the north</td></tr>
+    <tr><td>PLAINS</td><td>A few trees and no water, so no floods</td></tr>
+    <tr><td>RANDOM</td><td>A new land every game</td></tr>
+  </table>
+  <h3>Picture</h3>
+  <p>SOLID draws filled shapes, and flickers a little. SCANLINES draws every other line and does not flicker. Choose the one that looks better on your television.</p>
+  <p>Your four choices are remembered until the console is switched off. The difficulty switches and the right joystick port are not used.</p>
+</section>
+
+<section class="page" id="controls">
+  <h2 data-n="3">The controls</h2>
+  <table>
+    <tr><th>Control</th><th>What it does</th></tr>
+    <tr><td>Stick</td><td>Moves the cursor one lot at a time. Push past an edge of the screen and you are in the next block</td></tr>
+    <tr><td>Red button</td><td>Uses the tool named at the bottom left on the lot under the cursor</td></tr>
+    <tr><td>Button held,<br>stick left or right</td><td>Chooses the tool</td></tr>
+    <tr><td>Game Select</td><td>The next tool</td></tr>
+    <tr><td>Game Reset</td><td>Back to the title. The town is lost</td></tr>
+    <tr><td>Colour / B&amp;W</td><td>Colour: a yellow picture. B&amp;W: a green one</td></tr>
+  </table>
+  <h3>In an emulator</h3>
+  <table>
+    <tr><th>Control</th><th>In the browser</th><th>In Stella</th></tr>
+    <tr><td>Stick</td><td>Arrow keys</td><td>Arrow keys</td></tr>
+    <tr><td>Red button</td><td><kbd>Space</kbd></td><td><kbd>Space</kbd></td></tr>
+    <tr><td>Game Select</td><td>The SELECT button</td><td><kbd>F1</kbd></td></tr>
+    <tr><td>Game Reset</td><td>The RESET button</td><td><kbd>F2</kbd></td></tr>
+    <tr><td>Colour / B&amp;W</td><td>The Yellow / green button</td><td><kbd>F3</kbd> colour, <kbd>F4</kbd> B&amp;W</td></tr>
+  </table>
+  <p>On a Mac laptop, hold <kbd>Fn</kbd> with the F keys.</p>
+</section>
+
+<section class="page" id="screen">
+  <h2 data-n="4">Reading the screen</h2>
+  <figure><img src="assets/town.png" alt="A block seen from above: two roads that cross, houses, a shop, a works and a power station beside them, trees, and two lines of text underneath"><figcaption>A young town on the EASY level. The two lines of text are the same on every block.</figcaption></figure>
+  <table>
+    <tr><th>On screen</th><th>In the picture above</th><th>What it tells you</th></tr>
+    <tr><td>Top line, left</td><td>ROAD $10</td><td>The tool in your hand and what it costs</td></tr>
+    <tr><td>Top line, middle</td><td>$2918</td><td>The town's money</td></tr>
+    <tr><td>Top line, right</td><td>P0010</td><td>The people</td></tr>
+    <tr><td>Bottom line, left</td><td>ON ROAD</td><td>What is under the cursor. A building also shows its size, 1 to 3</td></tr>
+    <tr><td>Bottom line, right</td><td>NEED HSW</td><td>What the town wants: H for houses, S for shops, W for works, PWR for power</td></tr>
+  </table>
+  <p>At the end of each year the bottom left shows the year's news for a few seconds, such as <b>YR02 +0185 B</b>: the year, what the town made or lost, and a grade for the year.</p>
+  <p>A marked lot that nobody has built on yet is four pegs and a sign. Once people move in, small dots drive the roads. They are cars, and they are only there to look at.</p>
+</section>
+
+<section class="page" id="tools">
+  <h2 data-n="5">The tools</h2>
+  <table>
+    <tr><th>Tool</th><th class="n">Cost</th><th class="n">Each year</th><th>What it is</th></tr>
+    <tr><td>ROAD</td><td class="n">$10</td><td class="n">$4</td><td>One lot of road. Roads join up by themselves</td></tr>
+    <tr><td>HOUSE</td><td class="n">$10</td><td class="n"></td><td>Marks a lot for a house. People build it</td></tr>
+    <tr><td>SHOP</td><td class="n">$40</td><td class="n"></td><td>Marks a lot for a shop</td></tr>
+    <tr><td>WORKS</td><td class="n">$50</td><td class="n"></td><td>Marks a lot for a workplace: a factory or a yard</td></tr>
+    <tr><td>POWER</td><td class="n">$500</td><td class="n">$64</td><td>A power station</td></tr>
+    <tr><td>PARK</td><td class="n">$50</td><td class="n">$5</td><td>Leisure</td></tr>
+    <tr><td>SAFETY</td><td class="n">$200</td><td class="n">$20</td><td>Fire and police in one building</td></tr>
+    <tr><td>SCHOOL</td><td class="n">$100</td><td class="n">$10</td><td>Learning</td></tr>
+    <tr><td>HEALTH</td><td class="n">$150</td><td class="n">$20</td><td>A doctor</td></tr>
+    <tr><td>LEVEE</td><td class="n">$30</td><td class="n"></td><td>A bank against floods</td></tr>
+    <tr><td>CLEAR</td><td class="n">$5</td><td class="n"></td><td>Back to grass. It clears woods too</td></tr>
+    <tr><td>OFFICE</td><td class="n">free</td><td class="n"></td><td>Opens the town office: <a href="#office">page 10</a></td></tr>
+  </table>
+  <p>Nothing can be built on water. If you cannot pay for a tool, nothing happens.</p>
+</section>
+
+<section class="page" id="grow">
+  <h2 data-n="6">How a town grows</h2>
+  <p>You mark lots. The people decide whether to build on them. A building has three sizes, and each size of a house is one person.</p>
+  <table>
+    <tr><th>Rule</th><th>What it means for you</th></tr>
+    <tr><td>Roads</td><td>A lot must have a road on one of its four sides. Take the road away and the building shrinks until it is gone</td></tr>
+    <tr><td>Balance</td><td>People want houses only while there is work for them, and shops and works only while there are people. Watch NEED at the bottom right and mark what it asks for</td></tr>
+    <tr><td>Power</td><td>Past its smallest size, a building needs power. One station serves 48 sizes of building, wherever they are. When NEED shows PWR, build another</td></tr>
+    <tr><td>Neighbours</td><td>A house beside a works or a power station stays at its smallest size</td></tr>
+    <tr><td>A view</td><td>A house with water, woods or a park on one of its four sides has a view. It reads <b>HOUSE +2</b>, and it pays double tax</td></tr>
+    <tr><td>Time</td><td>A month is about two seconds and a year about 24. Each lot is looked at about one month in four, so a street fills a house at a time</td></tr>
+  </table>
+  <h3>Rank</h3>
+  <table>
+    <tr><th>People</th><th>The town is a</th></tr>
+    <tr><td>Under 10</td><td>CAMP</td></tr>
+    <tr><td>10</td><td>VILLAGE</td></tr>
+    <tr><td>40</td><td>TOWN</td></tr>
+    <tr><td>200</td><td>CITY. The news says NOW A CITY!</td></tr>
+  </table>
+</section>
+
+<section class="page" id="money">
+  <h2 data-n="7">Money and tax</h2>
+  <p>Money comes in once a year. For every size of every building, the town pays you the tax rate in dollars. At a rate of 5, a house of size 2 pays $10, and $20 if it has a view. Then the upkeep in the table on <a href="#tools">page 5</a> goes out.</p>
+  <p>A young town loses money. Its first power station costs $64 a year, and the town needs about 13 sizes of building before the station pays for itself.</p>
+  <h3>The tax rate</h3>
+  <p>The rate starts at 5. You can set it from 0 to 9 in the <a href="#office">town office</a>.</p>
+  <table>
+    <tr><th>Rate</th><th>What happens</th></tr>
+    <tr><td>Any</td><td>The higher the rate, the less often a building grows</td></tr>
+    <tr><td>6 or more</td><td>Nothing grows to size 3</td></tr>
+    <tr><td>8 or 9</td><td>Now and then people leave, and a building shrinks</td></tr>
+  </table>
+  <h3>Debt</h3>
+  <div class="memo">A town that cannot pay its upkeep has $0 and is <b>in debt</b>. In debt at two year ends running, it is <b>bankrupt</b>: the town stops and nothing more can be built.</div>
+  <p>The money counter stops at $9,999.</p>
+</section>
+
+<section class="page" id="services">
+  <h2 data-n="8">The four services</h2>
+  <p>A service works for the block it stands in, from the month after it is built. So the question for every block of houses is which services it has.</p>
+  <table>
+    <tr><th>Tool</th><th>In the blocks it serves</th><th>Outside them</th></tr>
+    <tr><td>PARK</td><td>Houses grow whatever the tax, and their people do not leave because of it. A works next door does not make a house sick</td><td>High tax slows houses and drives people out</td></tr>
+    <tr><td>SAFETY</td><td>Nothing burns, and no shop is robbed</td><td>Fires, and robberies once the town is a city</td></tr>
+    <tr><td>SCHOOL</td><td>Houses can reach size 3</td><td>Houses stop at size 2</td></tr>
+    <tr><td>HEALTH</td><td>No house gets sick</td><td>A house beside a works, or a crowded house of size 3, can fall sick and lose a size</td></tr>
+  </table>
+  <h3>Services grow up</h3>
+  <p>You only ever build the basic one. As the town gains people, it raises some of them to a higher rank, one change a year for each kind.</p>
+  <table>
+    <tr><th>Tool</th><th>First</th><th>For every 64 people</th><th>For every 256 people</th></tr>
+    <tr><td>PARK</td><td>PARK</td><td>SPORTS GND</td><td>ARENA</td></tr>
+    <tr><td>SAFETY</td><td>WATCH HSE</td><td>STATION</td><td>HEADQTRS</td></tr>
+    <tr><td>SCHOOL</td><td>SCHOOL</td><td>COLLEGE</td><td>UNIVERSITY</td></tr>
+    <tr><td>HEALTH</td><td>DOCTOR</td><td>CLINIC</td><td>HOSPITAL</td></tr>
+    <tr><td>Park, safety and school serve</td><td>Their own block</td><td>The eight blocks round it too</td><td>Two blocks each way</td></tr>
+    <tr><td>Health serves</td><td>A block each way</td><td>Two blocks each way</td><td>The whole world</td></tr>
+  </table>
+  <p>The town raises a building only if it is well placed: a safety building needs a built shop or works beside it, and the others need a built house beside them. If the people fall to half the number that earned a rank, a building comes back down, and one with nothing beside it goes first.</p>
+  <p>Big buildings are poor neighbours. A house beside an ARENA or a HOSPITAL stops at size 2.</p>
+</section>
+
+<section class="page" id="trouble">
+  <h2 data-n="9">Fire, flood and other news</h2>
+  <p>News appears at the bottom left with a short tune.</p>
+  <table>
+    <tr><th>The news says</th><th>What happened</th><th>The answer</th></tr>
+    <tr><td>FIRE IN E4</td><td>A building in block E4 burned and lost a size. A works burns twice as often as anything else</td><td>SAFETY serving the block</td></tr>
+    <tr><td>ROBBERY E4</td><td>In a city, a shop in that block was robbed. It pays no tax this year</td><td>SAFETY serving the block</td></tr>
+    <tr><td>SICKNESS</td><td>A house fell sick and lost a size</td><td>HEALTH, or a PARK between houses and works</td></tr>
+    <tr><td>WATER RISING</td><td>A flood is a month away</td><td>See below</td></tr>
+    <tr><td>FLOOD!</td><td>Every building on a lot that touches water is under water</td><td>A LEVEE beside the building</td></tr>
+    <tr><td>BIG FLOOD!</td><td>One flood in four also reaches buildings two lots from water in a straight line</td><td>A LEVEE, or stay three lots back</td></tr>
+  </table>
+  <p>Blocks are named like squares on a map: columns A to H, rows 1 to 8.</p>
+  <h3>Floods</h3>
+  <p>About one year in four has a flood. A building under water has no people and pays no tax. Four months later the water goes by itself and the building is one size smaller. Roads, parks and bare lots are not harmed. A building with a levee on one of its four sides is never flooded.</p>
+  <h3>Good news</h3>
+  <table>
+    <tr><th>The news says</th><th>What it gives</th><th>When</th></tr>
+    <tr><td>STATE GRANT</td><td>$500</td><td>Some years after a year graded A</td></tr>
+    <tr><td>BOOM YEAR</td><td>Houses grow this year whatever the tax</td><td>Some years when the town wants houses</td></tr>
+    <tr><td>TOWN FAIR</td><td>Nobody leaves over tax this year</td><td>Some years when leisure is graded A or B</td></tr>
+  </table>
+</section>
+
+<section class="page" id="office">
+  <h2 data-n="10">The town office</h2>
+  <p>Choose the OFFICE tool and press the button. The town waits while the office is open.</p>
+  <figure><img src="assets/office.png" alt="The town office: a menu of TAX RATE 5%, REPORT CARD, SURVEY MAP and BACK TO TOWN, with MONEY BY YR 25 under it"><figcaption>The office. The line under the menu is your focus and when the final grade comes.</figcaption></figure>
+  <p>Up and down move the mark. On the TAX RATE line, left and right change the rate. On the other lines, the button opens them.</p>
+  <div class="two">
+    <figure><img src="assets/card.png" alt="The report card: rank, people, shops, works, last year's tax and upkeep, four service grades, funds and a money grade"><figcaption>The report card of a town not yet founded.</figcaption></figure>
+    <figure><img src="assets/map.png" alt="The survey map: a winding dotted river, a dotted lake and a short line of road"><figcaption>The survey map of RIVER BEND.</figcaption></figure>
+  </div>
+  <h3>The report card</h3>
+  <table>
+    <tr><th>Line</th><th>What it says</th></tr>
+    <tr><td>Second line</td><td>The town's rank, and the goal: CITY BY YR25, then CITY IN and the year, or MISSED</td></tr>
+    <tr><td>PEOPLE, SHOPS, WORKS</td><td>The count now, and UP, DOWN or SAME against a year ago</td></tr>
+    <tr><td>LAST YEAR</td><td>Tax in and upkeep out</td></tr>
+    <tr><td>SAF HLT LRN FUN</td><td>A grade for safety, health, learning and leisure. Each is by how many of the people live in a block the service does not reach: A for an eighth or fewer, B a quarter, C a half, D three quarters, F for more. A dash until the first count, late in the first year</td></tr>
+    <tr><td>MONEY</td><td>The year's grade, and the worst thing wrong now: NEEDS POWER, IN DEBT or BANKRUPT</td></tr>
+  </table>
+  <p>The MONEY grade starts at A and drops one for each of these: the year lost money; the town could not pay; the power stations cannot serve the town; the town has no more people than a year ago while it still has room for them.</p>
+  <h3>The survey map</h3>
+  <p>The whole world, one dot for each lot. Roads and everything built are lit, water is dotted, and bare land and woods are dark. The stick moves a mark from block to block, with the block's name underneath. Press the button and you are in that block: it is the quick way across the world.</p>
+</section>
+
+<section class="page" id="grade">
+  <h2 data-n="11">The final grade</h2>
+  <p>A month into year 25 the news shows the final grade, as in <b>FINAL: B</b>, with a fanfare. The office shows it from then on. The town plays on afterwards for as long as you like.</p>
+  <table>
+    <tr><th>Focus</th><th>The final grade is</th></tr>
+    <tr><td>MONEY</td><td>By the town's money: A from $8000, B from $6000, C from $4000, D from $2000</td></tr>
+    <tr><td>LEARNING</td><td>The report card's LRN grade. F if the town is in debt</td></tr>
+    <tr><td>LEISURE</td><td>The report card's FUN grade. F if the town is in debt</td></tr>
+    <tr><td>ALL ROUND</td><td>The worst of the money, safety, learning and leisure grades</td></tr>
+  </table>
+  <p>The city and the grade are two separate things to aim for. A town can be a city with a poor grade, or a well-run village with a good one.</p>
+</section>
+
+<section class="page" id="tips">
+  <h2 data-n="12">Advice for founders</h2>
+  <ul>
+    <li>Start small: one street, lots on both sides, a power station at the far end from the houses.</li>
+    <li>Mark what NEED asks for. A street of houses with no shops or works stays empty.</li>
+    <li>Do not build ahead of the town. Every lot of road costs $4 a year whether anyone lives on it or not.</li>
+    <li>Keep works and houses apart, or put a park in the block.</li>
+    <li>A riverbank gives houses a view and double tax. It also floods. A levee costs $30 once.</li>
+    <li>Fill a block with houses before you pay for its school, then let the school raise them to size 3.</li>
+    <li>Put safety next to shops and works, and the other three services next to houses. Those are the ones the town raises.</li>
+    <li>Look at the report card when a year ends badly. The words beside MONEY name the first thing to fix.</li>
+    <li>The tax rate is yours to experiment with. Try a year at another rate and read the card.</li>
+  </ul>
+</section>
+
+<section class="page" id="log">
+  <h2 data-n="13">Your town record</h2>
+  <table class="log">
+    <tr><th>Founder</th><th>Level</th><th>Land</th><th>Focus</th><th>City in year</th><th>Final</th></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+</section>
+
+<section class="page" id="about">
+  <h2 data-n="14">About this cartridge</h2>
+  <p>Lot &amp; Block is a 32K cartridge for the Atari 2600 of the type called 3E, which adds memory for the town's 6,144 lots. It has no ARM chip: the console's own processor runs every rule.</p>
+  <p>The game is inspired by the city-building programs of the past, most of all those on the Commodore 64. No code, names, maps or artwork come from them. <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/PRIOR-ART.md">PRIOR-ART.md</a> names them and their makers.</p>
+  <h3>Who made this, and how</h3>
+  <p>Lot &amp; Block is made with the help of generative AI models, under the direction of Michael Borck. The models drafted the brief, wrote the 6507 assembly, the tools, the tests, the web page and this handbook, and a generative image model painted the cover. Michael brought the idea, chose what the game is, and checks the work by playing it. He does not review the code line by line; automated checks do that job. He is a long-time watcher of the 2600 scene, not an expert on the machine. <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/AI-USE.md">AI-USE.md</a> in the game's repository gives the full account, and <a href="https://github.com/retroverse-studios/lot-and-block/blob/main/MAKING-OF.md">MAKING-OF.md</a> tells how the game came to be as it is.</p>
+  <p>The game is built with the dasm assembler and tested in the Stella emulator, and the browser player is 6502.ts by Christian Speckner. People wrote all three.</p>
+  <h3>Limits we know of</h3>
+  <ul>
+    <li>The screen is black for a few seconds while a land is drawn.</li>
+    <li>The survey map does not show woods, and a marked lot looks the same as a building.</li>
+    <li>A RANDOM land cannot be played a second time.</li>
+    <li>In a very large city a month takes longer than two seconds.</li>
+  </ul>
+  <p>Mistakes may remain. If you find one, please <a href="https://github.com/retroverse-studios/lot-and-block/issues">open an issue</a> or send a pull request.</p>
+  <p>The code is under the MIT licence, and this handbook and the pictures under CC BY-NC-SA 4.0.</p>
+</section>
+
+</main>
+
+<footer>
+  Lot &amp; Block is a <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> game for the Atari 2600. See also <a href="https://worlds.retroverse.studio/">Cartridge Worlds</a> and the book <a href="https://michael-borck.github.io/design-the-game-direct-ai/"><em>Design the Game, Direct the AI</em></a>.
+  Atari and Atari 2600 are trademarks of their owner, which has no part in this.
+</footer>
+
+</body>
+</html>
