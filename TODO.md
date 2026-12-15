@@ -61,11 +61,13 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 9. [ ] **Manual**, with the "About This Cartridge" page. Written once the rules stop changing.
 10. [ ] **Box art and cartridge label.** These do not depend on the rules and can be done at any time.
 
-## A colour version, being explored
+## A colour version: tested and parked, 2026-12-15
 
 Michael's idea, 2026-12-15: the same rules with County Seat's kind of screen: chunky pictures in colour on the full width, a HUD of pictures and no words, cars on sprites, and Dot & Dash's survey map that shows where regions join. A second ROM beside this game, which stays as it is.
 
-1. [x] The board in colour, with a cursor and a row of tools: `colour-test/`. For Michael to look at.
+Michael looked at step 1 and kept the one-colour game: the playfield has one colour on a TV line, so roads came out striped, and the block did not read as a city. The steps after it were not built. Two ideas from it may come back to the main game: a need hint in pictures, and a tool's price shown on a money bar.
+
+1. [x] The board in colour, with a cursor and a row of tools: `colour-test/`.
 2. [ ] Cars on sprites.
 3. [ ] Money and people: sprite digits, or a money bar with the chosen tool's price marked on it in another colour. A tool that cannot be paid for is drawn broken, with a low note.
 4. [ ] The survey map, in Dot & Dash's style.

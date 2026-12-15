@@ -95,6 +95,16 @@ It found a set that fits, and it found something numbers could not fix. Money is
 
 The simulated players are cruder than a person. Their numbers are a place to start, and playing decides.
 
+## An idea that was tested: colour
+
+The game is one colour because that is the price of its fine picture. I asked whether it could be done the other way: chunky pictures in colour on the full width of the screen, as another of this studio's games draws its board.
+
+So a third test cartridge was made, with no rules in it: one block of a sample town, ten lots across, buildings in orange and yellow, woods in green, water in blue, a cursor and a row of tool pictures. It took an afternoon, and one wrong turn on the way. The first try gave built things, green and water a turn of TV lines each, and every picture came out too thin to read.
+
+The 2600 can give the background picture one colour on a TV line. Every lot on a line shares it, so a road cannot be grey beside a yellow house. The roads came out striped, and at three blocks by seven a house is a symbol and a road is a fat bar. The screen read as a board of tokens. In the one-colour game a road has lanes and junctions and the lots sit along it like a street, and the street pattern is what makes it look like a town.
+
+I looked at the two side by side and kept the one-colour game. The test stays in [`colour-test/`](colour-test/) with its picture, for anyone who wants to see the road not taken.
+
 ## What is not done
 
 The tuned numbers still need playing. There is no manual, no box and no label. [`TODO.md`](TODO.md) is the list.

@@ -1,6 +1,8 @@
 # Lot & Block: the colour look test
 
-A third test ROM. It asks one question: would Lot & Block read better as chunky pictures in colour, on the full width of the screen, than as the fine one-colour picture the game has now? It has no rules in it. The game in [`../grow-test/`](../grow-test/) is unchanged.
+A third test ROM, tested and parked on 2026-12-15. It asked one question: would Lot & Block read better as chunky pictures in colour, on the full width of the screen, than as the fine one-colour picture the game has now? It has no rules in it.
+
+The answer was no. Michael looked at it beside the game and kept the one-colour picture: the roads here are striped fat bars, and the block reads as a board of tokens, not as streets. The game in [`../grow-test/`](../grow-test/) is unchanged.
 
 ![One block of the sample town in colour](shots/board.png)
 
@@ -54,7 +56,7 @@ The method is County Seat's colour screen (`county-seat/colour-test/TECHNIQUE.md
 
 - Woods and water are thin and dim beside the buildings: each is lit on a few lines only.
 - A road going down the screen is striped in several colours, and has two dark lines where one row of lots ends and the next begins.
-- There are no cars, no numbers and no map yet. Those are the next steps if this look is chosen.
+- There are no cars, no numbers and no map. They were the next steps, and were not built.
 
 ## What has been checked
 
