@@ -28,6 +28,10 @@ I brought the idea: a city builder for the 2600 in which the world is cut into s
 
 I am a long-time watcher of the 2600 scene who makes things with AI. I am not an expert on this machine. The people credited in [`PRIOR-ART.md`](PRIOR-ART.md) are.
 
+## The song
+
+*Give Them a Reason*, the song on the game's page, is not in the cartridge. Generative AI models wrote its words, from the game's rules, and made its music and singing. Michael Borck picked it by ear from three takes. [How the song was made](https://github.com/retroverse-studios/third-voice/blob/main/MAKING-OF.md) is told in the Third Voice project, which keeps a song for each game.
+
 ## What AI did not make
 
 The image model and the programs that run it, which other people made. The lab kit under the look test is this studio's own, made the same way as this game; its fine picture comes from B3/S23, and both stand on methods the 2600 scene's programmers worked out. The tools the game is built and run with: the [dasm](https://dasm-assembler.github.io/) assembler and the [Stella](https://stella-emu.github.io/) emulator. The emulator that plays the game on the web page, [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner. The games this one learns from, credited with their makers in [`PRIOR-ART.md`](PRIOR-ART.md). No code, text, names, maps or artwork is taken from any of them.
