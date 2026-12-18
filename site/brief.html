@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lot &amp; Block, a brief · Lot &amp; Block</title>
+<meta name="description" content="A city-building game for the Atari 2600. You found a town on empty land and grow it one lot at a time: roads, houses, shops, works, power. The town is too big for one screen, so it is cut into…">
+<meta property="og:title" content="Lot &amp; Block, a brief · Lot &amp; Block">
+<meta property="og:type" content="article">
+<meta name="theme-color" content="#23324a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@500;800&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-brief">
+
+<div class="top"><div class="wrap">
+  <a class="brand" href="./">Lot <i>&amp;</i> Block</a>
+  <nav>
+    <a href="./#play">Play the game</a>
+    <a href="manual.html">Handbook</a>
+    <a href="maps.html">Survey maps</a>
+    <a href="making-of.html">How it was made</a>
+  </nav>
+</div></div>
+
+<header class="doc-head"><div class="wrap">
+  <p class="over">Lot &amp; Block · Atari 2600</p>
+  <h1>Lot &amp; Block, a brief</h1>
+  
+</div></header>
+
+<main class="wrap doc-wrap has-toc">
+  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#what-is-settled">What is settled</a></li><li class="l2"><a href="#what-the-machine-can-draw">What the machine can draw</a></li><li class="l2"><a href="#the-world">The world</a></li><li class="l2"><a href="#the-game">The game</a></li><li class="l2"><a href="#how-the-town-is-worked-out">How the town is worked out</a></li><li class="l2"><a href="#machine">Machine</a></li><li class="l2"><a href="#it-is-not-someone-elses-game">It is not someone else's game</a></li><li class="l2"><a href="#parked-ideas">Parked ideas</a></li><li class="l2"><a href="#open-questions">Open questions</a></li><li class="l2"><a href="#next-step">Next step</a></li></ol></nav>
+  <article class="doc">
+<p>A city-building game for the Atari 2600. You found a town on empty land and grow it one lot at a time: roads, houses, shops, works, power. The town is too big for one screen, so it is cut into blocks, and each block is a screen. The name is Lot &amp; Block, chosen 2026-12-12.</p>
+<p><strong>Status, 2026-12-15:</strong> the grow test is the game. It plays from title to final grade, its numbers are tuned, and it has a manual and a box. This brief is the plan it grew from; where the two differ, <code>grow-test/README.md</code> and <code>TODO.md</code> say what was built. The decisions table below is kept as it was made.</p>
+<p>The name is the surveyor's term for how town land is written down: every parcel is a lot inside a block. It is also the shape of the game.</p>
+<h2 id="what-is-settled">What is settled</h2>
+<p>Michael settled these on 2026-12-12.</p>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A game of its own, not one of the Keepers</td>
+<td>Keepers has Roadside, a town along one road, and a keeper who walks. This game has a cursor and a grid, and no figure</td>
+</tr>
+<tr>
+<td>The name Lot &amp; Block</td>
+<td>It says what the game is made of. A search on 2026-12-12 found no game of that name</td>
+</tr>
+<tr>
+<td>One world of blocks, each block one screen, each screen a grid of lots</td>
+<td>His idea from the start. Moving off an edge of the screen shows the next block</td>
+</tr>
+<tr>
+<td>A cursor moves over the lots and fire builds</td>
+<td>As in Collateral and Last Spur</td>
+</tr>
+<tr>
+<td>The tools are in a strip along the bottom, chosen with left and right</td>
+<td>His idea. It needs no second button</td>
+</tr>
+<tr>
+<td>No ARM chip</td>
+<td>The rule for every cartridge here</td>
+</tr>
+<tr>
+<td>It is not a copy of any one city builder</td>
+<td>See below</td>
+</tr>
+<tr>
+<td>A block is 12 lots across by 8 down, each lot 8 by 8 dots, in one colour</td>
+<td>He played the look test on 2026-12-13: the lots can be told apart at a glance, and 96 lots is a great size for a screen</td>
+</tr>
+<tr>
+<td>Light on a black background</td>
+<td>The same day. Ink on paper looked washed out, and its black was not black</td>
+</tr>
+<tr>
+<td>The solid picture, which flickers, is the one shown at first. The title screen offers scanlines</td>
+<td>The same day</td>
+</tr>
+<tr>
+<td>The tool is chosen with fire held and left or right, or with SELECT</td>
+<td>The same day: "tool selection is great"</td>
+</tr>
+<tr>
+<td>The game starts on bare land, with no starter town</td>
+<td>2026-12-13: "be good to start with a blank slate". A starter town may be one of the levels</td>
+</tr>
+<tr>
+<td>Three levels. Easy: $3000 and a starter town. Normal: $2000 and bare land. Hard: $1500 and bare land</td>
+<td>He asked for levels on 2026-12-13 and agreed these the same day</td>
+</tr>
+<tr>
+<td>A month of about four seconds in the full game is fine</td>
+<td>The same day</td>
+</tr>
+<tr>
+<td>Build towards the full brief in this order: parks that are worth something and a goal, then things that go wrong with the services that answer them, then sound, then the manual. Stop if the machine cannot do it</td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td>The tool strip holds only things to build. Tax, the report card and the map go in one OFFICE tool that opens a menu</td>
+<td>2026-12-13. He was worried the strip would get long as buildings are added. Built the same day</td>
+</tr>
+<tr>
+<td>Floods: buildings touching water, river or lake alike; a rare big flood reaches two lots; a month's warning; the water goes by itself and the building is a size smaller; a levee is the answer to buy</td>
+<td>2026-12-13. He asked for an answer he could buy, and agreed the rest as proposed. Built the same day</td>
+</tr>
+<tr>
+<td>Few buildings, each one deeper: three services (park, fire house, school) that serve their block and are promoted by ratio as their numbers grow, four subjects on the report card, and a focus chosen on the title screen. No police, museums or research buildings; crime is kept as a possible later disaster</td>
+<td>2026-12-13. He wants depth and a short tool list, and a rule a player can see. Details in <code>TODO.md</code></td>
+</tr>
+<tr>
+<td>A choice of lands on the title screen: five named lands that are always the same, and RANDOM, drawn from a number so it is new each game</td>
+<td>2026-12-13. He first pictured RANDOM as picking one of the fixed lands, and preferred this. Built the same day</td>
+</tr>
+<tr>
+<td>Traffic is a few cars, each one dot, in the two lanes of a road, both ways</td>
+<td>2026-12-14. He asked for more than one, going different ways. First agreed, 2026-12-13, as one car drawn with the ball; dots in the picture need no new display routine and give four</td>
+</tr>
+<tr>
+<td>What is done and what is next is tracked in <a href="todo.html"><code>TODO.md</code></a></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td>A report card: a short one at each year's end, and the full one when asked for</td>
+<td>The same day, after he played the grow test with money in it. The grow test has both: a grade in the year's news, and a REPORT tool</td>
+</tr>
+<tr>
+<td>The manual says it was inspired by the city-building programs of the past, most of all those on the Commodore 64</td>
+<td>His wording, 2026-12-12</td>
+</tr>
+</tbody>
+</table>
+<p>Everything below this line is a proposal.</p>
+<h2 id="what-the-machine-can-draw">What the machine can draw</h2>
+<p>The 2600's video chip has no screen memory. The program rebuilds the picture from the cartridge's memory sixty times a second, one TV line at a time. So a lot can change the moment the player builds on it: the program changes one byte, and the next frame shows the new lot. Two limits shape the picture.</p>
+<ol type="1">
+<li><strong>One background colour per TV line.</strong> The lots in a row cannot each have a colour of their own. Lots are told apart by shape, drawn in dot patterns, and colour changes by row or by block. Michael prefers detail to colour in any case.</li>
+<li><strong>Sharp pictures are narrow.</strong> The background blocks are coarse, four dots wide. The sharp method is to draw six sprites side by side, 48 dots across, a method the 2600 scene worked out years ago. That gives six lots of 8 dots each across the screen.</li>
+</ol>
+<p>So a block was first proposed as 6 lots across by 6 down.</p>
+<p><strong>The look test found better (2026-12-13).</strong> The studio's lab kit already draws a picture of 96 dots by 64. That is 12 lots across by 8 down, <strong>96 lots a screen</strong>, each still 8 by 8 dots. The price is one colour for the whole picture. The kit draws it in two ways: solid, which flickers, or steady, with a dark line under every row of dots. <code>look-test/</code> draws a block both ways. Michael played it and settled the size, the colours and the solid picture (see the table above).</p>
+<p>The cursor is a frame that blinks round the lot. Roads join up: the picture of a road lot depends on its neighbours.</p>
+<h2 id="the-world">The world</h2>
+<p>Proposed: <strong>8 blocks by 8</strong>, so 64 screens. At 12 by 8 lots a block that is 6,144 lots, 6 of the cartridge's 32 banks of RAM at a byte a lot. The world has edges. Some lots are water, hill or wood when the game starts, made from a seed so each game has different land.</p>
+<p>Holding fire, or a console switch, shows the survey map: the whole world on one screen, one square per block, shaded by how built-up it is. A second view could show where power reaches or where land is dear.</p>
+<h2 id="the-game">The game</h2>
+<p>You are the town's surveyor and its council in one. You start with empty land, a sum of money and one road in from the edge of the world.</p>
+<table>
+<thead>
+<tr>
+<th>The player does</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lays road</td>
+<td>Lots beside a road can be reached. Nothing grows on a lot that cannot</td>
+</tr>
+<tr>
+<td>Marks lots for houses, shops or works</td>
+<td>People build there by themselves if the town gives them a reason, and leave if it stops</td>
+</tr>
+<tr>
+<td>Builds a power station and lines</td>
+<td>Lots without power stay small</td>
+</tr>
+<tr>
+<td>Builds a school, a fire house, a police house, a park</td>
+<td>Land near them is worth more, fires are put out, crime falls</td>
+</tr>
+<tr>
+<td>Sets the rate of tax once a year</td>
+<td>More tax pays for more, and drives people away</td>
+</tr>
+<tr>
+<td>Pulls down</td>
+<td>Clears a lot, at a cost</td>
+</tr>
+</tbody>
+</table>
+<p>Under this are a few numbers kept for each lot or each block: who lives there, what the land is worth, how dirty the air is, how safe it is. Houses want work and shops nearby and clean air. Shops want customers. Works want workers and roads, and make the air dirty.</p>
+<p>Things go wrong: fire, flood, a works closing, a storm that brings lines down.</p>
+<p>There is no winning screen in the usual sense. Proposed: the town is ranked by head count (camp, village, town, city), and the manual sets goals, such as a city of a given size by a given year. An arcade mode with a clock and a score is a parked idea.</p>
+<h2 id="how-the-town-is-worked-out">How the town is worked out</h2>
+<p>The 6507 processor is slow, about a million small steps a second, and most of each frame goes on drawing. The spare time each frame is enough to work out one block. With 64 blocks, the whole town is worked through in about a second, so a month of game time can pass every second or two. Finding which lots have power is the costly sum, and is spread over many frames.</p>
+<p><strong>Measured (2026-12-13).</strong> The grow test works out one lot at a time in the time left after drawing. A pass over its first world of 864 lots took 35 frames flat out, a little over half a second. Michael found that too fast to follow, so the test now holds a month to nearly two seconds. The full world of 64 blocks is seven times the size, and the grow test now has it: a month is held to two seconds, and a pass takes longer than that only for a very big town (6.5 seconds with nearly every lot built on). He has said about four seconds is fine. Power there is a count (one station serves so many buildings), not a search along the lines; a search would cost more and is not yet tried.</p>
+<p>The rules the grow test uses are in <code>grow-test/README.md</code>. They are guesses, there to be played with.</p>
+<h2 id="machine">Machine</h2>
+<ul>
+<li>No ARM chip. The 6507 does all the work.</li>
+<li>Memory is the question. The console has 128 bytes, and the grow test has filled them: what the game keeps next goes in the cartridge's RAM. The world needs about 6K for the lots, and more for the numbers kept per block.</li>
+<li>Proposed: a <strong>3E cartridge</strong>, the kind Last Spur and Collateral use, built on the lab kit (copied into <code>kit/</code>). ROM in 2K slices, and up to 32K of RAM in 1K banks. The look test is one: 32K of ROM, with the world kept in a RAM bank.</li>
+<li>A Superchip cartridge (128 more bytes) is too small for this world. It would hold one block.</li>
+<li>Dot &amp; Dash moved to a plain 32K cartridge because larger kinds did not run on most flash carts. Whether a 3E cartridge with RAM runs on Michael's Harmony, UnoCart and Wi-Fi cartridge must be tested early, before the game depends on it.</li>
+<li>Saving a town: not possible on a plain cartridge when the power goes off. A SaveKey or AtariVox would hold a town, if the town fits. Open.</li>
+</ul>
+<h2 id="it-is-not-someone-elses-game">It is not someone else's game</h2>
+<p>Lot &amp; Block takes a kind of game, the city builder, and nothing from any one published game: no name, map, picture, sound, text or rule table. Its own things are the world cut into blocks, the lots told apart by shape, the surveyor's map and the surveyor's words.</p>
+<p><a href="prior-art.html"><code>PRIOR-ART.md</code></a> names the games it learns from and their makers.</p>
+<h2 id="parked-ideas">Parked ideas</h2>
+<ul>
+<li>An arcade mode: a fixed piece of land, a clock and a score.</li>
+<li>Set scenarios: a town in trouble to put right.</li>
+<li>A second player who takes turns, or who brings the disasters.</li>
+<li>A printed survey sheet in the box to plan a town on.</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li>Settled: see the table at the top.</li>
+<li>Is the world 8 by 8 blocks, or smaller for a first game?</li>
+<li>Does the 3E cartridge run on the flash carts Michael has?</li>
+<li>Where and when is the town? A period and a place would give it a look and a voice.</li>
+<li>Settled: fire held with left or right, or SELECT.</li>
+<li>Are the numbers (land value, dirt, safety) kept per lot or per block? Per block is far cheaper.</li>
+<li>Can a town be saved?</li>
+</ol>
+<h2 id="next-step">Next step</h2>
+<p>Run the game from a Harmony cartridge on a real console, and wait for what players say. <code>TODO.md</code> has the small things known.</p>
+
+  </article>
+</main>
+
+<footer><div class="wrap">
+  Lot &amp; Block is a <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> game for the Atari 2600, made with the help of generative AI models: <a href="ai-use.html">how</a>.
+  This page is made from <code>BRIEF.md</code> in the <a href="https://github.com/retroverse-studios/lot-and-block">repository</a>.
+  Atari and Atari 2600 are trademarks of their owner, which has no part in this.
+</div></footer>
+</body>
+</html>

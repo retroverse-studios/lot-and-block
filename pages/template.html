@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{plainTitle}} · Lot &amp; Block</title>
+<meta name="description" content="{{description}}">
+<meta property="og:title" content="{{plainTitle}} · Lot &amp; Block">
+<meta property="og:type" content="article">
+<meta name="theme-color" content="#23324a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@500;800&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-{{name}}">
+
+<div class="top"><div class="wrap">
+  <a class="brand" href="./">Lot <i>&amp;</i> Block</a>
+  <nav>
+    <a href="./#play">Play the game</a>
+    <a href="manual.html">Handbook</a>
+    <a href="maps.html">Survey maps</a>
+    <a href="making-of.html">How it was made</a>
+  </nav>
+</div></div>
+
+<header class="doc-head"><div class="wrap">
+  <p class="over">Lot &amp; Block · Atari 2600</p>
+  <h1>{{title}}</h1>
+  {{pdf}}
+</div></header>
+
+<main class="wrap doc-wrap{{tocClass}}">
+  {{toc}}
+  <article class="doc">
+{{content}}
+  </article>
+</main>
+
+<footer><div class="wrap">
+  Lot &amp; Block is a <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> game for the Atari 2600, made with the help of generative AI models: <a href="ai-use.html">how</a>.
+  This page is made from <code>{{from}}</code> in the <a href="{{repo}}">repository</a>.
+  Atari and Atari 2600 are trademarks of their owner, which has no part in this.
+</div></footer>
+</body>
+</html>

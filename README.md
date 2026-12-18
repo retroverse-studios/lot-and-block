@@ -24,6 +24,7 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 | [`tools/survey_maps.py`](tools/survey_maps.py) | Draws the book of survey maps in `site/maps/`: the five named lands, with each screen marked |
 | [`tools/service_models.py`](tools/service_models.py), [`tools/building_models.py`](tools/building_models.py) | Make STL files of the service buildings in `site/models/`, for a 3D printer: flat tiles of the game's pictures, and four standing buildings |
 | [`site/`](site/) | The web page, published to GitHub Pages |
+| [`pages/`](pages/) | Which documents become pages of the site, and their template. `node ../landing-kit/pages.mjs` remakes them from the [landing kit](https://github.com/retroverse-studios/landing-kit) |
 | [`site/strategy.html`](site/strategy.html) | A strategy guide, marked as spoilers, written from the simulated players' results |
 | [`site/manual.html`](site/manual.html) | The manual, [on the web page](https://lot-and-block.retroverse.studio/manual.html) |
 | [`MAKING-OF.md`](MAKING-OF.md) | How the game came to be as it is, step by step |

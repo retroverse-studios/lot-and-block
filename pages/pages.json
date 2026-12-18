@@ -1,0 +1,12 @@
+{
+  "repo": "https://github.com/retroverse-studios/lot-and-block",
+  "pages": [
+    { "from": "AI-USE.md", "to": "ai-use.html" },
+    { "from": "BRIEF.md", "to": "brief.html", "toc": 2 },
+    { "from": "MAKING-OF.md", "to": "making-of.html", "toc": 2 },
+    { "from": "PRIOR-ART.md", "to": "prior-art.html" },
+    { "from": "TODO.md", "to": "todo.html", "toc": 2 },
+    { "from": "grow-test/README.md", "to": "rules.html", "toc": 2 },
+    { "from": "art/README.md", "to": "art.html" }
+  ]
+}

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lot &amp; Block: done and to do · Lot &amp; Block</title>
+<meta name="description" content="The one list of what is built and what is next. BRIEF.md says what the game is and why; grow-test/README.md has the rules as built. Update this file in the same commit as the work.">
+<meta property="og:title" content="Lot &amp; Block: done and to do · Lot &amp; Block">
+<meta property="og:type" content="article">
+<meta name="theme-color" content="#23324a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@500;800&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-todo">
+
+<div class="top"><div class="wrap">
+  <a class="brand" href="./">Lot <i>&amp;</i> Block</a>
+  <nav>
+    <a href="./#play">Play the game</a>
+    <a href="manual.html">Handbook</a>
+    <a href="maps.html">Survey maps</a>
+    <a href="making-of.html">How it was made</a>
+  </nav>
+</div></div>
+
+<header class="doc-head"><div class="wrap">
+  <p class="over">Lot &amp; Block · Atari 2600</p>
+  <h1>Lot &amp; Block: done and to do</h1>
+  
+</div></header>
+
+<main class="wrap doc-wrap has-toc">
+  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#done">Done</a></li><li class="l2"><a href="#to-do-in-order">To do, in order</a></li><li class="l2"><a href="#a-colour-version-tested-and-parked-2026-12-15">A colour version: tested and parked, 2026-12-15</a></li><li class="l2"><a href="#small-things-known">Small things known</a></li></ol></nav>
+  <article class="doc">
+<p>The one list of what is built and what is next. <a href="brief.html"><code>BRIEF.md</code></a> says what the game is and why; <a href="rules.html"><code>grow-test/README.md</code></a> has the rules as built. Update this file in the same commit as the work.</p>
+<h2 id="done">Done</h2>
+<p>In the order built. All of it is in <code>grow-test/</code>, and its test checks each item.</p>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />A block of lots with a cursor and tools (<code>look-test/</code>)</label></li>
+<li><label><input type="checkbox" checked="" />Lots that are built on by themselves: houses, shops and works, wanted in balance</label></li>
+<li><label><input type="checkbox" checked="" />Roads and power: a lot needs both</label></li>
+<li><label><input type="checkbox" checked="" />Money: costs, tax, upkeep, debt and bankruptcy</label></li>
+<li><label><input type="checkbox" checked="" />A report card: a grade in each year's news, and the full card on request</label></li>
+<li><label><input type="checkbox" checked="" />The full world: 64 blocks, with a survey map that jumps to a block</label></li>
+<li><label><input type="checkbox" checked="" />A title screen with three levels and the choice of picture</label></li>
+<li><label><input type="checkbox" checked="" />The early build playing in the browser on the web page</label></li>
+<li><label><input type="checkbox" checked="" />Parks worth something: a house beside one grows whatever the tax</label></li>
+<li><label><input type="checkbox" checked="" />A goal: a city, 200 people, by year 25 (120 until the numbers were tuned)</label></li>
+<li><label><input type="checkbox" checked="" />Fire, and fire houses: a building burns down now and then, unless its block has a fire house</label></li>
+<li><label><input type="checkbox" checked="" />Safety: fire and police in one building. A fire takes a size off; shops in a town of 200 or more are robbed and pay no tax that year</label></li>
+<li><label><input type="checkbox" checked="" />Floods, and levees: a flood year in four, a big flood now and then, and a building beside a levee stays dry</label></li>
+<li><label><input type="checkbox" checked="" />Services that grow: parks, fire houses and schools serve their block and are promoted by ratio</label></li>
+<li><label><input type="checkbox" checked="" />Four subjects on the report card (MONEY, SAFE, LEARN, LEISURE), and a focus chosen on the title that decides the final grade in year 25</label></li>
+<li><label><input type="checkbox" checked="" />A choice of six lands on the title, one of them RANDOM</label></li>
+<li><label><input type="checkbox" checked="" />The town office: one OFFICE tool opens the tax rate, the report card and the survey map, so the tool strip holds only things to build</label></li>
+</ul>
+<h2 id="to-do-in-order">To do, in order</h2>
+<p>Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.</p>
+<ol type="1">
+<li><p>[x] <strong>Things that go wrong, and the services that answer them.</strong></p>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Fire, and fire houses to build and pay for</label></li>
+<li><label><input type="checkbox" checked="" />Flood on lots near water, with levees</label></li>
+<li><label><input type="checkbox" checked="" /><strong>Services that grow</strong> (agreed 2026-12-13). Three services, each serving the block it stands in: a park (houses put up with tax), a fire house (nothing burns), a school (houses reach full size; without one they stop at size 2). You only build the basic one. One in four of a kind is the middle rank and one in sixteen the top: sports ground and arena, fire station and hospital, college and university. Chance picks which is promoted, once a year. The middle rank also serves the blocks touching it, the top rank two blocks each way. Built: SCHOOL is the one new tool.</label></li>
+<li><label><input type="checkbox" checked="" /><strong>Four subjects on the report card:</strong> Money, Safety, Learning, Leisure, each graded by how much of the town is served.</label></li>
+<li><label><input type="checkbox" checked="" /><strong>A focus chosen on the title screen:</strong> MONEY, LEARNING, LEISURE or ALL ROUND. It decides the final rating at year 25. The office shows it; it cannot be changed in a game.</label></li>
+</ul></li>
+<li><p>[x] <strong>A choice of lands.</strong> Five named lands and one RANDOM, chosen on the title screen. The cartridge draws them from a number; no map is stored.</p></li>
+<li><p>[x] <strong>Land value:</strong> a house beside water, woods or a park has a view. The lot reads <code>HOUSE +2</code>, and its size counts twice for tax. It fitted: every frame still keeps time. Not yet done: nothing on the block's picture marks a view, and the <code>+</code> in the lot's name is not checked by the test.</p></li>
+<li><p>[x] <strong>Sound:</strong> a four-note tune with the news: rising for a year in profit, falling for a loss, low in debt, an alarm for a fire, two low notes for water rising, a rumble for a flood, a fanfare for the final grade. A soft tick when a building in view changes. Not done: bankruptcy and reaching the goal have no tune of their own, the test only checks which notes are sent to the sound chip. Michael listened on 2026-12-15: "Sound sound fine."</p></li>
+<li><p>[x] <strong>Four services, agreed 2026-12-14.</strong> Safety (fire and police together), health, learning, leisure.</p>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Safety and crime</label></li>
+<li><label><input type="checkbox" checked="" />Health: DOCTOR, CLINIC, HOSPITAL, with a wide reach: a block each way, then two, then the whole world. Sickness makes a house a size smaller. It comes from a works next door, which a park prevents, and from crowding at size 3, which only health answers</label></li>
+<li><label><input type="checkbox" checked="" />Windfalls, posted as news two months into the year: STATE GRANT ($500, one year of grade A in four), BOOM YEAR (one year in eight when the town wants houses: houses grow whatever the tax), TOWN FAIR (one in eight when leisure is graded A or B: no one leaves over tax)</label></li>
+<li><label><input type="checkbox" checked="" />Against formula building (agreed 2026-12-14, after Michael put the design to a second model twice): a power station holds the houses beside it small; an ARENA or HOSPITAL holds them at size 2; a works catches fire twice as often; a middle rank is earned for every 64 people and lost under 32, a top rank for every 256 and lost under 128; a rank goes up only on a building with the right thing beside it (a built shop or works for safety, a built house for the others) and comes down first on one with nothing beside it</label></li>
+</ul></li>
+<li><p>[x] <strong>Traffic:</strong> up to four cars on the roads of the block shown, each one dot. A road has two lanes, and the cars keep left, so a street has traffic both ways. They turn at junctions by chance and turn back at a dead end. One car from the first person, then more at each rank: 10, 40 and 200 people. They are for show: no rule reads them. They are dots in the picture and not the ball, which is the kit's cursor. Not done: nobody has watched them on a TV or in the browser yet, only in screenshots; a car starts in the middle of a street and not at the block's edge.</p></li>
+<li><p>[x] <strong>Tune the numbers</strong> with simulated players and by playing: costs, tax, the goal's year, the levels. <code>grow-test/tools/tune.py</code> plays the Python rules for 25 years as 14 kinds of player (a planner, a hasty one, one with no services, one at each rate of tax and so on) and prints what each gets. First run, 840 games, numbers as they are now:</p>
+<ul>
+<li>Money is no worry. Every player who builds ends at the $9,999 limit and none goes bankrupt. A year's tax is about ten times its upkeep.</li>
+<li>The goal is easy. Every player who builds all three zones has a city by year 8 to 16 of 25.</li>
+<li>Building as fast as possible, whatever the town wants, is the best way to play.</li>
+<li>Tax at 7 brings more money than 5 and loses no people. Only 9 hurts.</li>
+<li>Works beside houses, and power bought late, cost almost nothing.</li>
+<li>HARD ends the same as NORMAL.</li>
+<li>Services do matter: with no fire house a town has over 100 fires, and schools with no doctor bring 350 cases of sickness. The target agreed: the planner has a city about year 15 to 20, the hasty and careless do worse, tax at 5 and at 7 each cost something, HARD is harder than NORMAL. <code>grow-test/tools/search.py</code> tries sets of numbers against it (two searches, about 270 sets).</li>
+<li>Best set so far, in the model only: tax halved (the rate for each size, not twice it), a road $4 a year to keep and a station $60, a shop $40 and a works $50, a city is 200 people, HARD starts with $1,500.</li>
+<li>No numbers made tax a choice, so the model has one new rule to try: at a rate of 6 or more nothing grows to the largest size (<code>DENSE_RATE</code>, off until agreed). With it, 7 ends rich with a city about year 23, and 5 has the city about year 20 with less money.</li>
+<li>Still open: a rate of 3 or less never pays its way, and 9 never makes a city. Michael agreed on 2026-12-14, and that a rate of 3 or of 9 being a poor choice is for the player to find out. The numbers and the rule are in the cartridge (a station is $64 a year, not $60: one shift for the 2600), and the test passes with them. Four more players who change the tax part way (2026-12-15, 24 games each on NORMAL):</li>
+<li>Lowering the tax to 3 once rich gains nothing: the same city in the same year, and $2,700 at the end where the planner has $6,100. Low tax is a poor choice at any time. Michael has said that is for the player to find out.</li>
+<li>Starting at 3 fails, as a steady 3 does.</li>
+<li>Raising it to 7 once rich is the best line found: a city in year 20 as the planner has, about 20 fewer people, and nearly all the money the game counts. Starting at 7 and dropping to 5 gets the city a year sooner with less money. The money for each final grade ($8,000 for an A, then $6,000, $4,000, $2,000) is left as it is. With the new numbers the planner's middle game ends on $6,600 (a B), the careless player's on $4,300 (C), the hasty one's on $900 (F), and tax at 7 or no services reach an A. Michael played the tuned build on 2026-12-15: "Looks good, plays well."</li>
+</ul></li>
+<li><p>[x] <strong>How the game was made:</strong> a story for a lay reader, linked from the landing page (asked for 2026-12-14). From finding no city builder in the 2600's catalogue to the game as it stands: the rules worked out in Python first, each idea tried, what was changed and why, and how each change was meant to give the player an interesting decision. Sources: the decisions table in <code>BRIEF.md</code>, this file, <code>PRIOR-ART.md</code>, the commit history and the session records. A first draft is <code>MAKING-OF.md</code>, in Michael's voice. Linked from the landing page's "How it is made" section at his word, 2026-12-15.</p></li>
+<li><p>[x] <strong>Manual</strong>, with the "About This Cartridge" page: <code>site/manual.html</code>, linked from the landing page, 2026-12-15. On the same day, at Michael's word, "The job" on the landing page moved out of the player into a section of its own. The manual prints as an A5 booklet; nobody has printed it yet.</p></li>
+<li><p>[x] <strong>Box art and cartridge label</strong>, 2026-12-15: <code>art/box.png</code>, and <code>tools/compose_print.py</code> makes the box front and back, both labels and their PDFs in <code>site/print/</code>. Michael asked for them to be made; he has not yet said whether he likes the painting. Nothing has been printed.</p></li>
+<li><p>[x] <strong>A book of survey maps</strong>, asked for 2026-12-15: the five named lands, a square a lot, heavy lines on the edges of each screen, blocks named A to H and 1 to 8, woods shown. <code>site/maps.html</code> with a tab for each land, and a PDF. <code>tools/survey_maps.py</code> draws them from <code>town.py</code>'s <code>world()</code>.</p></li>
+<li><p>[x] <strong>Service buildings to 3D print</strong>, asked for 2026-12-15: the game's 8 by 8 pictures as raised tiles, all twelve ranks and one plate of the four top ranks. <code>site/models.html</code>, <code>tools/service_models.py</code>. Every file is a closed solid by a program's count of edges. None has been through a slicer or a printer. Michael wanted standing buildings too, so <code>tools/building_models.py</code> makes four: arena, headquarters, university, hospital, each a height above a 40 mm plate so nothing overhangs.</p></li>
+<li><p>[x] <strong>More to download</strong>, all four at Michael's word, 2026-12-15: the manual as a PDF (<code>site/print/lot-and-block-manual.pdf</code>, 22 A5 pages, printed from the page by Chrome with no window; make it again when the manual changes), a founder's planning pad (<code>tools/survey_maps.py</code>), a strategy guide marked as spoilers (<code>site/strategy.html</code>; its table is <code>tune.py -n 16 -l NORMAL</code>, and must be run again if a number in the game changes), and an A3 poster (<code>tools/compose_print.py</code>; the painting is enlarged about 3.5 times, so it is soft close to). A board game was thought about and left: the game is the town growing by itself.</p></li>
+</ol>
+<h2 id="a-colour-version-tested-and-parked-2026-12-15">A colour version: tested and parked, 2026-12-15</h2>
+<p>Michael's idea, 2026-12-15: the same rules with County Seat's kind of screen: chunky pictures in colour on the full width, a HUD of pictures and no words, cars on sprites, and Dot &amp; Dash's survey map that shows where regions join. A second ROM beside this game, which stays as it is.</p>
+<p>Michael looked at step 1 and kept the one-colour game: the playfield has one colour on a TV line, so roads came out striped, and the block did not read as a city. The steps after it were not built. Two ideas from it may come back to the main game: a need hint in pictures, and a tool's price shown on a money bar.</p>
+<ol type="1">
+<li>[x] The board in colour, with a cursor and a row of tools: <code>colour-test/</code>.</li>
+<li>[ ] Cars on sprites.</li>
+<li>[ ] Money and people: sprite digits, or a money bar with the chosen tool's price marked on it in another colour. A tool that cannot be paid for is drawn broken, with a low note.</li>
+<li>[ ] The survey map, in Dot &amp; Dash's style.</li>
+<li>[ ] The title in the colour kernel; try the options and office menu in it too. The report card stays as text.</li>
+</ol>
+<h2 id="small-things-known">Small things known</h2>
+<ul class="task-list">
+<li><p><label><input type="checkbox" />The test's first town has 7 people after three years. It has four house lots and no school, so 8 is the most it can hold. Before schools it could hold 12 and the test asked for 8.</label></p></li>
+<li><p><label><input type="checkbox" />The cars cost time. They move in the time the rules leave over, with a sure move every other frame. In the test's worst-case city, every lot built, a month takes 11.9 seconds flat out; it was 10.5 before the cars.</label></p></li>
+<li><p><label><input type="checkbox" />Two time allowances were too small and the cars' build exposed them: a hospital changing rank (28.2 timer ticks against 27 allowed), and a city's year end (49.4 against 44). Both are measured and allowed for now. The timing moves when code moves, so the test's worst cases are the guard, and a new rule needs its longest step measured.</label></p></li>
+<li><p><label><input type="checkbox" />The stack is full: the console has 12 bytes for it and the deepest call chain uses all 12. A new routine must not nest deeper, or push anything, inside the rules.</label></p></li>
+<li><p><label><input type="checkbox" />The report card's subjects are cut to SAF, HLT, LRN, FUN to fit four on a line.</label></p></li>
+<li><p><label><input type="checkbox" />Run the build from a Harmony cartridge on a real console (Michael). Its cartridge type, 3E with 12K of RAM, is untried there.</label></p></li>
+<li><p><label><input type="checkbox" />Drawing a land takes 1 to 4 seconds, with a black screen. A word or two on screen while it draws would help.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />A RANDOM land's number is shown in the town office, and the title has NO. 000 to NO. 255 right of RANDOM (2026-12-15). RANDOM draws from those 256 lands now, where it drew from 65,536.</label></p></li>
+<li><p><label><input type="checkbox" />Woods are not shown on the survey map, and a marked lot looks the same as a full building.</label></p></li>
+<li><p><label><input type="checkbox" />The people count breaks past 9,999, and power stations are counted to 255.</label></p></li>
+<li><p><label><input type="checkbox" />The screen is black for about half a second at the start.</label></p></li>
+<li><p><label><input type="checkbox" />High tax may pay too well.</label></p></li>
+<li><p><label><input type="checkbox" />A flood has no sound either, and the first year never has one.</label></p></li>
+<li><p><label><input type="checkbox" />The tool strip has eleven tools now, which is as many as its name table holds. It wants splitting or a quicker way round before another is added.</label></p></li>
+<li><p><label><input type="checkbox" />The cartridge's always-present code (the "fixed slice") has 41 bytes left, the office's slice 52, the block's 189, and the rules' slice about 270.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />The final grade has a screen of its own, followed by the town in years 5, 15 and 25 (2026-12-15). The pictures need three more RAM banks: 12K in all.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />A pace in the town office: SLOW, NORMAL, FAST (2026-12-15). It is the least a month takes, so it changes a small town most.</label></p></li>
+<li><p><label><input type="checkbox" />The whole-world worst-case city takes 12 seconds a month flat out, at any pace.</label></p></li>
+<li><p><label><input type="checkbox" />The pictures of years 5 and 15 are shown with the final grade only; the office has no line to see them again.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />The survey map shows the blocks a service serves, chosen on the map's line in the office (2026-12-15).</label></p></li>
+<li><p><label><input type="checkbox" />A fire has no picture and no sound: the building is just gone, and the news line names the block. Sound comes with item 4.</label></p></li>
+<li><p><label><input type="checkbox" />WORKS means workplaces: factories and yards. Michael read it as utilities; FACTORY may be a clearer name.</label></p></li>
+<li><p><label><input type="checkbox" />When many lots change in one frame, a few are not drawn again until the block is next shown whole.</label></p></li>
+<li><p><label><input type="checkbox" />How the solid picture's flicker looks in the browser player has been judged from screenshots only.</label></p></li>
+<li><p><label><input type="checkbox" />The lab kit should carry the check that keeps its sprite tables off a page edge; this game has its own copy of it.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Lot &amp; Block has a card on the 2600 site and is in the studio site's list of games, 2026-12-15.</label></p></li>
+</ul>
+
+  </article>
+</main>
+
+<footer><div class="wrap">
+  Lot &amp; Block is a <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> game for the Atari 2600, made with the help of generative AI models: <a href="ai-use.html">how</a>.
+  This page is made from <code>TODO.md</code> in the <a href="https://github.com/retroverse-studios/lot-and-block">repository</a>.
+  Atari and Atari 2600 are trademarks of their owner, which has no part in this.
+</div></footer>
+</body>
+</html>

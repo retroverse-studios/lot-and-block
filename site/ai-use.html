@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How AI was used to make Lot &amp; Block · Lot &amp; Block</title>
+<meta name="description" content="Some people in the Atari 2600 scene would rather not play or support games made with AI. This page is here so they can decide with the facts in front of them. It will be updated as the game is built.">
+<meta property="og:title" content="How AI was used to make Lot &amp; Block · Lot &amp; Block">
+<meta property="og:type" content="article">
+<meta name="theme-color" content="#23324a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@500;800&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ai-use">
+
+<div class="top"><div class="wrap">
+  <a class="brand" href="./">Lot <i>&amp;</i> Block</a>
+  <nav>
+    <a href="./#play">Play the game</a>
+    <a href="manual.html">Handbook</a>
+    <a href="maps.html">Survey maps</a>
+    <a href="making-of.html">How it was made</a>
+  </nav>
+</div></div>
+
+<header class="doc-head"><div class="wrap">
+  <p class="over">Lot &amp; Block · Atari 2600</p>
+  <h1>How AI was used to make Lot &amp; Block</h1>
+  
+</div></header>
+
+<main class="wrap doc-wrap">
+  
+  <article class="doc">
+<p>Some people in the Atari 2600 scene would rather not play or support games made with AI. This page is here so they can decide with the facts in front of them. It will be updated as the game is built.</p>
+<h2 id="where-the-project-is">Where the project is</h2>
+<p><em>Lot &amp; Block</em> plays from its title screen to a final grade, in the browser and in Stella. The repository holds the brief, three test ROMs (the look test, the grow test, which is the game, and a colour test that was parked), the web page, a manual, two paintings, a box and cartridge labels, a book of survey maps, a planning pad, a strategy guide, a poster and models for a 3D printer.</p>
+<h2 id="what-generative-ai-models-did">What generative AI models did</h2>
+<ul>
+<li><strong>Design.</strong> Drafted the brief (<a href="brief.html"><code>BRIEF.md</code></a>), the prior-art list and the README, proposed the size of a block and of the world, the cartridge type and the rules of the town, and suggested the name from a short list.</li>
+<li><strong>Pictures.</strong> The painting at the top of the web page was made by a generative image model run on my own machine. The painting on the box and the cartridge label was made the same way, and a script written by a model sets the type and lays out the box, the labels and their PDFs (<a href="https://github.com/retroverse-studios/lot-and-block/blob/main/tools/compose_print.py"><code>tools/compose_print.py</code></a>). <a href="art.html"><code>art/README.md</code></a> has the prompts.</li>
+<li><strong>Strategy guide.</strong> Wrote <a href="strategy.html"><code>site/strategy.html</code></a> from the simulated players' results: sixteen games of each on the normal level.</li>
+<li><strong>Things to print.</strong> Wrote the planning pad and the poster's layout, and made the manual's PDF from its page. Wrote the scripts that draw the book of survey maps (<a href="https://github.com/retroverse-studios/lot-and-block/blob/main/tools/survey_maps.py"><code>tools/survey_maps.py</code></a>) from the game's own rules, and that turn the game's pictures of the service buildings into tiles for a 3D printer (<a href="https://github.com/retroverse-studios/lot-and-block/blob/main/tools/service_models.py"><code>tools/service_models.py</code></a>). The four standing buildings (<a href="https://github.com/retroverse-studios/lot-and-block/blob/main/tools/building_models.py"><code>tools/building_models.py</code></a>) are new shapes a model wrote as sums. A program checked that each model is a closed solid.</li>
+<li><strong>Site.</strong> Built the web page in <a href="https://github.com/retroverse-studios/lot-and-block/tree/main/site"><code>site/</code></a>, and set up its browser player from the one this studio's other games use. Also the template in <a href="https://github.com/retroverse-studios/lot-and-block/tree/main/pages"><code>pages/</code></a> that turns this repo's documents into pages of the site, using the studio's <a href="https://github.com/retroverse-studios/landing-kit">landing kit</a>; <a href="https://pandoc.org/">pandoc</a>, which reads them, was made by other people.</li>
+<li><strong>Design.</strong> Proposed the rules by which the town grows in the grow test, every cost, tax and upkeep number in it, and what the report card shows and how it grades a year. Michael put the rules for services to a second model twice, and its points changed them: sickness has two causes, ranks are earned by people, and a rank goes to the building that is well placed.</li>
+<li><strong>Code.</strong> Wrote the 6507 assembly of the look test (<a href="https://github.com/retroverse-studios/lot-and-block/tree/main/look-test"><code>look-test/</code></a>), the grow test (<a href="https://github.com/retroverse-studios/lot-and-block/tree/main/grow-test"><code>grow-test/</code></a>) and the colour look test (<a href="https://github.com/retroverse-studios/lot-and-block/tree/main/colour-test"><code>colour-test/</code></a>), and the Python tool that turns text drawings of the lots into tables for the cartridge.</li>
+<li><strong>Tests.</strong> Wrote a Python model of a block and a test that walks every block of the sample world, builds, and compares the picture with the model dot for dot. For the grow test, wrote the rules a second time in Python and a test that runs the cartridge beside them. Wrote simulated players that play those Python rules for 25 years in different ways, to show which numbers make the game too easy or leave no choice to make. Ran the ROMs in two emulators with no window.</li>
+<li><strong>Pictures in the game.</strong> The lots (house, shop, works and the rest) were drawn as text by a model.</li>
+<li><strong>Sound.</strong> Chose the numbers of the two sounds in the look test. Wrote the grow test's sounds: seven four-note tunes that play with the news, and a tick when a building in view changes.</li>
+<li><strong>Manual.</strong> Wrote the manual, <a href="manual.html"><code>site/manual.html</code></a>, from the rules as built, with screenshots taken from the ROM.</li>
+</ul>
+<p>More than one model may be used as the work goes on.</p>
+<h2 id="what-i-did">What I did</h2>
+<p>I brought the idea: a city builder for the 2600 in which the world is cut into screens, each screen is a grid of lots, a cursor builds on them, and the tools sit in a strip along the bottom. I chose that it is a game of its own, chose the name, and chose what the manual says about where the idea comes from.</p>
+<p>I am a long-time watcher of the 2600 scene who makes things with AI. I am not an expert on this machine. The people credited in <a href="prior-art.html"><code>PRIOR-ART.md</code></a> are.</p>
+<h2 id="the-song">The song</h2>
+<p><em>Give Them a Reason</em>, the song on the game's page, is not in the cartridge. Generative AI models wrote its words, from the game's rules, and made its music and singing. Michael Borck picked it by ear from three takes. <a href="https://third-voice.retroverse.studio/making-of.html">How the song was made</a> is told in the Third Voice project, which keeps a song for each game.</p>
+<h2 id="what-ai-did-not-make">What AI did not make</h2>
+<p>The image model and the programs that run it, which other people made. The lab kit under the look test is this studio's own, made the same way as this game; its fine picture comes from B3/S23, and both stand on methods the 2600 scene's programmers worked out. The tools the game is built and run with: the <a href="https://dasm-assembler.github.io/">dasm</a> assembler and the <a href="https://stella-emu.github.io/">Stella</a> emulator. The emulator that plays the game on the web page, <a href="https://github.com/6502ts/6502.ts">6502.ts</a> by Christian Speckner. The games this one learns from, credited with their makers in <a href="prior-art.html"><code>PRIOR-ART.md</code></a>. No code, text, names, maps or artwork is taken from any of them.</p>
+<h2 id="how-the-work-is-checked">How the work is checked</h2>
+<ul>
+<li>I play the builds: in Stella, in the browser, and from a Harmony cartridge on a real Atari 2600, early in the build and again when it is finished. I also have an UnoCart and a Wi-Fi cartridge and plan to test on those. I played the look test in Stella on 2026-12-13, and what I said settled the size of a block, the colours, the solid picture and how a tool is chosen. I played the first grow test the same day: it was too fast, and its P for power could have meant a park, and both were changed. I played it again with money in it, did not go bankrupt, and asked for a report card: a short one each year and a full one when asked for. I agreed what the three levels are. Playing the build on the web page, I found that the REPORT and MAP tools showed other tools' names, which the checks had missed; that was fixed, and every tool's name is now checked. On 2026-12-15 I played the build with its tuned numbers and kept them, and listened to its sound.</li>
+<li>I check the work by playing it. I do not review the code line by line; the automated checks below do that job.</li>
+<li>The look test is run in a cycle-exact model of the 6507 with a script at the joystick. Every frame must be 262 TV lines, no read or write may stray, and the picture of each of the nine blocks must match a model written in Python, dot for dot. The script also builds roads and a shop and checks that nothing can be built on water.</li>
+<li>The grow test is run beside the same rules written in Python. A script founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the cartridge must agree with the model: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. Its picture and text must match too, and every line of the report card, and the survey map dot for dot. A second script runs a city that covers the whole world, as the worst case for time. The title screen, its choices and each level's start are checked, and the cartridge is switched on eight times with its memory full of random bytes.</li>
+<li>The web page was opened in Chrome with no window by a script, which switched the game on, chose a level, laid roads with the keys and pressed the page's SELECT button, and saved pictures of each step.</li>
+</ul>
+<p>Mistakes may remain. If you find one, please <a href="https://github.com/retroverse-studios/lot-and-block/issues">open an issue</a> or send a pull request.</p>
+<h2 id="the-project-history">The project history</h2>
+<p>The commits carry a co-author line that names the model which helped. Treat the whole of <em>Lot &amp; Block</em> as made with AI help.</p>
+<p>More of this kind of work is at <a href="https://2600.retroverse.studio/">2600.retroverse.studio</a> and <a href="https://worlds.retroverse.studio/">worlds.retroverse.studio</a>, and the way of working is the subject of the book <a href="https://michael-borck.github.io/design-the-game-direct-ai/"><em>Design the Game, Direct the AI</em></a>.</p>
+
+  </article>
+</main>
+
+<footer><div class="wrap">
+  Lot &amp; Block is a <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> game for the Atari 2600, made with the help of generative AI models: <a href="ai-use.html">how</a>.
+  This page is made from <code>AI-USE.md</code> in the <a href="https://github.com/retroverse-studios/lot-and-block">repository</a>.
+  Atari and Atari 2600 are trademarks of their owner, which has no part in this.
+</div></footer>
+</body>
+</html>
