@@ -19,8 +19,8 @@ TD      ds 1                    ; text to draw: bit 0 the tool, 1 the funds, 2 t
                                 ; 3 the needs, 4 the news' second half, 5 the people, 6 the tune's next note
 BLINK   ds 1                    ; the cursor's frame shows while bit 4 is 0
 RPT     ds 1                    ; frames until a held stick moves again
-FDOWN   ds 1                    ; fire is being held
-FUSED   ds 1                    ; and has changed the tool, so letting go builds nothing
+FDOWN   ds 1                    ; fire: 0 up, 1 held, 2 held and it has changed the tool, so letting go builds nothing
+J1      ds 1                    ; the second stick last frame, 1 = pushed: bit 7 fire, 3 right, 2 left, 1 down, 0 up
 SND     ds 1                    ; frames of sound left
 WX      ds 1                    ; a lot in the world
 WY      ds 1

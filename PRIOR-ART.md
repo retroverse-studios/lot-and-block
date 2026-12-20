@@ -10,7 +10,7 @@ The game is inspired by the city-building programs of the past, most of all thos
 
 | Game | Who and when | What Lot & Block learned | What it does differently |
 | --- | --- | --- | --- |
-| **SimCity** | Will Wright, Maxis, 1989 | The kind of game: you mark land and lay roads and power, and the town grows or shrinks by itself according to what you gave it | One screen is one block of 96 lots, and the world is 64 such screens. Lots are told apart by shape, not colour. A joystick and one button. Its own rules, numbers, land and words |
+| **SimCity** | Will Wright, Maxis, 1989 | The kind of game: you mark land and lay roads and power, and the town grows or shrinks by itself according to what you gave it | One screen is one block of 96 lots, and the world is 64 such screens. Lots are told apart by shape, not colour. A joystick and one button, with a second stick as a shortcut. Its own rules, numbers, land and words |
 | **Utopia** | Don Daglow, Mattel, for the Intellivision, 1982 | That a game of building and governing can work on a home console of that time, with a controller and no keyboard | One town, one player, no rival island |
 
 ## On the Atari 2600
@@ -18,6 +18,7 @@ The game is inspired by the city-building programs of the past, most of all thos
 | Game | Who and when | What Lot & Block learned |
 | --- | --- | --- |
 | **Adventure** | Warren Robinett, Atari, 1980 | A world made of rooms, each one screen, that change when you cross the edge |
+| **Raiders of the Lost Ark** | Howard Scott Warshaw, Atari, 1982 | A second joystick for the things you carry: the first moves the hero, the second picks and uses an item. In Lot & Block the second stick picks the tool and opens the office and the map, and the game never needs it |
 
 ## From this studio
 

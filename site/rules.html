@@ -46,7 +46,7 @@ make run      play it in Stella
 make test     run it beside the rules in Python
 make shot     save screenshots of the title and the start in shots/
 make site     copy the ROM and screenshots to the web page</code></pre>
-<p>In Stella, F2 is RESET and F1 is SELECT (on a Mac laptop, hold Fn too). The arrow keys are the stick and the space bar is fire.</p>
+<p>In Stella, F2 is RESET and F1 is SELECT (on a Mac laptop, hold Fn too). The arrow keys are the stick and the space bar is fire. A second stick, if you want one, is Y, G, H and J, with F for fire.</p>
 <p>On the title screen, up and down choose a line, left and right change it, and fire starts.</p>
 <table>
 <thead>
@@ -177,6 +177,34 @@ make site     copy the ROM and screenshots to the web page</code></pre>
 </tr>
 </tbody>
 </table>
+<p><strong>A second stick (2026-12-20).</strong> A joystick in the right port is a short way to what the first stick and the office already do. It is never needed: the whole game plays on one stick, as before.</p>
+<table>
+<thead>
+<tr>
+<th>Second stick</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Left or right</td>
+<td>Chooses the tool</td>
+</tr>
+<tr>
+<td>Up</td>
+<td>Opens the town office</td>
+</tr>
+<tr>
+<td>Fire</td>
+<td>Opens the survey map. Move the mark with the first stick; fire on either stick goes there</td>
+</tr>
+<tr>
+<td>Fire, while the office, the card or the map is up</td>
+<td>The same as fire on the first stick</td>
+</tr>
+</tbody>
+</table>
+<p>The 2600 cannot tell whether a stick is plugged in: an empty port reads as a stick nobody is pushing. So the game always listens to the right port, and with nothing there nothing happens. Michael asked for this on 2026-12-20, after the Raiders of the Lost Ark cartridge, which keeps its items on the second stick. Down is left free. To find the byte of memory it needed, the two flags for fire held (held, and held to change the tool) became one byte with three values. The test plays a game with a second stick as well as the rest with one.</p>
 <h2 id="what-happens">What happens</h2>
 <p>On the normal level you start on bare land with $2000. Nothing is built until you build it.</p>
 <table>

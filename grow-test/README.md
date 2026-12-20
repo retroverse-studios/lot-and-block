@@ -22,7 +22,7 @@ make shot     save screenshots of the title and the start in shots/
 make site     copy the ROM and screenshots to the web page
 ```
 
-In Stella, F2 is RESET and F1 is SELECT (on a Mac laptop, hold Fn too). The arrow keys are the stick and the space bar is fire.
+In Stella, F2 is RESET and F1 is SELECT (on a Mac laptop, hold Fn too). The arrow keys are the stick and the space bar is fire. A second stick, if you want one, is Y, G, H and J, with F for fire.
 
 On the title screen, up and down choose a line, left and right change it, and fire starts.
 
@@ -74,6 +74,17 @@ In the game:
 | SELECT | The next tool |
 | RESET | Back to the title screen |
 | TV type switch | Colour: yellow. Black and white: green |
+
+**A second stick (2026-12-20).** A joystick in the right port is a short way to what the first stick and the office already do. It is never needed: the whole game plays on one stick, as before.
+
+| Second stick | What it does |
+| --- | --- |
+| Left or right | Chooses the tool |
+| Up | Opens the town office |
+| Fire | Opens the survey map. Move the mark with the first stick; fire on either stick goes there |
+| Fire, while the office, the card or the map is up | The same as fire on the first stick |
+
+The 2600 cannot tell whether a stick is plugged in: an empty port reads as a stick nobody is pushing. So the game always listens to the right port, and with nothing there nothing happens. Michael asked for this on 2026-12-20, after the Raiders of the Lost Ark cartridge, which keeps its items on the second stick. Down is left free. To find the byte of memory it needed, the two flags for fire held (held, and held to change the tool) became one byte with three values. The test plays a game with a second stick as well as the rest with one.
 
 ## What happens
 

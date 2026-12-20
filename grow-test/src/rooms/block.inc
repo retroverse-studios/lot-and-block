@@ -7,6 +7,9 @@
 ; The OFFICE tool opens the town office (card.inc): the rate of tax, the
 ; report card and the survey map, which is the whole world, a dot a lot.
 ; The town waits while any of them is up.
+; A second stick, in the right port, is a short way to the same things: left
+; and right choose the tool, up opens the office and fire the survey map. It
+; is never needed. A port with nothing in it reads as a stick nobody pushes.
 
 B_DRAW_TICKS    = 19            ; drawing one lot: 16.4 ticks at most, measured by run_rom.py, and 2 to spare
 B_STEP_TICKS    = 27            ; one step of the rules: about 19 ticks at most (17.4 measured, and 1.7 for what serves the block),
@@ -38,7 +41,7 @@ BlockInit
         lda #0
         sta TOOL
         sta FDOWN
-        sta FUSED
+        sta J1
         sta SND
         sta CARD
         ldx #SIMZP_END-SIMZP-1  ; the rules start afresh
@@ -80,6 +83,7 @@ BlockWork
         beq .late
         inc MCLK
 .late   jsr BlockSwitches
+        jsr BlockStick2
         lda CARD
         beq .play
         ldx #0                  ; the report card or the survey map is up: the town waits,
@@ -305,27 +309,26 @@ BlockInput
         bpl .nofire
         lda #1                  ; fire goes down
         sta FDOWN
-        lda #0
-        sta FUSED
 .nofire lda FDOWN
         beq .stick
         lda btn
         bmi .held
-        lda #0                  ; fire let go: build, unless it chose a tool
-        sta FDOWN
-        lda FUSED
-        bne .done
+        lda FDOWN               ; fire let go: build, unless it chose a tool
+        ldx #0
+        stx FDOWN
+        cmp #2
+        bcs .done
         jmp BlockBuild
 .held   lda joyNew              ; fire held: left and right choose the tool
         bpl .hl
         jsr BlockNextTool
-        lda #1
-        sta FUSED
+        lda #2
+        sta FDOWN
 .hl     bit joyNew
         bvc .done
         jsr BlockPrevTool
-        lda #1
-        sta FUSED
+        lda #2
+        sta FDOWN
 .done   rts
 
 .stick  lda joy
@@ -436,6 +439,59 @@ BlockPrevTool
         sta TOOL
         bne .ok
 
+; The second stick, read every frame so that a push counts once. While the
+; block is up, left and right choose the tool, up opens the town office and
+; fire the survey map. While the office, the card or the map is up, its fire
+; is fire.
+        SUBROUTINE
+BlockStick2
+        lda SWCHA               ; the right port's stick, 0 = pushed
+        eor #$FF
+        and #$0F
+        bit INPT5               ; and its fire, bit 7 0 = pressed
+        bmi .nf
+        ora #$80
+.nf     tay
+        lda J1
+        eor #$FF
+        sty J1
+        and J1                  ; pushed this frame and not last
+        beq .out
+        ldx CARD
+        beq .play
+        and #$80
+        ora btnNew
+        sta btnNew
+.out    rts
+.play   tax
+        and #$08                ; right: the next tool
+        beq .nr
+        jsr BlockNextTool
+.nr     txa
+        and #$04                ; left: the tool before
+        beq .nl
+        jsr BlockPrevTool
+.nl     txa
+        and #$01                ; up: the town office
+        beq .nu
+        lda #OFFICE_FIRST
+        bne BlockOpen
+.nu     txa
+        bpl .out                ; fire: the survey map, as the office's map line opens it
+        lda #0
+        sta DY
+        lda #MAP_FIRST
+; BlockOpen: the office or the map, A its first piece. The town waits.
+BlockOpen
+        sta CARD
+        lda #0
+        sta QN
+        sta DX                  ; the office's mark on its first line
+        sta SND
+        sta AUDV0
+        sta FDOWN               ; a fire held on the first stick builds nothing after
+        rts
+
 ; BlockQueue: draw the lot at X, Y again soon. Lots off the block, and more
 ; than the queue holds, are let go.
         SUBROUTINE
@@ -464,13 +520,7 @@ BlockBuild
         cpx #T_OFFICE
         bne .tool
         lda #OFFICE_FIRST       ; the town office, from its first piece
-        sta CARD
-        lda #0
-        sta QN
-        sta DX                  ; the mark on its first line
-        sta SND
-        sta AUDV0
-        rts
+        jmp BlockOpen
 .tool   lda DEBT
         cmp #2
         bcc .lot

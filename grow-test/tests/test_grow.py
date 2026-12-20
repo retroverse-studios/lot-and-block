@@ -1170,7 +1170,108 @@ def main():
             wrong.append(seed)
     r.append((not wrong, "switched on 8 times with memory full of anything: the title is right each time"
               + ("" if not wrong else f"; NOT for {wrong}")))
+    second_stick(r)
     report(r)
+
+
+def second_stick(r):
+    """A second stick in the right port: left and right choose the tool, up
+    opens the office, fire the survey map; in the office or on the map its
+    fire is fire. The rest of this script plays with nothing in that port."""
+    lab = Lab(ROM, SYM)
+    start(lab)
+
+    def frame(stick="", fire=False, stick1="", fire1=False):
+        lines = lab.run.frame(stick=stick, fire=fire, reset=False, select=False, stick1=stick1, fire1=fire1)
+        if lines != 262:
+            lab.bad_frames.append((lab.n, lines))
+        lab.n += 1
+
+    def push(stick="", fire=False, stick1="", fire1=False):
+        for _ in range(3):
+            frame(stick, fire, stick1, fire1)
+        for _ in range(3):
+            frame()
+
+    def wait_for(card, what):
+        for _ in range(300):
+            frame()
+            if lab.z("CARD") == card:
+                for _ in range(2):
+                    frame()
+                return True
+        r.append((False, f"the second stick: {what} was never drawn"))
+        return False
+
+    def money():
+        return lab.z("FUNDS") + 256 * lab.z("FUNDS", 1)
+
+    n = len(town.TOOLS)
+    seen = []
+    for stick1 in ("R", "R", "L", "L", "L", "R"):
+        push(stick1=stick1)
+        seen.append(lab.z("TOOL"))
+    r.append((seen == [1, 2, 1, 0, n - 1, 0], f"the second stick's right and left choose the tool, round the strip: {seen}"))
+
+    lot = lambda: ram_world(lab)[lab.z("BY") * 8 + lab.z("CY")][lab.z("BX") * 12 + lab.z("CX")]
+    was_lot, was_money = lot(), money()
+    for _ in range(3):
+        frame(fire=True)
+    push(fire=True, stick="R")
+    tool_after = lab.z("TOOL")
+    r.append((tool_after == 1 and lot() == was_lot and money() == was_money,
+              f"fire held with right, on the first stick, still chooses the tool and builds nothing: tool {tool_after}"))
+    push(stick1="L")
+
+    push(stick1="U")
+    if wait_for(lab.sym["OFFICE_SHOWN"], "the office"):
+        top = lab.text(0, G)
+        r.append((top.startswith("TOWN OFFICE"), f"the second stick's up opens the town office: {top!r}"))
+        push(fire1=True)
+        for _ in range(10):
+            frame()
+        r.append((lab.z("CARD") == lab.sym["OFFICE_SHOWN"], "its fire on the tax line does nothing, as fire does"))
+        for _ in range(4):
+            push("D")
+            for _ in range(10):
+                frame()
+        push(fire1=True)
+        for _ in range(10):
+            frame()
+        r.append((lab.z("CARD") == 0, "and on BACK TO TOWN it goes back, as fire does"))
+    for _ in range(120):
+        frame()
+
+    bx, by = lab.z("BX"), lab.z("BY")
+    side = -1 if bx == town.NBX - 1 else 1
+    push(fire1=True)
+    if wait_for(lab.sym["MAP_SHOWN"], "the survey map"):
+        r.append((lab.text(72, G) == "STICK: BLOCK    FIRE: GO", f"the second stick's fire opens the survey map: {lab.text(72, G)!r}"))
+        push("R" if side > 0 else "L")
+        for _ in range(60):
+            frame()
+        push(fire1=True)
+        for _ in range(10):
+            frame()
+        r.append((lab.z("CARD") == 0 and (lab.z("BX"), lab.z("BY")) == (bx + side, by),
+                  f"a block across on the first stick, and its fire goes there: block {lab.z('BX')}, {lab.z('BY')}"))
+    for _ in range(120):
+        frame()
+
+    was_lot, was_money = lot(), money()
+    for _ in range(3):
+        frame(fire=True)
+    for _ in range(3):
+        frame(fire=True, fire1=True)
+    if wait_for(lab.sym["MAP_SHOWN"], "the survey map, with fire held"):
+        push(fire1=True)
+        for _ in range(30):
+            frame()
+    r.append((lab.z("CARD") == 0 and lot() == was_lot and money() == was_money,
+              "fire held on the first stick while the second opens the map builds nothing when the town comes back"))
+    push(fire=True)
+    r.append((lot() != was_lot and money() < was_money, "and fire alone, there, does build: the lot above was one a road could go on"))
+    lab.finish(r)
 
 
 if __name__ == "__main__":
