@@ -23,6 +23,7 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 | [`tools/compose_print.py`](tools/compose_print.py) | Makes the box, the cartridge labels and their PDFs in `site/print/` |
 | [`tools/survey_maps.py`](tools/survey_maps.py) | Draws the book of survey maps in `site/maps/`: the five named lands, with each screen marked |
 | [`tools/service_models.py`](tools/service_models.py), [`tools/building_models.py`](tools/building_models.py) | Make STL files of the service buildings in `site/models/`, for a 3D printer: flat tiles of the game's pictures, and four standing buildings |
+| [`tools/holder.py`](tools/holder.py) | Makes a holder that joins two joysticks into one twin-stick controller, in `site/models/`: trays and keys to print, and a full-size template to check the fit or build one in wood |
 | [`site/`](site/) | The web page, published to GitHub Pages |
 | [`pages/`](pages/) | Which documents become pages of the site, and their template. `node ../landing-kit/pages.mjs` remakes them from the [landing kit](https://github.com/retroverse-studios/landing-kit) |
 | [`site/strategy.html`](site/strategy.html) | A strategy guide, marked as spoilers, written from the simulated players' results |

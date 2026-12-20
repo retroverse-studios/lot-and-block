@@ -24,6 +24,7 @@ In the order built. All of it is in `grow-test/`, and its test checks each item.
 - [x] A choice of six lands on the title, one of them RANDOM
 - [x] The town office: one OFFICE tool opens the tax rate, the report card and the survey map, so the tool strip holds only things to build
 - [x] A second stick, 2026-12-20: in the right port, left and right choose the tool, up opens the office, fire the survey map. Never needed; with the port empty the game plays as before. Checked by the test; still to try with a second joystick in Stella, in the browser and on the console
+- [x] A holder for the two joysticks, 2026-12-20: two printed trays joined by keys, for the CX40 and the CX40+, and a full-size template to check the fit or build one in wood (`tools/holder.py`, the models page). The sticks' sizes are published outer sizes, not measured bases; nothing has been printed or built yet
 
 ## To do, in order
 

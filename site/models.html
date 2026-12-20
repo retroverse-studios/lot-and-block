@@ -127,6 +127,30 @@ footer { max-width:1100px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-si
   </table>
   <p>Each stands on a plate 40 mm square, the size of a tile, and prints as it stands with no supports: nothing overhangs. The headquarters' mast is 2 mm square and may want a slow layer. A program checked that every file is a closed solid. None has been through a slicer or a printer yet.</p>
 </section>
+
+<section class="page" id="holder">
+  <h2 data-n="3">A holder for two joysticks</h2>
+  <p>The game plays on one joystick. A second in the right port is a shortcut to the tools, the town office and the survey map (<a href="manual.html#controls">the controls</a>). This holder joins the two so they sit together like one controller, as Atari's holder for the 5200 did for Robotron: 2084 and Space Dungeon.</p>
+  <figure class="sheetimg"><img src="models/holder.png" alt="Two square trays side by side seen from above, each with a square pocket, a notch in the front and back walls, and two H-shaped keys joining them where they meet"><figcaption>Two trays from above, with the keys that join them in yellow. Drawn by the script that makes them.</figcaption></figure>
+  <p>The pockets are square, so a stick can stand in one turned any way: put each fire button where your thumb rests. A notch in the back wall lets the cable out, and one in the front lifts the stick out.</p>
+  <table>
+    <tr><th>Stick</th><th>Print two</th><th>Template, to check the fit or cut it in wood</th></tr>
+    <tr><td>Atari CX40, the original</td><td><a href="models/holder-cx40-tray.stl" download>holder-cx40-tray.stl</a></td><td><a href="models/holder-cx40-template.pdf" download>holder-cx40-template.pdf</a></td></tr>
+    <tr><td>Atari CX40+, the 2023 stick</td><td><a href="models/holder-cx40plus-tray.stl" download>holder-cx40plus-tray.stl</a></td><td><a href="models/holder-cx40plus-template.pdf" download>holder-cx40plus-template.pdf</a></td></tr>
+    <tr><td>Both</td><td colspan="2"><a href="models/holder-key.stl" download>holder-key.stl</a>: print two, to join the trays</td></tr>
+  </table>
+  <h3>Check the fit first</h3>
+  <p>The sizes are the makers' published outer sizes of the sticks, not measurements of a base: nobody publishes the base alone. So print page 1 of the template at actual size, check that its bar measures 100 mm, and stand your stick in the pocket's line before you print or cut. It should fit with about 2 mm to spare each side. A loose stick can be packed with felt pads.</p>
+  <h3>Printing</h3>
+  <ul>
+    <li>A tray is 134 by 118 mm for the CX40 and 139 by 123 mm for the CX40+, 15 mm high, so it fits a small printer's bed. One tray alone holds one stick.</li>
+    <li>It prints as it stands, with no supports. So does the key.</li>
+    <li>Drop a key into each pair of slots where the trays meet, and the trays are one piece. Stick rubber feet underneath.</li>
+  </ul>
+  <h3>In wood</h3>
+  <p>Page 2 of the template has a cutting list: one plywood board and five rails of 12 mm square timber glued on, with the same pockets and notches.</p>
+  <p>Another stick? Measure its base and run <code>python3 tools/holder.py OUT --name mine --base WIDTH DEPTH</code> from <a href="https://github.com/retroverse-studios/lot-and-block">the repository</a>. A program checked that every file is a closed solid. None has been through a slicer or a printer yet, and no wooden one has been made.</p>
+</section>
 </body>
 </html>
 

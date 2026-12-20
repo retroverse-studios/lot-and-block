@@ -19,6 +19,7 @@ The game is inspired by the city-building programs of the past, most of all thos
 | --- | --- | --- |
 | **Adventure** | Warren Robinett, Atari, 1980 | A world made of rooms, each one screen, that change when you cross the edge |
 | **Raiders of the Lost Ark** | Howard Scott Warshaw, Atari, 1982 | A second joystick for the things you carry: the first moves the hero, the second picks and uses an item. In Lot & Block the second stick picks the tool and opens the office and the map, and the game never needs it |
+| **The 5200 controller holder** | Atari, 1983, packed with Robotron: 2084 and Space Dungeon for the 5200 | A tray that joins two controllers into one twin-stick controller. The holder on the models page does the same for two 2600 joysticks, with its own shape: square pockets and a printed key |
 
 ## From this studio
 
