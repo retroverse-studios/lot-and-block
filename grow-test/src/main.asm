@@ -97,14 +97,17 @@ FIN_TEXT        = $C2           ; the lines are drawn,
 FIN_DYN         = $C3           ; then the grade and the focus,
 FIN_DOTS        = $C4           ; or the town's dots,
 FIN_SHOWN       = $C5           ; and it is up
-        IF S_SLIDE > 255
+S_HOLD          = 135           ; frames RESET has been held in the town: at RESET_HOLD, the title screen
+S_SURE          = 136           ; the office's NEW TOWN line: 1 is YES
+RESET_HOLD      = 120
+NO_FRAMES       = 90            ; frames the reason for a press that did nothing shows: too few for the news' tunes
+        IF S_SURE > 255
             ECHO "the kept numbers have 256 bytes"
             ERR
         ENDIF
 B_SPEED         = 120           ; a month is two seconds at the normal pace, or as long as a pass over the world takes.
                                 ; Slow is twice that and fast half: the office changes SPEED
 NEWS_FRAMES     = 152           ; frames a fire's or a flood's news shows. The year's shows 200. The tunes count on both
-CRIME_POP       = 200           ; a town of fewer people has no robberies
 CRIME_R         = $A3           ; a shop is robbed when chance gives this: one visit in 255
 KEPT            = $A5
 KEPT2           = $3C

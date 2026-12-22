@@ -16,6 +16,7 @@ bankrupt. It asks for the report card at the start, after three years and
 when bankrupt, and for the survey map once the town has grown.
 """
 import os, random, sys
+from multiprocessing import Pool
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 KIT = os.path.join(os.path.dirname(ROOT), "kit")
@@ -30,6 +31,9 @@ RAM_WORLD = 1
 ROM = os.path.join(ROOT, "build", "growtown.bin")
 SYM = os.path.join(ROOT, "build", "growtown.sym")
 STATS = 0x300                               # the kept numbers, in the world's RAM bank
+SYMS = Lab(ROM, SYM).sym
+SC, SP, SS = SYMS["S_COVER"], SYMS["S_PEND"], SYMS["S_SUBJ"]
+S_FOCUS, S_FINAL, S_LAND, S_RSEED = (SYMS[n] for n in ("S_FOCUS", "S_FINAL", "S_LAND", "S_RSEED"))
 TOOL = {name: i for i, (name, _, _) in enumerate(town.TOOLS)}
 
 
@@ -60,6 +64,13 @@ def start(lab, *pushes):
         lab.press(stick)
     lab.press(fire=True)
     return laid_out(lab)
+
+
+def leave_town(lab):
+    """RESET, held for as long as it asks."""
+    for _ in range(lab.sym["RESET_HOLD"] + 4):
+        lab.frame(reset=True)
+    lab.frame()
 
 
 def laid_out(lab):
@@ -130,9 +141,8 @@ def memories(r):
     lab.finish(r)
 
 
-def main():
+def the_town(r):
     lab = Lab(ROM, SYM)
-    r = []
 
     # the title screen
     lab.frames(40)
@@ -284,7 +294,7 @@ def main():
 
     def office(line):
         """Open the town office and put the mark on a line: 0 tax, 1 report
-        card, 2 survey map, 3 pace, 4 back to the town."""
+        card, 2 survey map, 3 pace, 4 a new town, 5 back to the town."""
         tool("OFFICE")
         for _ in range(3):
             frame(fire=True)
@@ -312,7 +322,7 @@ def main():
         return done
 
     def leave():
-        for _ in range(4 - lab.z("DX")):
+        for _ in range(5 - lab.z("DX")):
             push("D")
             office_wait()
         for _ in range(3):
@@ -542,10 +552,15 @@ def main():
     leave()
     r.append((lab.z("CARD") == 0, "BACK TO TOWN puts the block back"))
     picture_ok("after the office")
-    months(2)                               # to a month's start; the first is short by the time the office was up
-    first = lab.n
-    months(3)
-    fast = (lab.n - first) / 3
+    months(1)
+    begun, was = [], lab.z("MCLK")          # the frames where a month begins: its clock goes back to 0
+    while len(begun) < 5:
+        frame()
+        if lab.z("MCLK") < was:
+            begun.append(lab.n)
+        was = lab.z("MCLK")
+    each = [b - a for a, b in zip(begun[1:], begun[2:])]     # (the first is short by the time the office was up)
+    fast = sum(each) / len(each)
     office(3)
     push("L"); office_wait()
     t.pace = 1
@@ -554,7 +569,7 @@ def main():
     lab.m.ram[lab.sym["SPEED"] & 0x7F] = 0      # and flat out again, to keep the test short
     t.pace = 2
     # the pace is the least a month may take: a town this size needs more than FAST's 60 frames
-    r.append((59 <= fast < 100 and back, f"at FAST a month of this town is {fast:.1f} frames, where NORMAL's is 120; then back to NORMAL"))
+    r.append((59 <= min(each) and fast < 100 and back, f"at FAST a month of this town is {fast:.1f} frames, where NORMAL's is 120; then back to NORMAL"))
     pop = t.pop
     while t.pop >= t.then[0] and t.year < 6:
         frame()
@@ -577,7 +592,7 @@ def main():
         while t.funds >= town.TOOLS[TOOL[name]][2]:
             goto(*spots.pop(0)); use()
     tool("CLEAR")
-    while t.funds >= 5:
+    if t.funds >= 5:            # the road just laid
         use()
     r.append((not bad and t.funds < 5 and not use(), f"everything spent: ${t.funds} left, and the next thing is refused"))
     year = t.year
@@ -595,7 +610,7 @@ def main():
     frames(120)
     r.append((not bad and (lab.z("SWX"), lab.z("SWY")) == at and t.w == was, "the rules have stopped, and nothing more can be built"))
     card_ok("bankrupt")
-    lab.press(reset=True)
+    leave_town(lab)
     lab.frames(40)
     r.append((lab.z("room") == 0 and title_text(lab) == TITLE, "RESET: the title screen again, with the choices as they were"))
     lab.press("L")
@@ -603,7 +618,7 @@ def main():
     laid_out(lab)
     r.append((ram_world(lab) == town.starter_world() and word("FUNDS") == 3000 and lab.z("DEBT") == 0 and lab.z("YEAR") == 0,
               "the easy level: the starter town laid out, and $3000"))
-    lab.press(reset=True)
+    leave_town(lab)
     lab.frames(40)
     r.append((lab.text(48, G) == "> LEVEL     EASY   $3000", "RESET: the title remembers easy"))
     lab.press("R"); lab.press("R")
@@ -614,6 +629,8 @@ def main():
               + ("" if not bad else f"; NOT: {bad[:3]}")))
     lab.finish(r)
 
+
+def finished_town(r):
     # a finished town: its one house lot is as big as it gets, so a year
     # with no more people still earns an A
     lab3 = Lab(ROM, SYM)
@@ -638,6 +655,8 @@ def main():
     r.append((grades == [lost, lost] and t3.grade == lost and t3.pop == 3,
               f"a town whose only house lot is full size, two years: grades {[town.GRADES[g] for g in grades]}, people still {t3.pop}"))
 
+
+def city(r):
     # a city over the whole world: streets of houses, shops and works. The
     # worst case for time, and for the size of the year's sums
     lab4 = Lab(ROM, SYM)
@@ -697,6 +716,8 @@ def main():
     r.append((pass_frames < 760, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
     lab4.finish(r)
 
+
+def cars(r):
     # cars: a grid of streets with houses, watched for half a minute; then a road lot is cleared
     lab5 = Lab(ROM, SYM)
     start(lab5)
@@ -776,8 +797,8 @@ def main():
     r.append((cleared and wrong == 0 and jumps == 0, "with a lot of a street cleared, no dot is left behind and none crosses the gap"))
     lab5.finish(r)
 
-    SC, SP, SS = lab.sym["S_COVER"], lab.sym["S_PEND"], lab.sym["S_SUBJ"]
-    S_FOCUS, S_FINAL, S_LAND, S_RSEED = (lab.sym[n] for n in ("S_FOCUS", "S_FINAL", "S_LAND", "S_RSEED"))
+
+def fire(r):
     # fire: two blocks of streets side by side, one with a fire house
     lab6 = Lab(ROM, SYM)
     start(lab6)
@@ -840,6 +861,8 @@ def main():
     r.append((t6.keep >= town.KEEP_FIRE, f"the fire house is in the year's upkeep: ${t6.keep}"))
     lab6.finish(r)
 
+
+def flood(r):
     # flood: streets round the water, with a levee in place of every other
     # building on the bank
     lab7 = Lab(ROM, SYM)
@@ -920,6 +943,8 @@ def main():
     r.append((news - set(town.FLOOD_NEWS[4:]) == set(town.FLOOD_NEWS[:3]), f"the news: {sorted(news)}"))
     lab7.finish(r)
 
+
+def services_and_final(r):
     # services: sixteen schools, four parks and four fire houses along the
     # bottom of the world, streets with schools in their block, and streets
     # far from any
@@ -1068,6 +1093,8 @@ def main():
     r.append((lab9.text(56, G) == t9.office(0)[-1] == f"LEISURE          FINAL {finals[-1][1]}", f"the office's last line: {lab9.text(56, G)!r}"))
     lab9.finish(r)
 
+
+def lands(r):
     # the lands: each as the model draws it, and RANDOM from the number the
     # title kept, which is how long it was up
     took, wrong, seeds = [], [], []
@@ -1138,7 +1165,7 @@ def main():
     labr.press(fire=True)
     labr.frames(120)
     first = labr.text(0, G)
-    labr.press(reset=True)
+    leave_town(labr)
     labr.frames(60)
     was = title_text(labr)[2]
     for stick in "DDR":
@@ -1153,9 +1180,10 @@ def main():
               f"{again[12:].strip()!r}, which draws the same land again"))
     labn.finish(r)
     labr.finish(r)
-    memories(r)
     r.append((max(took) < 400, f"a land takes {min(took)} to {max(took)} frames to draw: {max(took) / 60:.1f} seconds at most"))
 
+
+def switched_on(r):
     # switched on with anything in memory, the console's and the cartridge's
     wrong = []
     for seed in range(1, 9):
@@ -1170,8 +1198,6 @@ def main():
             wrong.append(seed)
     r.append((not wrong, "switched on 8 times with memory full of anything: the title is right each time"
               + ("" if not wrong else f"; NOT for {wrong}")))
-    second_stick(r)
-    report(r)
 
 
 def second_stick(r):
@@ -1231,7 +1257,7 @@ def second_stick(r):
         for _ in range(10):
             frame()
         r.append((lab.z("CARD") == lab.sym["OFFICE_SHOWN"], "its fire on the tax line does nothing, as fire does"))
-        for _ in range(4):
+        for _ in range(5):
             push("D")
             for _ in range(10):
                 frame()
@@ -1272,6 +1298,148 @@ def second_stick(r):
     push(fire=True)
     r.append((lot() != was_lot and money() < was_money, "and fire alone, there, does build: the lot above was one a road could go on"))
     lab.finish(r)
+
+
+def presses(r):
+    """What a press may do: build on grass, woods and marked lots only, say
+    why not, and leave the town only when it is meant."""
+    lab = Lab(ROM, SYM)
+    start(lab)
+    kept = lambda n: lab.m.e3ram[RAM_WORLD][STATS + lab.sym[n]]
+
+    def at():
+        return lab.z("BY") * 8 + lab.z("CY"), lab.z("BX") * 12 + lab.z("CX")
+
+    def funds(n=None):
+        i = lab.sym["FUNDS"] & 0x7F
+        if n is not None:
+            lab.m.ram[i], lab.m.ram[i + 1] = n & 255, n >> 8
+        return lab.m.ram[i] + 256 * lab.m.ram[i + 1]
+
+    # every tool on every kind of lot, beside the model
+    y, x = at()
+    lots = ([town.GRASS, town.TREES, town.WATER, town.ROAD, town.POWER, town.LEVEE]
+            + [k | n << 4 for k in (town.HOUSE, town.SHOP, town.WORKS) for n in (0, 1, 3)]
+            + [town.HOUSE | town.VIEW, town.HOUSE | 2 << 4 | town.VIEW, town.SHOP | 1 << 4 | town.FLOODED]
+            + [k | n << 4 for k in (town.PARK, town.FIRE, town.SCHOOL, town.HEALTH) for n in (0, 2)])
+    wrong, said, built = [], set(), 0
+    for i in range(town.T_OFFICE):
+        while lab.z("TOOL") != i:
+            lab.press(select=True)
+        for money in (2000, 3):
+            for lot in lots:
+                w = [row[:] for row in ram_world(lab)]
+                w[y][x] = lot
+                lab.m.e3ram[RAM_WORLD + y // town.BH][(y % town.BH) * town.WW + x] = lot
+                funds(money)
+                for name, v in (("MSG", 0), ("SWX", 0), ("SWY", 0), ("MCLK", 0), ("SPEED", 255)):
+                    lab.m.ram[lab.sym[name] & 0x7F] = v         # a month about to start, which waits: the rules change nothing
+                t = town.Town(w, funds=money)
+                why = t.refused(i, x, y)
+                t.use(i, x, y)
+                for _ in range(2):
+                    lab.frame(fire=True)
+                lab.frame()
+                now = ram_world(lab)[y][x], funds(), kept("S_NEWS") if lab.z("MSG") else 0
+                if now != (t.w[y][x], t.funds, why):
+                    wrong.append((town.TOOLS[i][0], hex(lot), money, now, (t.w[y][x], t.funds, why)))
+                said.add(why)
+                built += not why
+    r.append((not wrong and said == {0, *range(town.NO_MONEY, town.NO_RESET)},
+              f"every tool on {len(lots)} kinds of lot, rich and poor: {built} presses build and the rest change nothing, cost nothing and say why"
+              + (f"; NOT {wrong[:4]}" if wrong else "")))
+
+    lab.m.ram[lab.sym["SPEED"] & 0x7F] = town.PACES[1][1]
+    funds(2000)
+    lab.frames(100)
+    lab.press(reset=True)
+    lab.frames(12)
+    said = lab.text(72, G)[:12]
+    r.append((lab.z("room") == 2 and said == "HOLD RESET  ", f"a touch of RESET keeps the town, and says {said!r}"))
+    lab.frames(120)
+    r.append((lab.z("MSG") == 0 and lab.text(72, G)[:12] != said, f"which goes: {lab.text(72, G)[:12]!r}"))
+    for _ in range(100):
+        lab.frame(reset=True)
+    lab.frames(3)
+    for _ in range(100):
+        lab.frame(reset=True)
+    r.append((lab.z("room") == 2 and lab.z("nextroom") == 0xFF, "RESET held for under two seconds, twice, keeps it too"))
+    for _ in range(40):
+        lab.frame(reset=True)
+    lab.frames(40)
+    r.append((lab.z("room") == 0, "held for two seconds it is the title screen"))
+
+    # the office's NEW TOWN line
+    lab.press(fire=True)
+    laid_out(lab)
+    lab.frames(60)
+    while lab.z("TOOL") != town.T_OFFICE:
+        lab.press(select=True)
+
+    def shown():
+        for _ in range(120):
+            lab.frame()
+            if lab.z("CARD") == lab.sym["OFFICE_SHOWN"]:
+                lab.frames(2)
+                return
+        raise SystemExit("the town office was never drawn")
+
+    def line():
+        return lab.text(town.OFFICE_ROWS[town.O_NEW], G).split()
+
+    lab.press(fire=True)
+    shown()
+    for _ in range(4):
+        lab.press("D"); shown()
+    seen = [line()]
+    lab.press(fire=True)
+    lab.frames(20)
+    stays = lab.z("room") == 2 and lab.z("CARD") == lab.sym["OFFICE_SHOWN"]
+    lab.press("R"); shown()
+    seen.append(line())
+    lab.press("U"); shown()
+    lab.press("D"); shown()
+    seen.append(line())
+    lab.press("R"); shown()
+    lab.press("L"); shown()
+    seen.append(line())
+    r.append((seen == [[">", "NEW", "TOWN", a] for a in ("NO", "YES", "NO", "NO")] and stays,
+              "NEW TOWN says NO, and fire there does nothing; right makes it YES, and moving off it or left makes it NO"))
+    lab.press("R"); shown()
+    lab.press(fire=True)
+    lab.frames(40)
+    r.append((lab.z("room") == 0, "from YES, fire goes to the title screen"))
+
+    # the land is drawn under a line of text
+    lab.press(fire=True)
+    seen = set()
+    while lab.z("room") != 2:
+        lab.frame()
+        if lab.z("room") == 1:
+            seen.add(lab.text(32, G))
+    r.append(("   SURVEYING THE LAND   " in seen, "while a land is drawn the screen says SURVEYING THE LAND"))
+    lab.finish(r)
+
+
+# The parts, longest first. Each has a cartridge of its own, so they run side by side.
+PARTS = [the_town, services_and_final, city, fire, flood, lands, cars, memories, presses, finished_town, switched_on, second_stick]
+
+
+def run(name):
+    r = []
+    try:
+        globals()[name](r)
+    except (Exception, SystemExit) as e:
+        r.append((False, f"{name} stopped: {type(e).__name__} {e}"))
+    return r
+
+
+def main():
+    """All the parts, or the ones named: python3 tests/test_grow.py fire flood"""
+    names = sys.argv[1:] or [p.__name__ for p in PARTS]
+    with Pool(min(len(names), max(1, os.cpu_count() - 2))) as pool:
+        results = pool.map(run, names, chunksize=1)
+    report([(ok, f"{name}: {text}") for name, r in zip(names, results) for ok, text in r])
 
 
 if __name__ == "__main__":

@@ -16,6 +16,8 @@
 ;   FLOOD!  or  BIG FLOOD!          when it comes
 ; and a month into year 25:
 ;   FINAL:  B                       the final grade, by the focus
+; when a press did nothing, why, for a second and a half (block.inc, BlockSay):
+;   NO MONEY  NOT ON WATER  CLEAR FIRST  NOTHING HERE  ALREADY HERE  HOLD RESET
 ; and for good when the town is bankrupt:
 ;   BANKRUPT
 ;
@@ -524,8 +526,8 @@ TextCity    .byte "NOW A CITY! "
 TextFire    .byte "FIRE IN "
 TextRob     .byte "ROBBERY "
 TextBankrupt .byte "BANKRUPT    "
-TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 132
-        IF NTOOLS > 12
+TextMul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 132, 144, 156
+        IF NTOOLS > 14
             ECHO "TextMul12 is too short for the tools"
             ERR
         ENDIF

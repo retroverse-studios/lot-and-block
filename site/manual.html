@@ -155,7 +155,7 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
     <tr><td>Red button</td><td>Uses the tool named at the bottom left on the lot under the cursor</td></tr>
     <tr><td>Button held,<br>stick left or right</td><td>Chooses the tool</td></tr>
     <tr><td>Game Select</td><td>The next tool</td></tr>
-    <tr><td>Game Reset</td><td>Back to the title. The town is lost</td></tr>
+    <tr><td>Game Reset, held<br>for two seconds</td><td>Back to the title. The town is lost. A touch does nothing, and the office has NEW TOWN for the same thing</td></tr>
     <tr><td>Colour / B&amp;W</td><td>Colour: a yellow picture. B&amp;W: a green one</td></tr>
   </table>
   <h3>A second stick</h3>
@@ -212,7 +212,8 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
     <tr><td>CLEAR</td><td class="n">$5</td><td class="n"></td><td>Back to grass. It clears woods too</td></tr>
     <tr><td>OFFICE</td><td class="n">free</td><td class="n"></td><td>Opens the town office: <a href="#office">page 10</a></td></tr>
   </table>
-  <p>Nothing can be built on water. If you cannot pay for a tool, nothing happens.</p>
+  <p>Build on grass, on woods, or on a marked lot that is still empty. Clear anything else first. CLEAR takes whatever is under the cursor, at once.</p>
+  <p>A press that does nothing costs nothing and says why: NO MONEY, NOT ON WATER, CLEAR FIRST, NOTHING HERE or ALREADY HERE.</p>
 </section>
 
 <section class="page" id="grow">
@@ -246,8 +247,8 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
   <table>
     <tr><th>Rate</th><th>What happens</th></tr>
     <tr><td>Any</td><td>The higher the rate, the less often a building grows</td></tr>
-    <tr><td>6 or more</td><td>Nothing grows to size 3</td></tr>
-    <tr><td>8 or 9</td><td>Now and then people leave, and a building shrinks</td></tr>
+    <tr><td>6 or more</td><td>Nothing grows to size 3, and the lots fill far more slowly. A young town feels this most</td></tr>
+    <tr><td>8 or 9</td><td>Hardly anybody new comes. Now and then people leave, and a building shrinks</td></tr>
   </table>
   <h3>Debt</h3>
   <div class="memo">A town that cannot pay its upkeep has $0 and is <b>in debt</b>. In debt at two year ends running, it is <b>bankrupt</b>: the town stops and nothing more can be built.</div>
@@ -260,7 +261,7 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
   <table>
     <tr><th>Tool</th><th>In the blocks it serves</th><th>Outside them</th></tr>
     <tr><td>PARK</td><td>Houses grow whatever the tax, and their people do not leave because of it. A works next door does not make a house sick</td><td>High tax slows houses and drives people out</td></tr>
-    <tr><td>SAFETY</td><td>Nothing burns, and no shop is robbed</td><td>Fires, and robberies once the town is a city</td></tr>
+    <tr><td>SAFETY</td><td>Nothing burns, and no shop is robbed</td><td>Fires, and robberies once the town has 80 people</td></tr>
     <tr><td>SCHOOL</td><td>Houses can reach size 3</td><td>Houses stop at size 2</td></tr>
     <tr><td>HEALTH</td><td>No house gets sick</td><td>A house beside a works, or a crowded house of size 3, can fall sick and lose a size</td></tr>
   </table>
@@ -285,7 +286,7 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
   <table>
     <tr><th>The news says</th><th>What happened</th><th>The answer</th></tr>
     <tr><td>FIRE IN E4</td><td>A building in block E4 burned and lost a size. A works burns twice as often as anything else</td><td>SAFETY serving the block</td></tr>
-    <tr><td>ROBBERY E4</td><td>In a city, a shop in that block was robbed. It pays no tax this year</td><td>SAFETY serving the block</td></tr>
+    <tr><td>ROBBERY E4</td><td>In a town of 80 people or more, a shop in that block was robbed. It pays no tax this year</td><td>SAFETY serving the block</td></tr>
     <tr><td>SICKNESS</td><td>A house fell sick and lost a size</td><td>HEALTH, or a PARK between houses and works</td></tr>
     <tr><td>WATER RISING</td><td>A flood is a month away</td><td>See below</td></tr>
     <tr><td>FLOOD!</td><td>Every building on a lot that touches water is under water</td><td>A LEVEE beside the building</td></tr>
@@ -306,7 +307,7 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
 <section class="page" id="office">
   <h2 data-n="10">The town office</h2>
   <p>Choose the OFFICE tool and press the button. The town waits while the office is open.</p>
-  <figure><img src="assets/office.png" alt="The town office: TOWN OFFICE and the land's name on the top line, then a menu of TAX RATE 5%, REPORT CARD, SURVEY MAP PLAIN, PACE NORMAL and BACK TO TOWN, with MONEY BY YR 25 under it"><figcaption>The office. The top line names the land. The line under the menu is your focus and when the final grade comes.</figcaption></figure>
+  <figure><img src="assets/office.png" alt="The town office: TOWN OFFICE and the land's name on the top line, then a menu of TAX RATE 5%, REPORT CARD, SURVEY MAP PLAIN, PACE NORMAL, NEW TOWN NO and BACK TO TOWN, with MONEY BY YR 25 under it"><figcaption>The office. The top line names the land. The line under the menu is your focus and when the final grade comes.</figcaption></figure>
   <p>Up and down move the mark.</p>
   <table>
     <tr><th>Line</th><th>Left and right</th><th>Button</th></tr>
@@ -314,6 +315,7 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
     <tr><td>REPORT CARD</td><td></td><td>Opens the card</td></tr>
     <tr><td>SURVEY MAP</td><td>Choose what the map shows: PLAIN, PARKS, SAFETY, SCHOOL or HEALTH</td><td>Opens the map</td></tr>
     <tr><td>PACE</td><td>SLOW, NORMAL or FAST</td><td></td></tr>
+    <tr><td>NEW TOWN</td><td>NO or YES</td><td>At YES, goes to the title. The town is lost</td></tr>
     <tr><td>BACK TO TOWN</td><td></td><td>Closes the office</td></tr>
   </table>
   <h3>Pace</h3>

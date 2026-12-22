@@ -39,11 +39,14 @@ VIEW = 0x80                 # this bit of a house: water, woods or a park is bes
 FLOODED = 0x40              # this bit of a house, shop or works: it is under water
 FLOOD_WARN, FLOOD_MON, FLOOD_END = 4, 5, 9      # the months of a flood year: the warning, the flood, the water gone
 NEWS_RISING = 65            # the news: 0 the year's, 1 to 64 a fire's block, then these
-FLOOD_NEWS = ["WATER RISING", "FLOOD!      ", "BIG FLOOD!  ", "FINAL:      ", "SICKNESS    ", "BOOM YEAR   ", "TOWN FAIR   ", "STATE GRANT "]
+FLOOD_NEWS = ["WATER RISING", "FLOOD!      ", "BIG FLOOD!  ", "FINAL:      ", "SICKNESS    ", "BOOM YEAR   ", "TOWN FAIR   ", "STATE GRANT ",
+              "NO MONEY    ", "NOT ON WATER", "CLEAR FIRST ", "NOTHING HERE", "ALREADY HERE", "HOLD RESET  "]     # why a press did nothing: from NEWS_NO
 LUCK_BOOM, LUCK_FAIR, LUCK_GRANT = 1, 2, 3     # the year's windfall, and the news is NEWS_SICK + it
 GRANT = 500
 NEWS_SICK = NEWS_RISING + 4
 NEWS_FINAL = NEWS_RISING + 3
+NEWS_NO = NEWS_RISING + 8
+NO_MONEY, NO_WATER, NO_FULL, NO_BARE, NO_SAME, NO_RESET = range(NEWS_NO, NEWS_NO + 6)
 # The focus, chosen on the title screen: what the final grade, given a
 # month into year GOAL_YEAR, is for.
 FOCUS = ["MONEY", "LEARNING", "LEISURE", "ALL ROUND"]
@@ -57,9 +60,9 @@ TOOLS = [("ROAD", ROAD, 10), ("HOUSE", HOUSE, 10), ("SHOP", SHOP, 40), ("WORKS",
          ("OFFICE", None, 0)]
 T_OFFICE = 11                # opens the town office: the tax, the report card and the survey map
 OFFICE = ["TOWN OFFICE             ", "    TAX RATE       %    ", "    REPORT CARD         ",
-          "    SURVEY MAP          ", "    PACE                ", "    BACK TO TOWN        "]
-OFFICE_ROWS = (0, 16, 24, 32, 40, 48, 56)       # where its lines are on the screen, the focus's last
-O_MAP, O_PACE = 3, 4                            # the lines with a word that left and right change
+          "    SURVEY MAP          ", "    PACE                ", "    NEW TOWN    NO      ", "    BACK TO TOWN        "]
+OFFICE_ROWS = (0, 8, 16, 24, 32, 40, 48, 56)       # where its lines are on the screen, the focus's last
+O_MAP, O_PACE, O_NEW = 3, 4, 5                            # the lines with a word that left and right change
 SHOWS = ["PLAIN", "PARKS", "SAFETY", "SCHOOL", "HEALTH"]    # what the survey map shows: plain, or the blocks a service serves
 PACES = [("SLOW", 240), ("NORMAL", 120), ("FAST", 60)]      # the pace: the fewest frames a month takes
 MAX_SUM = 9999              # a year's tax, and its upkeep, are counted no higher
@@ -71,12 +74,13 @@ MAX_FUNDS = 9999
 START_RATE = 5              # the rate of tax, 0 to 9
 TAX_PER = 1                 # a year's tax: this x the rate, for every size of every building
 LEAVE_RATE = 8              # at this rate of tax or more, people sometimes leave
-DENSE_RATE = 6              # at this rate of tax or more, nothing grows to the largest size
+DENSE_RATE = 6              # at this rate of tax or more, nothing grows to the largest size,
+HIGH_SLOW = 2               # and growing takes this much more luck: what a high rate costs a young town
 KEEP_ROAD, KEEP_STATION, KEEP_PARK = 4, 64, 5       # what each costs to keep, a year
 KEEP_FIRE = 20              # a fire house, and a school: counted in parks (SVC_KEEP)
 KEEP_SCHOOL = 10
 CRIME_R = 0xA3              # a shop is robbed when chance gives this, in a town of CRIME_POP people or more
-CRIME_POP = 200
+CRIME_POP = 80
 FIRE_R2 = 0x2B              # and a works on this too: twice as often
 FIRE_R = 0x5D               # a building catches fire when chance gives this: one visit in 255
 GOAL_YEAR = 25              # the goal: a city, 200 people, by the end of this year
@@ -678,9 +682,10 @@ class Town:
         it. Under water it counts for nothing. Four months on the water is
         gone and the building is one size smaller;
       - the higher the tax, the less often: always at a rate of 3 or less,
-        three times in four at 5, once in four at 9.
+        three times in four at 5.
     At a rate of 8 or 9 a building sometimes shrinks instead: people leave.
-    At a rate of 6 or more nothing grows to the largest size.
+    At a rate of 6 or more nothing grows to the largest size, and growing is
+    rarer still: three times in eight at 6, once in four at 7.
     The town wants houses while people < 2 x (shops + works) + 4, shops while
     3 x shops < people, and works while 3 x works < people. Each is counted
     in sizes. One power station serves CAP sizes.
@@ -719,6 +724,7 @@ class Town:
         self.won = 0                        # the year the town became a city, or 0
         self.land = 0               # the land, of LANDS, and its number if it is the last: the office names it
         self.lnum = 0
+        self.sure = 0               # the office's NEW TOWN line: 1 is YES
         self.show = 0               # what the survey map shows, of SHOWS
         self.pace = 1               # the pace, of PACES. It changes no rule: only how long the cartridge waits between months
         self.cover = [[0] * NBY for _ in SERVICES]  # blocks each service serves: a byte a row of blocks, bit bx
@@ -777,13 +783,30 @@ class Town:
     def use(self, tool, x, y):
         """The player uses tool number `tool` on the lot at x, y. -> done?"""
         name, kind, cost = TOOLS[tool]
-        if kind is None or self.bankrupt:
-            return False
-        if self.w[y][x] & 15 == WATER or self.funds < cost:
+        if kind is None or self.bankrupt or self.refused(tool, x, y):
             return False
         self.funds -= cost
         self.w[y][x] = kind
         return True
+
+    def refused(self, tool, x, y):
+        """Why that tool does nothing on that lot, as the news' number, or 0. A
+        lot is built on when it is grass, woods or a marked lot nothing stands
+        on yet. Anything else has to be cleared first, so that one push of the
+        button never takes a building away unless the tool is CLEAR."""
+        name, kind, cost = TOOLS[tool]
+        lot = self.w[y][x]
+        k = lot & 15
+        if k == WATER:
+            return NO_WATER
+        if kind == GRASS:
+            if k == GRASS:
+                return NO_BARE
+        elif k == kind:
+            return NO_SAME
+        elif not (k in (GRASS, TREES) or HOUSE <= k <= WORKS and not lot & 0x70):
+            return NO_FULL
+        return NO_MONEY if self.funds < cost else 0
 
     def retax(self, by):
         """The town office moves the rate of tax by +1 or -1. -> done?"""
@@ -793,13 +816,14 @@ class Town:
         return True
 
     def office(self, line):
-        """The town office's six lines, with the mark on item `line`. The last
+        """The town office's lines, with the mark on item `line`. The last
         is the focus, and the final grade once it is given."""
         out = OFFICE[:]
         out[0] = out[0][:12] + f"{land_name(self.land, self.lnum):<12}"
         out[1] = out[1][:18] + f"{self.rate}%" + out[1][20:]
         out[O_MAP] = out[O_MAP][:16] + f"{SHOWS[self.show]:<6}  "
         out[O_PACE] = out[O_PACE][:16] + f"{PACES[self.pace][0]:<6}  "
+        out[O_NEW] = out[O_NEW][:16] + ("YES     " if self.sure else "NO      ")
         out[1 + line] = "  > " + out[1 + line][4:]
         out.append(f"{FOCUS[self.focus]:<12}" + (f"    BY YR {GOAL_YEAR:02d}" if self.final is None else f"     FINAL {GRADES[self.final]}"))
         return out
@@ -890,7 +914,7 @@ class Town:
                       and (size == 3 or dirty and not parked)):  # sickness: no health, and crowded, or a works beside it and no park
                     new = size - 1
                     self.sick.append((x, y, self.months))
-                elif self.want[z] and size < 3 and not (size == 2 and self.rate >= DENSE_RATE) and (parked or z == 0 and self.luck == LUCK_BOOM or luck + 3 >= self.rate):
+                elif self.want[z] and size < 3 and not (size == 2 and self.rate >= DENSE_RATE) and (parked or z == 0 and self.luck == LUCK_BOOM or luck + 3 >= self.rate + HIGH_SLOW * (self.rate >= DENSE_RATE)):
                     if size == 0 or (self.powok and not (z == 0 and dirty) and taught and not (z == 0 and size == 2 and busy)):
                         new = size + 1
                 now = self.view(z, x, y)
@@ -1168,7 +1192,7 @@ def main(out):
         f.write(f"NTOOLS = {len(TOOLS)}\nT_OFFICE = {T_OFFICE}\nPOWER_CAP = {CAP}\n")
         f.write("LevelLo .byte " + ",".join(str(m & 255) for _, m, _ in LEVELS) + "\n")
         f.write("LevelHi .byte " + ",".join(str(m >> 8) for _, m, _ in LEVELS) + "\n")
-        f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nGOAL_YEAR = {GOAL_YEAR}\nMAX_SUM = {MAX_SUM}\nTAX_PER = {TAX_PER}\nDENSE_RATE = {DENSE_RATE}\n")
+        f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nGOAL_YEAR = {GOAL_YEAR}\nMAX_SUM = {MAX_SUM}\nTAX_PER = {TAX_PER}\nDENSE_RATE = {DENSE_RATE}\nHIGH_SLOW = {HIGH_SLOW}\nCRIME_POP = {CRIME_POP}\nNEWS_NO = {NEWS_NO}\nNO_MONEY = {NO_MONEY}\nNO_WATER = {NO_WATER}\nNO_FULL = {NO_FULL}\nNO_BARE = {NO_BARE}\nNO_SAME = {NO_SAME}\nNO_RESET = {NO_RESET}\n")
         f.write(f"START_BX = {START_BX}\nSTART_BY = {START_BY}\n")
         f.write("".join(f"RANK_{name} = {least}\n" for least, name in RANKS if least))
         f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\nKEEP_FIRE = {KEEP_FIRE}\nKEEP_SCHOOL = {KEEP_SCHOOL}\nFIRE_R2 = {FIRE_R2}\nGRANT = {GRANT}\nFIRE_R = {FIRE_R}\nSVC_TILE = {SVC_TILE}\n")

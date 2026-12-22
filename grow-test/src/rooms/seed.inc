@@ -28,12 +28,14 @@ SeedInit
         sta SBANKS
         lda #1
         sta PH
+        lda #0                  ; no half of the line of text drawn yet
+        sta SCNT
         rts
 
         SUBROUTINE
 SeedWork
 .again  lda SBANKS
-        bmi .out                ; done
+        bmi .quit               ; done
         cmp #$40
         beq .town
         cmp #0
@@ -45,7 +47,15 @@ SeedWork
         bcc .out
         jsr SeedGen
         jmp .again
-.clear  TIME_LEFT SEED_TICKS
+.clear  ldx SCNT                ; first a line of text, half at a time, so that the
+        cpx #2                  ; screen is not black while the land is drawn
+        bcs .grass
+        TIME_LEFT TEXT_TICKS+2
+        bcc .out
+        jsr SeedSay
+        jmp .again
+.quit   rts
+.grass  TIME_LEFT SEED_TICKS
         bcc .out
         jsr SeedUnit
         jmp .again
@@ -70,6 +80,27 @@ SeedWork
         lda #ROOM_BLOCK
         sta nextroom
 .out    rts
+
+; SeedSay: half X of the line of text.
+SeedSay inc SCNT
+        lda #32
+        sta trow
+        lda SeedCol,x
+        sta tcol
+        lda SeedText,x
+        sta tptr
+        lda #>SeedLine
+        sta tptr+1
+        lda #12
+        sta tlen
+        jmp DrawStr
+SeedCol .byte 0, 12
+SeedText .byte <SeedLine, <(SeedLine+12)
+SeedLine .byte "   SURVEYING THE LAND   "
+        IF >SeedLine != >(SeedLine+12)
+            ECHO "SeedLine crosses a page"
+            ERR
+        ENDIF
 
 ; SeedUnit: 32 lots of grass.
         SUBROUTINE

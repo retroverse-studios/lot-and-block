@@ -22,7 +22,7 @@ The second cartridge is the game so far. Every rule in it is written twice: in t
 
 The two run side by side in a test. After every frame the Python town and the cartridge's town must agree on all 6,144 lots, the money, the people and the grades. The picture must match dot for dot, and every frame must be exactly 262 TV lines, or a real TV would roll. The test has 146 checks today.
 
-This is what let the game change quickly. A new rule is written in Python, built into the cartridge, and the test says within five minutes whether the two agree. I do not read the assembly. I check the work by playing it, and the test does the line-by-line job.
+This is what let the game change quickly. A new rule is written in Python, built into the cartridge, and the test says within minutes whether the two agree. I do not read the assembly. I check the work by playing it, and the test does the line-by-line job.
 
 The Python rules had a second use later: games played by the hundred, to tune the numbers. That is further down.
 
@@ -102,6 +102,12 @@ It found a set that fits, and it found something numbers could not fix. Money is
 Tax also turned out to have a best answer that a player can find: low tax never pays, and the best line the simulated players found is to grow at the starting rate and raise it once the town is rich. I chose to leave that for the player to work out.
 
 The simulated players are cruder than a person. Their numbers are a place to start, and playing decides. I played the tuned game on 15 December and it played well, so the numbers stayed.
+
+## An audit
+
+On 22 December I asked for the game to be looked over again. The model read the code, tried every tool on every kind of lot, and ran the simulated players once more. It came back with a list, and I said yes to all of it.
+
+One press could take a building away: ROAD on a $500 power station simply replaced it. Now anything standing has to be cleared first, and a press that does nothing says why. One touch of RESET lost the town; now it has to be held, and the office has a NEW TOWN line that asks. The simulated players had a line that beat all the others: start at a high tax and drop it once rich. The rule against high tax only stopped the largest buildings, and a young town has none, so a high rate now slows a young town too. And robbery started at 200 people, which most towns reach near the end, so few players would ever have met it. It starts at 80.
 
 ## An idea that was tested: colour
 

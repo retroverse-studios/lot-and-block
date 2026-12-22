@@ -3,7 +3,8 @@
 ; (sim.inc), which work the town out a lot at a time.
 ; The stick moves a cursor from lot to lot, and off an edge to the next
 ; block. Fire builds with the tool chosen. Fire held with left or right, or
-; SELECT, chooses the tool. RESET goes back to the title screen.
+; SELECT, chooses the tool. RESET, held for two seconds, goes back to the
+; title screen, as the office's NEW TOWN line does.
 ; The OFFICE tool opens the town office (card.inc): the rate of tax, the
 ; report card and the survey map, which is the whole world, a dot a lot.
 ; The town waits while any of them is up.
@@ -27,6 +28,9 @@ B_CAR_TICKS     = 21            ; a car's move: 17.6 ticks at most, measured in 
 ; Called once when the room is entered. The picture is already clear.
         SUBROUTINE
 BlockInit
+        ldx #S_HOLD             ; RESET is not held yet, and NEW TOWN says NO
+        ldy #S_SURE+1
+        jsr StatZero
         lda #START_BX
         sta BX
         lda #START_BY
@@ -83,7 +87,21 @@ BlockWork
         beq .late
         inc MCLK
 .late   jsr BlockSwitches
-        jsr BlockStick2
+        ldx #S_HOLD             ; RESET held for two seconds: the title screen. One
+        lda btn                 ; touch must not lose a town
+        lsr
+        bcs .reset
+        lda #0
+        jsr StatWr
+        bne .on                 ; always: Y is the slice, and the last thing loaded
+.reset  jsr StatInc
+        jsr StatRd
+        cmp #RESET_HOLD
+        bcc .on
+        lda #ROOM_TITLE
+        sta nextroom
+        rts
+.on     jsr BlockStick2
         lda CARD
         beq .play
         ldx #0                  ; the report card or the survey map is up: the town waits,
@@ -295,11 +313,10 @@ BlockTick
         SUBROUTINE
 BlockInput
         lda btnNew
-        and #$01                ; RESET: back to the title screen
-        beq .noreset
-        lda #ROOM_TITLE
-        sta nextroom
-        rts
+        lsr                     ; RESET touched: say that it wants holding
+        bcc .noreset
+        lda #NO_RESET
+        jmp BlockSay
 .noreset
         lda btnNew
         and #$02                ; SELECT: the next tool
@@ -523,70 +540,113 @@ BlockBuild
         jmp BlockOpen
 .tool   lda DEBT
         cmp #2
-        bcc .lot
-        jmp .no
-.lot    ldx CX
-        ldy CY
+        bcs .low
+        ldx CX                  ; what is there now? A press must never take a
+        ldy CY                  ; building away, unless the tool is CLEAR
         jsr BlockAt
-        cmp #K_WATER
+        sta WX
+        and #$0F
+        tay
+        lda #NO_WATER
+        cpy #K_WATER
         beq .no
         ldx TOOL
-        lda FUNDS               ; can the town pay?
-        cmp CostLo,x
-        lda FUNDS+1
-        sbc CostHi,x
+        lda ToolKind,x
+        bne .build
+        lda #NO_BARE            ; CLEAR, on grass
+        cpy #0
+        beq .no
+        bne .pay
+.build  lda #NO_SAME
+        sty WY
+        ldy ToolKind,x
+        cpy WY
+        beq .no
+        ldy WY
+        cpy #K_WATER            ; grass and woods can be built on,
+        bcc .pay
+        lda #NO_FULL            ; and a marked lot with nothing on it yet
+        cpy #K_HOUSE
         bcc .no
-        sec
+        cpy #K_WORKS+1
+        bcs .no
+        lda WX
+        and #$70
+        beq .pay
+        lda #NO_FULL
+        bne .no
+.pay    sec                     ; can the town pay?
         lda FUNDS
         sbc CostLo,x
-        sta FUNDS
+        tay
         lda FUNDS+1
         sbc CostHi,x
-        sta FUNDS+1
+        bcs .paid
+        lda #NO_MONEY
+.no     jsr BlockSay
+.low    lda #6                  ; a low note: not here, or not now
+        sta AUDC0
+        lda #24
+        sta AUDF0
+        lda #10
+        bne .sound
+.paid   sta FUNDS+1
+        sty FUNDS
         lda ToolKind,x
         jsr LotWr
-        ldx CX                  ; the lot, and its neighbours: a road joins up
-        ldy CY
+        ldx CX                  ; the lot, and its neighbours: a road joins up.
+        ldy CY                  ; (BlockQueue keeps Y)
         jsr BlockQueue
         ldx CX
         inx
-        ldy CY
         jsr BlockQueue
         ldx CX
         dex
-        ldy CY
         jsr BlockQueue
         ldx CX
-        ldy CY
         iny
         jsr BlockQueue
         ldx CX
-        ldy CY
+        dey
         dey
         jsr BlockQueue
         lda TD
         ora #$06                ; the funds, and the lot's name
         sta TD
-.tap    lda #8                  ; a tap
+        lda #8                  ; a tap
         sta AUDC0
         lda #10
         sta AUDF0
         lda #4
-        sta SND
-        bne .sound
-.no     lda #6                  ; a low note: not here, or not now
-        sta AUDC0
-        lda #24
-        sta AUDF0
-        lda #10
-        sta SND
-.sound  lda #6
+.sound  sta SND
+        lda #6
         sta AUDV0
         rts
 
+; BlockSay: A is why a press did nothing, for a second and a half in the
+; news' place. The town's own news is not covered: only an older reason is.
+        SUBROUTINE
+BlockSay
+        sta WX
+        ldx #S_NEWS
+        lda MSG
+        beq .say
+        jsr StatRd
+        tay
+        bmi .out                ; a robbery
+        cmp #NEWS_NO
+        bcc .out
+.say    lda WX
+        jsr StatWr
+        lda #NO_FRAMES
+        sta MSG
+        lda TD
+        ora #$14
+        sta TD
+.out    rts
+
 ; BlockAt: A = the kind of the lot at X, Y of the block shown, with lp on
 ; it and WX, WY its place in the world.
-; BlockGet: the same for the lot at WX, WY. Off the world is kind 0.
         SUBROUTINE
 BlockAt txa
         ldx BX
@@ -601,33 +661,7 @@ BlockAt txa
         clc
         adc WY
         sta WY
-BlockGet
-        ldx WX
-        cpx #WORLD_W
-        bcs .off
-        ldy WY
-        cpy #WORLD_H
-        bcs .off
-        tya                     ; the row of blocks is the RAM bank
-        lsr
-        lsr
-        lsr
-        clc
-        adc #RAM_WORLD
-        sta lb
-        tya
-        and #7
-        tay
-        txa
-        clc
-        adc RowLo,y
-        sta lp
-        lda RowHi,y
-        adc #0
-        sta lp+1
-        jmp LotRd
-.off    lda #0
-        rts
+        jmp SimGet              ; in the fixed slice
 
 ; BlockDrawLot: draw the lot at X, Y of the block shown. A road's picture
 ; depends on which of its four neighbours are road. Grass, trees and water
@@ -643,13 +677,13 @@ BlockDrawLot
         lda #ROAD_BASE
         sta MASK
         dec WY                  ; north
-        jsr BlockGet
+        jsr SimGet
         cmp #K_ROAD
         bne .e
         inc MASK
 .e      inc WY
         inc WX                  ; east
-        jsr BlockGet
+        jsr SimGet
         cmp #K_ROAD
         bne .s
         lda MASK
@@ -657,7 +691,7 @@ BlockDrawLot
         sta MASK
 .s      dec WX
         inc WY                  ; south
-        jsr BlockGet
+        jsr SimGet
         cmp #K_ROAD
         bne .w
         lda MASK
@@ -665,7 +699,7 @@ BlockDrawLot
         sta MASK
 .w      dec WY
         dec WX                  ; west
-        jsr BlockGet
+        jsr SimGet
         cmp #K_ROAD
         bne .road
         lda MASK
@@ -776,15 +810,3 @@ BlockDrawLot
         jmp PutTile
 
 Mul12   .byte 0, 12, 24, 36, 48, 60, 72, 84, 96
-RowLo
-N       SET 0
-        REPEAT 8
-        .byte <($F000 + N * WORLD_W)
-N       SET N + 1
-        REPEND
-RowHi
-N       SET 0
-        REPEAT 8
-        .byte >($F000 + N * WORLD_W)
-N       SET N + 1
-        REPEND

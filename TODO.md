@@ -24,6 +24,7 @@ In the order built. All of it is in `grow-test/`, and its test checks each item.
 - [x] A choice of six lands on the title, one of them RANDOM
 - [x] The town office: one OFFICE tool opens the tax rate, the report card and the survey map, so the tool strip holds only things to build
 - [x] A second stick, 2026-12-20: in the right port, left and right choose the tool, up opens the office, fire the survey map. Never needed; with the port empty the game plays as before. Checked by the test; still to try with a second joystick in Stella, in the browser and on the console
+- [x] From an audit, 2026-12-22, all agreed with Michael: a tool never replaces a building (CLEAR first), a press that does nothing says why, RESET wants holding and the office has NEW TOWN, a high tax slows a young town, robberies start at 80 people, and SURVEYING THE LAND shows while a land is drawn
 - [x] A holder for the two joysticks, 2026-12-20: two printed trays joined by keys, for the CX40 and the CX40+, and a full-size template to check the fit or build one in wood (`tools/holder.py`, the models page). The sticks' sizes are published outer sizes, not measured bases; nothing has been printed or built yet
 
 ## To do, in order
@@ -94,15 +95,15 @@ Michael looked at step 1 and kept the one-colour game: the playfield has one col
 - [ ] The report card's subjects are cut to SAF, HLT, LRN, FUN to fit four on a line.
 
 - [ ] Run the build from a Harmony cartridge on a real console (Michael). Its cartridge type, 3E with 12K of RAM, is untried there.
-- [ ] Drawing a land takes 1 to 4 seconds, with a black screen. A word or two on screen while it draws would help.
+- [x] Drawing a land takes 1 to 4 seconds. The screen says SURVEYING THE LAND while it does (2026-12-22).
 - [x] A RANDOM land's number is shown in the town office, and the title has NO. 000 to NO. 255 right of RANDOM (2026-12-15). RANDOM draws from those 256 lands now, where it drew from 65,536.
 - [ ] Woods are not shown on the survey map, and a marked lot looks the same as a full building.
 - [ ] The people count breaks past 9,999, and power stations are counted to 255.
 - [ ] The screen is black for about half a second at the start.
-- [ ] High tax may pay too well.
+- [x] High tax paid too well at the start of a game. It slows growth more from a rate of 6 (2026-12-22).
 - [ ] A flood has no sound either, and the first year never has one.
 - [ ] The tool strip has eleven tools now, which is as many as its name table holds. It wants splitting or a quicker way round before another is added.
-- [ ] The cartridge's always-present code (the "fixed slice") has 41 bytes left, the office's slice 52, the block's 189, and the rules' slice about 270.
+- [ ] The cartridge's always-present code (the "fixed slice") has 41 bytes left, the office's slice 5, the block's 49, and the rules' slice about 260.
 - [x] The final grade has a screen of its own, followed by the town in years 5, 15 and 25 (2026-12-15). The pictures need three more RAM banks: 12K in all.
 - [x] A pace in the town office: SLOW, NORMAL, FAST (2026-12-15). It is the least a month takes, so it changes a small town most.
 - [ ] The whole-world worst-case city takes 12 seconds a month flat out, at any pace.

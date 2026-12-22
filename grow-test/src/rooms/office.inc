@@ -1,7 +1,7 @@
 ; The town office's slice: the controls while the office, the report card or
 ; the survey map is up, and the office's own drawing. The block's room calls
 ; the slice's start, with X = 0 once a frame for the controls. It was in the
-; block's own slice until that was full. RESET starts again. In the office
+; block's own slice until that was full. In the office
 ; the stick chooses a line: on the tax line left and right move the rate, on
 ; the map's line what the map shows, on the pace's line the pace; fire
 ; opens the card or the map, or goes back. On the card, fire puts the block
@@ -12,7 +12,8 @@
 O_REPORT        = 1             ; the office's lines: 0 is the tax
 O_MAP           = 2
 O_PACE          = 3
-O_BACK          = 4
+O_NEW           = 4             ; a new town, if left and right have made it say YES
+O_BACK          = 5
 NSHOWS          = 5             ; what the map shows: plain, or the blocks a service serves
 ; The slice's start. X = 0: the stick. Otherwise a piece of the office to draw.
 OfficeEntry
@@ -26,14 +27,6 @@ OfficeEntry
 CardInput
         lda #0                  ; no tune while the town waits
         sta AUDV1
-        lda btnNew
-        and #$01
-        beq .noreset
-        lda #ROOM_TITLE
-        sta nextroom
-        clc
-        rts
-.noreset
         lda CARD
         bpl .notmap
         cmp #FIN_FIRST
@@ -58,7 +51,18 @@ CardInput
         beq .stay
         cpx #O_PACE
         beq .stay
-        bcs .back               ; the last goes back to the town,
+        bcc .opens
+        cpx #O_BACK             ; the last goes back to the town,
+        beq .back
+        ldx #S_SURE             ; NEW TOWN goes to the title screen, but only from YES,
+        jsr StatRd
+        lsr
+        bcc .stay
+        lda #ROOM_TITLE
+        sta nextroom
+        clc
+        rts
+.opens
         lda #0
         sta DX
         sta DY
@@ -83,7 +87,17 @@ CardInput
         lda DX
         beq .oline
         dec DX
-.oline  ldx DX                  ; right and left: on the tax line they move the rate,
+.oline  lda #0                  ; NEW TOWN says NO until right is pushed on it, and
+        ldx DX                  ; again after any other push
+        cpx #O_NEW
+        bne .sure
+        ldx joyNew
+        cpx #$80
+        bne .sure
+        lda #1
+.sure   ldx #S_SURE
+        jsr StatWr
+        ldx DX                  ; right and left: on the tax line they move the rate,
         bne .omap
         lda DEBT                ; unless the town is bankrupt
         cmp #2
@@ -209,19 +223,20 @@ MapInput
 ;       REPORT CARD
 ;       SURVEY MAP  PLAIN           left and right: plain, or the blocks a service serves
 ;       PACE        NORMAL          left and right: slow, normal, fast
+;       NEW TOWN    NO              right for YES, then fire: the title screen
 ;       BACK TO TOWN
 ;
 ;   MONEY           BY YR 25        the focus chosen on the title screen, and when the final
 ;                                   grade comes; then FINAL and the grade
 ;
-; CARD from OFFICE_FIRST: 12 pieces darken the block's picture, 12 are the
+; CARD from OFFICE_FIRST: 12 pieces darken the block's picture, 14 are the
 ; half lines (office.inc, written by tools/town.py), 3 the focus's line, then from OFFICE_DYN
-; the five marks, the rate, what the map shows, the pace and the land's number. At OFFICE_SHOWN the block's room reads the
+; the six marks, the rate, what the map shows, the pace, NEW TOWN's word and the land's number. At OFFICE_SHOWN the block's room reads the
 ; stick (block.inc, CardInput), and sets CARD back to OFFICE_DYN to draw
 ; the marks and the rate again. DX is the line marked.
 OFFICE_FIRST    = $40
-OFFICE_DYN      = OFFICE_FIRST + 27
-OFFICE_SHOWN    = OFFICE_FIRST + 36
+OFFICE_DYN      = OFFICE_FIRST + 29
+OFFICE_SHOWN    = OFFICE_FIRST + 40
 
         SUBROUTINE
 OfficeStep
@@ -237,7 +252,7 @@ OfficeStep
         jmp ColClear
 .lines  sbc #12                 ; carry is set
         tax
-        cpx #12
+        cpx #14
         bcs .marks
         cpx #1
         bne .half
@@ -252,13 +267,7 @@ OfficeStep
         lda #12
 .left   sta tcol
         txa
-        asl
-        asl
-        sta WX                  ; the piece x 12
-        asl
-        clc
-        adc WX
-        clc
+        jsr Twelve              ; the piece x 12, and carry clear
         adc #<OfficeLines
         sta tptr
         lda #>OfficeLines
@@ -267,7 +276,7 @@ OfficeStep
         lda #12
         sta tlen
         jmp DrawStr
-.marks  sbc #12                 ; carry is set
+.marks  sbc #14                 ; carry is set
         cmp #3
         bcs .marks2
         tay                     ; the focus's line: its name, then the year the final
@@ -278,15 +287,10 @@ OfficeStep
         cpy #0
         bne .fright
         sty tcol
+FocusStr
         ldx #S_FOCUS
         jsr StatRd
-        asl
-        asl
-        sta WX                  ; x 12
-        asl
-        clc
-        adc WX
-        clc
+        jsr Twelve              ; x 12, and carry clear
         adc #<OfficeFocus
         sta tptr
         lda #>OfficeFocus
@@ -300,7 +304,6 @@ OfficeStep
         ldy WY
         cpy #2
         beq .fgrade
-        sta tcol                ; 12 is its column too
         lda #12
         sta tcol
         lda #<OfficeBy
@@ -323,7 +326,7 @@ OfficeStep
         jmp OfficeZp
 .fnone  rts
 .marks2 sbc #3                  ; carry is set
-        cmp #5
+        cmp #6
         bcs .rate
         tax
         lda OfficeRow+1,x
@@ -350,9 +353,18 @@ OfficeStep
         sta tcol
         lda #2
         jmp OfficeZp
-.words  cmp #7                  ; what the map shows, then the pace: six characters each
-        beq .pace
+.words  cmp #8                  ; what the map shows, the pace, NEW TOWN's NO or YES: six
+        beq .pace               ; characters each
         bcc .show
+        cmp #9
+        bne .num
+        ldx #S_SURE
+        jsr StatRd
+        clc
+        adc #8                  ; after the paces and the services
+        ldy OfficeRow+5
+        bne .word               ; always
+.num
         jmp OfficeNum           ; and last the land's number, if it has one
 .show
         ldx #S_SHOW
@@ -397,13 +409,8 @@ OfficeLand
         sta tlen
         ldx #S_LAND
         jsr StatRd
-        asl
-        asl
-        sta WX                  ; x 12
-        asl
-        clc
-        adc WX
-        adc #<OfficeLands       ; carry is clear
+        jsr Twelve              ; x 12, and carry clear
+        adc #<OfficeLands
         sta tptr
         lda #>OfficeLands
         adc #0
@@ -449,9 +456,17 @@ OfficeZp
         jmp DrawStr
 .named  rts
 
+; Twelve: A x 12, for A up to 21. Carry comes back clear.
+Twelve  asl
+        asl
+        sta WX
+        asl
+        adc WX
+        rts
+
 OGrades     .byte "ABCDF"
-OfficeRow   .byte 0, 16, 24, 32, 40, 48
-OfficeWords .byte "SLOW  ", "NORMAL", "FAST  ", "PLAIN ", "PARKS ", "SAFETY", "SCHOOL", "HEALTH"
+OfficeRow   .byte 0, 8, 16, 24, 32, 40, 48
+OfficeWords .byte "SLOW  ", "NORMAL", "FAST  ", "PLAIN ", "PARKS ", "SAFETY", "SCHOOL", "HEALTH", "NO    ", "YES   "
         include "office.inc"
 
 ; ---------------------------------------------------------------- the town as it was
@@ -696,20 +711,7 @@ FinStep cmp #FIN_CLEAR
         lda #12
         sta tcol
         sta tlen
-        ldx #S_FOCUS
-        jsr StatRd
-        asl
-        asl
-        sta WX                  ; x 12
-        asl
-        clc
-        adc WX
-        adc #<OfficeFocus       ; carry is clear
-        sta tptr
-        lda #>OfficeFocus
-        adc #0
-        sta tptr+1
-        jmp DrawStr
+        jmp FocusStr
 .town   inc CARD                ; a town: its dots, from the top (DX and DY are 0)
         rts
 .dots   cmp #FIN_DOTS

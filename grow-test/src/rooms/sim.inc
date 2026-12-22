@@ -305,9 +305,13 @@ SimLot  ldx SWX
         jsr StatRd
         cmp #1
         beq .up
-.taxed  clc
+.taxed  lda RATE                ; and at a high rate HIGH_SLOW more
+        cmp #DENSE_RATE
         lda SLOT
-        adc #3
+        bcs .high
+        adc #HIGH_SLOW          ; + 3 in all at a low rate, and HIGH_SLOW less at a high one
+        sec
+.high   adc #2-HIGH_SLOW
         cmp RATE
         bcc .same
 .up     inc LVL

@@ -72,7 +72,7 @@ In the game:
 | Fire | Uses the tool shown at the bottom left |
 | Fire held, with left or right | Chooses the tool |
 | SELECT | The next tool |
-| RESET | Back to the title screen |
+| RESET, held for two seconds | Back to the title screen. A touch only says HOLD RESET, so one slip does not lose a town |
 | TV type switch | Colour: yellow. Black and white: green |
 
 **A second stick (2026-12-20).** A joystick in the right port is a short way to what the first stick and the office already do. It is never needed: the whole game plays on one stick, as before.
@@ -103,6 +103,12 @@ On the normal level you start on bare land with $2000. Nothing is built until yo
 | CLEAR | $5 | Back to grass |
 | OFFICE | free | Opens the town office: a menu of the tax rate, the report card and the survey map. The town waits while it is up |
 
+### What a press may do
+
+A tool builds on grass, on woods, and on a marked lot with nothing standing on it yet. Anything else has to be cleared first, and CLEAR takes whatever is there. Until 2026-12-22 a tool replaced what was under the cursor, so ROAD on a $500 power station took the station and HOUSE on a full-size house left an empty lot.
+
+A press that does nothing costs nothing, plays a low note and gives the reason in the news' place for a second and a half: NO MONEY, NOT ON WATER, CLEAR FIRST, NOTHING HERE (CLEAR on grass) or ALREADY HERE. The town's own news is never covered by one.
+
 ### The town office
 
 Fire with the OFFICE tool opens it over the block:
@@ -114,11 +120,12 @@ TOWN OFFICE RIVER BEND
     REPORT CARD
     SURVEY MAP  PLAIN
     PACE        NORMAL
+    NEW TOWN    NO
     BACK TO TOWN
 MONEY           BY YR 25
 ```
 
-Up and down move the mark. The top line names the land. On the tax line, left and right change the rate, 0% to 9%; it starts at 5%. On the map's line they choose what the map shows: PLAIN, or the reach of PARKS, SAFETY, SCHOOL or HEALTH. On the pace's line they choose SLOW, NORMAL or FAST. Fire on the card's line, the map's or the last opens it.
+Up and down move the mark. The top line names the land. On the tax line, left and right change the rate, 0% to 9%; it starts at 5%. On the map's line they choose what the map shows: PLAIN, or the reach of PARKS, SAFETY, SCHOOL or HEALTH. On the pace's line they choose SLOW, NORMAL or FAST. On NEW TOWN they choose NO or YES, and fire at YES goes to the title screen; moving off the line makes it NO again. Fire on the card's line, the map's or the last opens it.
 
 **Pace** is the least a month may take: 240 frames at SLOW, 120 at NORMAL (what the game had before), 60 at FAST. It is a floor and not a speed: the test's town of a few blocks gets its 60 frames at FAST, and a whole-world city needs about 12 seconds a month whatever the pace.
 
@@ -141,13 +148,14 @@ The rules, each with what it is for. The numbers were first guesses, then tuned 
 | A house beside a built works stays at the smallest size | Where things go should matter, not only how many there are |
 | Each lot is looked at about one month in four, by chance | So a street fills a house at a time, not all at once |
 | Twelve months make a year. At its end tax comes in: the rate, in dollars, for every size of every building | Money has to come from the town, so a bigger town can afford more |
+| At a rate of 6 or more a building needs more luck to grow: three chances in eight at 6 and two at 7, where 5 has six. At 9 nothing grows but houses a park serves, or any house in a boom year | Found with simulated players, 2026-12-22: starting at 7 and dropping to 5 once rich beat every other line, with a city in year 18 and an A in every focus. A young town has no large buildings to lose, so the rule below cost it nothing. Now it gains nothing over 5 |
 | At a rate of 6 or more nothing grows to its largest size | Found with simulated players, 2026-12-14: money is what holds a town back, so without this a high rate was always the best. Now a high rate is money sooner and a thinner town |
 | And upkeep goes out: $4 for each lot of road, $64 for each power station, $5 for each park | So what is built has to earn its keep |
 | The higher the tax, the less often a building grows. At 8% or 9%, now and then one shrinks: people leave | Tax is a choice with a cost, not a tap to turn full on |
 | A park serves the block it stands in: houses there grow whatever the tax, and their people never leave because of it. $5 a year to keep | A park has to be worth its $50. It makes high tax a plan: served blocks put up with it |
 | Now and then a building catches fire and burns down to its bare marked lot, which is built on again in time. About one building in 255 burns each month, so a town of 20 buildings loses one a year or so. The news says FIRE IN and the block, such as E4 | Something has to go wrong, or a town that makes money needs no more thought |
 | A fire house serves the block it stands in: nothing there burns. It costs $200, and $20 a year to keep | Fire needs an answer that costs money |
-| Fire and police are one building, SAFETY, which grows from watch house to station to headquarters. A fire now takes one size off a building and no longer razes it. In a town of 200 people or more, a shop outside a safety building's blocks is robbed now and then: the news says `ROBBERY E4`, and the shop pays no tax that year | Michael, 2026-12-14: two buildings placed the same way would be one decision made twice, and a real city has police. Crime costs money; fire costs buildings |
+| Fire and police are one building, SAFETY, which grows from watch house to station to headquarters. A fire now takes one size off a building and no longer razes it. In a town of 80 people or more (200 until 2026-12-22, when it was found that most games were over before it mattered), a shop outside a safety building's blocks is robbed now and then: the news says `ROBBERY E4`, and the shop pays no tax that year | Michael, 2026-12-14: two buildings placed the same way would be one decision made twice, and a real city has police. Crime costs money; fire costs buildings |
 | Health is the fourth service: DOCTOR, CLINIC, HOSPITAL, $150 and $20 a year. It reaches further than the others: a block each way, then two, then the whole world. Sickness makes a house a size smaller and the news says `SICKNESS`. It has two causes: a works next door, which a park serving the block prevents, and crowding in a house of size 3, which only health answers | Michael, 2026-12-14: a city without a hospital is missing something, and there are fewer hospitals than police stations. Parks buffer industry; a hospital lets the town grow up |
 | Ranks are earned by the town's people and not by how many you build: a middle rank for every 64 people, a top rank for every 256. One is lost only when the people fall under half of that, so a town on the edge does not go up and down | Sixteen schools should not buy a university. The gap stops a hospital being lost, sickness rising, people leaving, and so on round |
 | A rank goes up only on a building with the right thing beside it: a built shop or works for safety, a built house for the others. It comes down first on a building with nothing beside it | A well placed school is the one that becomes the college |
@@ -217,7 +225,7 @@ A month is held to **at least 120 frames, two seconds** (`B_SPEED` in `src/rooms
 
 The rules are written twice, in Python (`tools/town.py`, class `Town`) and in the cartridge's assembly. The Python is used three ways.
 
-**1. To hold the cartridge to the rules.** `make test` runs the cartridge in a model of the 6507 beside the Python town. After every frame the two must agree on every lot, every count and every sum: the tax, the upkeep, the people each service serves, the grades. So each calculation in the game is done twice by different code, and a difference stops the test. It also measures the time each step takes against what the picture leaves over. 146 checks, about five minutes.
+**1. To hold the cartridge to the rules.** `make test` runs the cartridge in a model of the 6507 beside the Python town. After every frame the two must agree on every lot, every count and every sum: the tax, the upkeep, the people each service serves, the grades. So each calculation in the game is done twice by different code, and a difference stops the test. It also measures the time each step takes against what the picture leaves over. The test is in twelve parts that run side by side, and `python3 tests/test_grow.py fire flood` runs only the parts named.
 
 **2. To make the cartridge's tables.** The costs, the tax and upkeep numbers, the pictures and the lands' numbers are written once, in `town.py`, and `make` writes them into the assembly. A number is changed in one place.
 
@@ -238,7 +246,7 @@ What that found, and what was done:
 | With the first numbers every player ended with all the money the game counts, and the hasty one did best | Tax per size halved; a road costs $4 a year to keep and a power station $64; a shop costs $40 and a works $50; a city is 200 people; HARD starts with $1500 |
 | No set of numbers made tax a real choice: money holds a town back, so the highest tax that keeps people was always best | A new rule: at a rate of 6 or more nothing grows to its largest size |
 | The four services (park, safety, school, health) each have to earn their place | Checked with the players that leave some out: with none, a city in a quarter of games and about a hundred fires a game; schools alone or parks alone still make a city and end rich, and fail the ALL ROUND grade; all four give the planner an A all round |
-| Low tax never pays; raising it once rich is the best line found | Left for the player to find. The money for each final grade was left as it was |
+| Low tax never pays; raising it once rich is the best line found for money, and costs people | Left for the player to find. The money for each final grade was left as it was |
 
 Michael played the tuned build on 2026-12-15 and kept the numbers. The table of all 18 players is in the strategy guide on the web page (`site/strategy.html`); run `tune.py` again and update it if a number changes.
 
