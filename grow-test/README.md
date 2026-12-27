@@ -310,6 +310,7 @@ The look test, copied, and these additions.
 | `src/rooms/years.inc` | The years as they end, and their charts, in a slice of their own |
 | `src/rooms/code.inc`, `src/rooms/pack.inc` | The town as a QR code: the page, its kernel and the squares, and in the next slice what the code says |
 | `tools/report.py`, `tools/send.py` | What the report holds, and the same code made in Python, with the tables the cartridge starts from |
+| `tools/city.py` | The town itself, every road and building, packed for one or two more codes. The report page makes a book of it. The cartridge does not make these codes yet |
 | `tools/chart_shots.py` | Pictures of the charts for this page and the manual |
 | `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time. Two parts check the years: 25 of them kept beside the model, and the charts dot for dot, with made-up years of every size. Another compares the QR code square for square, for towns of 0 to 25 years. Another runs 600 month ends in a town that fills the world, because the month's sums are the longest thing the rules do |
 
