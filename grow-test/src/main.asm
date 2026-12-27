@@ -16,6 +16,12 @@ SL_SIM2         = 6             ; the rules' sums that come once a month or less
 SL_TEXT         = 5             ; the two lines of text under the block, called from the block's room
 SL_OFFICE       = 7             ; the stick, while the office, the card or the map is up: called from the block's room
 
+SL_YEARS        = 8             ; the years as they end, and their charts: called from the block's room
+        IF SL_YEARS != SL_OFFICE + 1
+            ECHO "block.inc takes the slice of the charts to be the one after the office's"
+            ERR
+        ENDIF
+
 KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
 KIT_NO_HELP         = 1
@@ -99,9 +105,23 @@ FIN_DOTS        = $C4           ; or the town's dots,
 FIN_SHOWN       = $C5           ; and it is up
 S_HOLD          = 135           ; frames RESET has been held in the town: at RESET_HOLD, the title screen
 S_SURE          = 136           ; the office's NEW TOWN line: 1 is YES
+S_HISTN         = 137           ; the years kept, 0 to GOAL_YEAR (years.inc)
+S_FIRES         = 138           ; the fires so far this year
+S_THIS          = 139           ; this year's flood, and its windfall x 4
+S_PTOP          = 140           ; which top the people's plot has, and the money's: of ChPer's
+S_MTOP          = 141
+S_CHART         = 142           ; the chart shown
+S_CHFIN         = 143           ; 1: the charts follow the final grade, and turn by themselves
+CH_FIRST        = $D0           ; CARD, the charts: the picture is darkened,
+CH_TEXT         = $D1           ; the text is drawn,
+CH_TOP          = $D2           ; what the plot counts to,
+CH_LINES        = $D3           ; the lines
+CH_BARS         = $D4           ; and the bars,
+CH_SHOWN        = $D5           ; and it is up
+CH_OPEN         = $D6           ; the report card asks for the last page, and with 1 more the first
 RESET_HOLD      = 120
 NO_FRAMES       = 90            ; frames the reason for a press that did nothing shows: too few for the news' tunes
-        IF S_SURE > 255
+        IF S_CHFIN > 255
             ECHO "the kept numbers have 256 bytes"
             ERR
         ENDIF
@@ -228,9 +248,14 @@ ZPEND   = BLOCKZP_END
         include "rooms/office.inc"
         ECHO "slice 7, the office:", [$F800 - *]d, "bytes free"
 
-        org 8 * $800
+        org SL_YEARS * $800
         rorg $F000
-        ds (SLICES - 9) * $800, $FF
+        include "rooms/years.inc"
+        ECHO "slice 8, the years:", [$F800 - *]d, "bytes free"
+
+        org 9 * $800
+        rorg $F000
+        ds (SLICES - 10) * $800, $FF
 
         SUBROUTINE              ; the kit's first local labels get a scope of their own
         include "kit_fixed.inc"

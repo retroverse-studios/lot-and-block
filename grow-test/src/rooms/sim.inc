@@ -18,8 +18,12 @@ SKIP_MAX        = 32
         SUBROUTINE
 SimLot  ldx SWX
         stx WX
-        ldy SWY
-        sty WY
+        ldy SWY                 ; past the last row: the month's sums, a step of their own
+        cpy #WORLD_H
+        bcc .lot
+        stx SWY                 ; (X is 0)
+        jmp SimMonth
+.lot    sty WY
         jsr SimGet
         sta SLOT
         and #$0F
@@ -376,7 +380,7 @@ SimLot  ldx SWX
         inc SWY
         lda SWY
         and #7
-        bne .row
+        bne .out
         ldx SWY                 ; a row of blocks done: the fire houses seen in it count
         dex
         txa
@@ -385,12 +389,6 @@ SimLot  ldx SWX
         lsr
         tax
         jsr CoverTurn
-.row    lda SWY
-        cmp #WORLD_H
-        bcc .out
-        lda #0
-        sta SWY
-        jmp SimMonth
 .out    rts
 
 .crime  lda ZK                  ; a robbery: a shop, in a town of some size
@@ -429,6 +427,8 @@ SimLot  ldx SWX
         jsr SimPost
 .done   lda DIRT
         bmi .robbed
+        ldx #S_FIRES            ; counted for the charts
+        jsr StatInc
         dec LVL                 ; a fire takes a size off the building
         jmp .write
 .robbed ldx #S_ROB              ; a robbed shop pays no tax this year

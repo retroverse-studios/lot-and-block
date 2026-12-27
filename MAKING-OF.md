@@ -51,6 +51,7 @@ The repository has more than 40 commits. Most are one step that I could play.
 | 17 | A box and cartridge labels |
 | 18 | Survey maps, models to print, a strategy guide, a planning pad and a poster |
 | 19 | A last pass: a pace, a number for every random land, a map of what each service reaches, and a screen for the final grade with the town as it was |
+| 20 | Charts of the people, the money and the grades, a bar for each year |
 
 Most steps started with me playing the last one and saying what felt wrong.
 

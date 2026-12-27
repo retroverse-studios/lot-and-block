@@ -4,7 +4,7 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 
 **The page:** https://lot-and-block.retroverse.studio/
 
-**Status, 2026-12-15:** the game plays from title to final grade, in the browser and in Stella: a town that grows by itself on the lots you mark, money and tax, four services, fire and flood, six lands, sound, a report card and a survey map, on a world of 64 blocks. Its numbers were tuned with simulated players. Around it are a manual, a box and cartridge labels, a book of survey maps, a planning pad, a strategy guide, a poster and models for a 3D printer, all on the page. Still to do: run it from a cartridge on a real console.
+**Status, 2026-12-27:** the game plays from title to final grade, in the browser and in Stella: a town that grows by itself on the lots you mark, money and tax, four services, fire and flood, six lands, sound, a report card, charts of the years and a survey map, on a world of 64 blocks. Its numbers were tuned with simulated players. Around it are a manual, a box and cartridge labels, a book of survey maps, a planning pad, a strategy guide, a poster and models for a 3D printer, all on the page. Still to do: run it from a cartridge on a real console.
 
 ![The title screen](grow-test/shots/title.png)
 

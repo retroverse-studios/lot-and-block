@@ -506,6 +506,61 @@ def final_text(slide, grade, focus):
     return out
 
 
+# The charts of the years: three pages, a column of 2 dots a year, 3 dots
+# apart, from the first year's end to the goal's. Text is a row and 24
+# characters. Every bar stands on a row, its base, and is so many rows high.
+CHART_X = 20
+PLOT_BASE, PLOT_ROWS = 46, 40
+YEAR_LINE = "     1  5  10  15  20 25"
+CHART_HINT = "< MORE >      FIRE: BACK"
+CHART_TEXT = [
+    [(0, "PEOPLE     CITY LINE 200"), (49, YEAR_LINE), (56, f"{'FIRES':24}"), (64, f"{'FLOOD':24}"), (72, CHART_HINT)],
+    [(0, "MONEY AT EACH YEAR END  "), (49, YEAR_LINE), (56, f"{'LOSS':24}"), (64, f"{'LUCK':24}"), (72, CHART_HINT)],
+    [(0, "GRADES   TALL: A  LOW: F")] + [(13 + 11 * i, f"{name:24}") for i, name in enumerate(("MONEY", "SAFE", "HLTH", "LEARN", "FUN"))]
+    + [(64, YEAR_LINE), (72, CHART_HINT)]]
+# What a plot counts to at its top, and what is written there. The plot takes
+# the smallest that holds every year.
+PEOPLE_TOPS = [(200, "  200 "), (400, "  400 "), (1000, " 1000 "), (2000, " 2000 "), (10000, "10000 ")]
+MONEY_TOPS = [(1000, "$1000 "), (2000, "$2000 "), (4000, "$4000 "), (10000, " $10K ")]
+GRADE_BASES = [17, 28, 39, 50, 61]
+GRADE_ROWS = [8, 6, 4, 2, 1]        # a bar's height for an A, B, C, D and F
+
+
+def bar(i, base, high):
+    """The dots of year i's bar."""
+    return {(CHART_X + 3 * i + dx, base - dy) for dx in (0, 1) for dy in range(high)}
+
+
+def chart_top(page, hist):
+    """What the plot of a page counts to, and how it is written."""
+    tops = MONEY_TOPS if page else PEOPLE_TOPS
+    most = max([y["funds" if page else "pop"] for y in hist] or [0])
+    return next((t for t in tops if most <= t[0]), tops[-1])
+
+
+def chart_dots(page, hist):
+    """The bars and the lines of a page, without its text. A bar turns over
+    the dots of a line it crosses."""
+    lit = set()
+    if page == 2:
+        for i, y in enumerate(hist):
+            for base, g in zip(GRADE_BASES, [y["grade"]] + [y["subj"][s] for s in (S_FIRE, S_HEALTH, S_SCHOOL, S_PARK)]):
+                lit |= bar(i, base, 0 if g is None else GRADE_ROWS[g])
+        return lit
+    top = chart_top(page, hist)[0]
+    dot = top // PLOT_ROWS
+    lit |= {(x, PLOT_BASE + 1) for x in range(CHART_X, WW)}
+    if page == 0:
+        lit |= {(x, PLOT_BASE + 1 - max(1, RANKS[0][0] // dot)) for x in range(CHART_X + 1, WW, 2)}
+    for i, y in enumerate(hist):
+        lit ^= bar(i, PLOT_BASE, min(PLOT_ROWS, -(-y["funds" if page else "pop"] // dot)))
+        if page:
+            lit |= bar(i, 60, 5 * y["loss"]) | bar(i, 68, 5 * (y["luck"] > 0))
+        else:
+            lit |= bar(i, 60, min(5, y["fires"])) | bar(i, 68, (0, 2, 5)[y["flood"]])
+    return lit
+
+
 def snap_dots(bank):
     """The dots of a kept picture of the town: a RAM bank's first 768 bytes, 64 x the column strip + the row."""
     return {(s * 8 + b, y) for s in range(12) for y in range(WH) for b in range(8) if bank[s * 64 + y] & (0x80 >> b)}
@@ -741,6 +796,9 @@ class Town:
         self.fld = 0                        # this year's flood: 0 none, 1 a flood, 2 a big one
         self.floods = []                    # (wx, wy, months, fld) of every building flooded
         self.changed = []                   # (wx, wy) of lots the last step changed
+        self.hist = []                      # a year a line, to the goal's year: what the charts show
+        self.fires0 = 0                     # the fires before this year
+        self.this = (0, 0)                  # and this year's flood and windfall
 
     @property
     def bankrupt(self):
@@ -759,7 +817,7 @@ class Town:
         grade = "-" if self.grade is None else GRADES[self.grade]
         goal = (f"CITY IN YR{self.won:02d}" if self.won else
                 f"CITY BY YR{GOAL_YEAR:02d}" if self.year < GOAL_YEAR else f"MISSED  YR{GOAL_YEAR:02d}")
-        return [f"REPORT CARD      YEAR {self.year:02d}",
+        return [f"REPORT CARD  >   YEAR {self.year:02d}",
                 f"{rank:<12}{goal}",
                 f"PEOPLE        {self.pop:04d}{word[0]:>6}",
                 f"SHOPS         {self.shops:04d}{word[1]:>6}",
@@ -842,6 +900,10 @@ class Town:
     def step(self):
         self.changed = []
         x, y = self.x, self.y
+        if y == WH:                     # past the last lot: the month's sums are a step of their own
+            self.y = 0
+            self.end_month()
+            return
         lot = self.w[y][x]
         k, size = lot & 15, lot >> 4 & 3
         view = lot & VIEW
@@ -929,9 +991,6 @@ class Town:
                 by = self.y // BH - 1
                 for s in range(len(SERVICES)):
                     self.cover[s][by], self.cnext[s][by] = self.cnext[s][by], 0
-            if self.y == WH:
-                self.y = 0
-                self.end_month()
 
     def beside(self, s, x, y):
         """How many of the four lots beside the service at x, y hold what it is for:
@@ -1030,6 +1089,11 @@ class Town:
             elif r & 7 == 1:
                 self.luck = LUCK_FAIR if self.subj[S_PARK] is not None and self.subj[S_PARK] <= 1 else 0
             self.lucks.append((self.year, self.luck))
+            if len(self.hist) < GOAL_YEAR:
+                self.hist.append(dict(pop=self.pop, shops=self.shops, works=self.works, funds=self.funds, grade=self.grade, subj=self.subj[:],
+                                      fires=min(255, len(self.fires) - self.fires0), flood=self.this[0], luck=self.this[1],
+                                      loss=int(self.net < 0), debt=int(self.debt > 0)))
+            self.fires0, self.this = len(self.fires), (self.fld, self.luck)
         if self.mon == 1 and self.year == GOAL_YEAR and self.final is None:
             self.final = self.final_grade()
         if self.mon == SUBJ_MON:
@@ -1226,6 +1290,31 @@ def main(out):
                 f.write(f'        .byte "{line[:12]}", "{line[12:]}"\n')
         f.write(f"SNAP_Y1 = {SNAP_YEARS[0]}\nSNAP_Y2 = {SNAP_YEARS[1]}\n")
         f.write(f'OfficeBy .byte "    BY YR {GOAL_YEAR:02d}", "     FINAL  "\n')
+    with open(os.path.join(out, "charts.inc"), "w") as f:
+        f.write("; Written by tools/town.py. The charts' lines of text, in halves of 12 characters, and their plots.\n")
+        starts = [sum(len(p) for p in CHART_TEXT[:i]) for i in range(len(CHART_TEXT))]
+        lines = [line for p in CHART_TEXT for line in p]
+        f.write("ChLine0 .byte " + ", ".join(str(n) for n in starts) + "\n")
+        f.write("ChHalves .byte " + ", ".join(str(2 * len(p)) for p in CHART_TEXT) + "\n")
+        f.write("ChRows  .byte " + ", ".join(str(row) for row, _ in lines) + "\n")
+        kinds = list(dict.fromkeys(line[h:h + 12] for _, line in lines for h in (0, 12)))       # many halves are the same
+        f.write("ChHalf  .byte " + ", ".join(str(kinds.index(line[h:h + 12])) for _, line in lines for h in (0, 12)) + "\nChText\n")
+        assert len(kinds) <= 21
+        for half in kinds:
+            f.write(f'        .byte "{half}"\n')
+        f.write("; A plot's top: the people's, then the money's. What a dot is worth, the top and how it is written.\n")
+        tops = PEOPLE_TOPS + MONEY_TOPS
+        assert all(t // PLOT_ROWS * PLOT_ROWS == t and t // PLOT_ROWS < 256 for t, _ in tops)
+        f.write(f"PTOPS = {len(PEOPLE_TOPS)}\nMTOPS = {len(MONEY_TOPS)}\nCHART_X = {CHART_X}\nPLOT_BASE = {PLOT_BASE}\nPLOT_ROWS = {PLOT_ROWS}\n")
+        f.write("ChPer   .byte " + ", ".join(str(t // PLOT_ROWS) for t, _ in tops) + "\n")
+        f.write("ChTopLo .byte " + ", ".join(str(t & 255) for t, _ in tops) + "\n")
+        f.write("ChTopHi .byte " + ", ".join(str(t >> 8) for t, _ in tops) + "\n")
+        f.write("ChGoal  .byte " + ", ".join(str(PLOT_BASE + 1 - max(1, RANKS[0][0] * PLOT_ROWS // t)) for t, _ in PEOPLE_TOPS) + "\n")
+        f.write("ChGrBase .byte " + ", ".join(str(n) for n in GRADE_BASES) + "\n")
+        f.write("ChGrHigh .byte " + ", ".join(str(n) for n in GRADE_ROWS) + "\n")
+        f.write("ChTops\n")
+        for _, words in tops:
+            f.write(f'        .byte "{words}"\n')
     with open(os.path.join(out, "names.inc"), "w") as f:
         f.write("; Written by tools/town.py. A tool's line is 12 characters, a kind's name 10.\nToolName\n")
         for name, kind, cost in TOOLS:

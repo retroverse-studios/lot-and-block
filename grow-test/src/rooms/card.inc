@@ -1,6 +1,6 @@
 ; The report card: ten lines of text over the whole picture.
 ;
-;   REPORT CARD      YEAR 03
+;   REPORT CARD  >   YEAR 03        right and left: the charts of the years (years.inc)
 ;   VILLAGE     CITY BY YR25        the rank by people (camp, village from 10, town from 40, city from
 ;                                   120), and the goal: CITY IN YR12 once it is one, MISSED after year 25
 ;   PEOPLE        0012    UP        each count now, and against the last year's end
@@ -322,7 +322,7 @@ CardRanks   .byte "CAMP    ", "VILLAGE ", "TOWN    ", "CITY    "
 CardGoals   .byte "CITY BY YR  ", "CITY IN YR  ", "MISSED  YR  "
 CardWarns   .byte "            ", " NEEDS POWER", "     IN DEBT", "    BANKRUPT"
 CardLines
-        .byte "REPORT CARD ", "     YEAR 00"
+        .byte "REPORT CARD ", " >   YEAR 00"
         .byte "            ", "            "
         .byte "PEOPLE      ", "  0000      "
         .byte "SHOPS       ", "  0000      "

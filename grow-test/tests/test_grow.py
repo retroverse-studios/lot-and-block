@@ -124,7 +124,7 @@ def memories(r):
     slides, times = [], []
     for s in (1, 2, 3, 0):
         first = lab.n
-        while not (S("S_SLIDE") == s and lab.z("CARD") == lab.sym["FIN_SHOWN"]) and lab.n - first < 900:
+        while not (S("S_SLIDE") == s and lab.z("CARD") == lab.sym["FIN_SHOWN"]) and lab.n - first < 1500:
             lab.frame()
         times.append(lab.n - first)
         want = town.final_text(s, grade, focus)
@@ -133,11 +133,280 @@ def memories(r):
             ok = ok and {d for d in lab.picture() if d[1] < 64} == town.snap_dots(lab.m.e3ram[8 + s])
         slides.append(ok)
     r.append((all(slides) and at == (lab.z("YEAR"), lab.z("MON"), lab.z("SWX"), lab.z("SWY")),
-              f"then the town in years 5, 15 and 25, each drawn from its picture, and the grade again, while the town waits: "
+              f"then the town in years 5, 15 and 25, each drawn from its picture, and, after the charts, the grade again, while the town waits: "
               f"a screen every {min(times)} to {max(times)} frames ({slides})"))
     lab.press(fire=True)
     lab.frames(120)
     r.append((lab.z("CARD") == 0 and lab.text(64, G) != town.FIN_FIRE and lab.text(72, G) != town.FIN_FIRE, "fire puts the block back"))
+    lab.finish(r)
+
+
+def kept_years(lab):
+    """The years the cartridge has kept, as the model's Town.hist has them."""
+    one, two = (lab.m.e3ram[lab.sym["RAM_SNAP"] + b][STATS:] for b in (0, 1))
+    n = lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_HISTN"]]
+    Y = town.GOAL_YEAR
+    out = []
+    for i in range(n):
+        a, b = [one[k * Y + i] for k in range(8)], [two[k * Y + i] for k in range(7)]
+        out.append(dict(pop=a[0] + 256 * a[1], shops=a[2] + 256 * a[3], works=a[4] + 256 * a[5], funds=a[6] + 256 * a[7],
+                        grade=b[0], subj=[None if g == 5 else g for g in b[1:5]], fires=b[5],
+                        flood=b[6] & 3, luck=b[6] >> 2 & 3, loss=b[6] >> 4 & 1, debt=b[6] >> 5 & 1))
+    return out
+
+
+def poke_years(lab, hist):
+    """Years for the charts to show, and the tops the cartridge would have chosen for them."""
+    Y = town.GOAL_YEAR
+    for i, y in enumerate(hist):
+        words = [v for name in ("pop", "shops", "works", "funds") for v in (y[name] & 255, y[name] >> 8)]
+        for k, v in enumerate(words):
+            lab.m.e3ram[lab.sym["RAM_SNAP"]][STATS + k * Y + i] = v
+        bits = y["flood"] | y["luck"] << 2 | y["loss"] << 4 | y["debt"] << 5
+        for k, v in enumerate([y["grade"]] + [5 if g is None else g for g in y["subj"]] + [y["fires"], bits]):
+            lab.m.e3ram[lab.sym["RAM_SNAP"] + 1][STATS + k * Y + i] = v
+    kept = lab.m.e3ram[RAM_WORLD]
+    kept[STATS + lab.sym["S_HISTN"]] = len(hist)
+    kept[STATS + lab.sym["S_PTOP"]] = town.PEOPLE_TOPS.index(town.chart_top(0, hist))
+    kept[STATS + lab.sym["S_MTOP"]] = town.MONEY_TOPS.index(town.chart_top(1, hist))
+
+
+def letters_dots(text, row):
+    return {(i * 4 + x, row + y) for i, c in enumerate(text) for y, line in enumerate(G[c]) for x, d in enumerate(line) if d == "#"}
+
+
+def chart_ok(lab, page, hist):
+    """Is the page on the screen the model's, dot for dot?"""
+    want = town.chart_dots(page, hist)
+    for row, line in town.CHART_TEXT[page]:
+        want |= letters_dots(line, row)
+    if page < 2:
+        want |= letters_dots(town.chart_top(page, hist)[1], town.PLOT_BASE - town.PLOT_ROWS + 1)
+    return lab.picture() == want
+
+
+def chart_wait(lab):
+    """Frames until a chart is drawn. -> how many"""
+    first = lab.n
+    lab.frame()
+    while lab.z("CARD") != lab.sym["CH_SHOWN"]:
+        lab.frame()
+        if lab.n - first > 900:
+            raise SystemExit("the chart was never drawn")
+    return lab.n - first
+
+
+def years(r):
+    """Every year is kept as it ends, the same as the model keeps it. The
+    town skips to its last month each year, or every third year to its tenth,
+    when the subjects are counted, and the model with it. So the 25 years take
+    about 40 passes over the world and not 300."""
+    lab = Lab(ROM, SYM)
+    start(lab)
+    w = town.world()
+    for bx in range(3, 6):
+        for by in range(2, 5):
+            for x in range(bx * 12, bx * 12 + 12):
+                for y in range(by * 8, by * 8 + 8):
+                    if w[y][x] == town.WATER:
+                        continue
+                    lot = (town.HOUSE, town.ROAD, town.SHOP if x % 2 else town.HOUSE)[y % 3]
+                    if x % 12 == 11:
+                        lot = town.WORKS
+                    w[y][x] = lot | (0x10 if town.HOUSE <= lot <= town.WORKS else 0)
+    for k, kind in enumerate((town.PARK, town.SCHOOL, town.HEALTH, town.POWER, town.POWER, town.POWER, town.POWER, town.POWER, town.POWER)):
+        w[27][49 + k] = kind
+    poke_world(lab, w)
+    t = town.Town(w)
+    t.x, t.y = lab.z("SWX"), lab.z("SWY")
+    z = lambda n: lab.sym[n] & 0x7F
+    lab.m.ram[z("SPEED")] = 0
+    bad, last = [], None
+    while lab.z("YEAR") <= town.GOAL_YEAR and lab.n < 30000:
+        lab.frame()
+        now = (lab.z("YEAR"), lab.z("MON"), lab.z("SWX"), lab.z("SWY"))
+        for _ in range(town.WW * town.WH * 2):
+            if (t.year, t.mon, t.x, t.y) == now:
+                break
+            t.step()
+        else:
+            raise SystemExit(f"the model never reached {now}")
+        if lab.z("DEBT") > 1:
+            raise SystemExit(f"bankrupt in year {now[0]}")
+        if now[1] == 0 and now[2:] != (0, 0) and now[0] != last:         # a new year has begun: skip most of it
+            last = now[0]
+            if ram_world(lab) != t.w:
+                bad.append((last, "worlds differ"))
+            if kept_years(lab) != t.hist:
+                bad.append((last, "years differ", kept_years(lab)[-1:], t.hist[-1:]))
+            if last == 10:                                              # a few hard years
+                lab.m.ram[z("RATE")] = t.rate = 0
+            if last == 13:
+                lab.m.ram[z("RATE")] = t.rate = 5
+            if last < town.GOAL_YEAR:
+                lab.m.ram[z("MON")] = t.mon = 9 if last % 3 == 1 else 11
+        if lab.z("YEAR") == town.GOAL_YEAR and lab.z("MON") == 1:
+            break
+    h = t.hist
+    r.append((not bad and len(h) == town.GOAL_YEAR and kept_years(lab) == h, f"25 years, each kept as it ends and the same as the model's: people "
+              f"{h[0]['pop']} to {h[-1]['pop']}, funds {min(y['funds'] for y in h)} to {max(y['funds'] for y in h)}, {sum(y['fires'] for y in h)} fires, "
+              f"{sum(y['flood'] > 0 for y in h)} floods, {sum(y['luck'] > 0 for y in h)} windfalls, {sum(y['loss'] for y in h)} losses" + (f"; NOT: {bad[:2]}" if bad else "")))
+
+    # and the charts of them, after the final grade's screens
+    S = lambda n: lab.m.e3ram[RAM_WORLD][STATS + lab.sym[n]]
+    ok, took = [], []
+    for page in range(3):
+        first = lab.n
+        while not (lab.z("CARD") == lab.sym["CH_SHOWN"] and S("S_CHART") == page) and lab.n - first < 2500:
+            lab.frame()
+        took.append(lab.n - first)
+        ok.append(chart_ok(lab, page, h))
+        if page == 0:
+            r.append((S("S_CHFIN") == 1, "the charts come up by themselves after the final grade's screens"))
+    r.append((all(ok), f"three charts of them, dot for dot ({ok}); from one to the next {took[1]} and {took[2]} frames"))
+    first = lab.n
+    while not (lab.z("CARD") == lab.sym["FIN_SHOWN"] and S("S_SLIDE") == 0) and lab.n - first < 900:
+        lab.frame()
+    r.append((lab.text(24, G) == town.FIN_SLIDES[0][1][1], "then the final grade comes round again"))
+    lab.finish(r)
+
+
+def windfalls(r):
+    """25 years on nearly bare land, a pass each: the windfalls and floods chance brings are kept in the right years."""
+    lab = Lab(ROM, SYM)
+    start(lab)
+    w = town.world()
+    w[27][54] = town.HOUSE
+    poke_world(lab, w)
+    t = town.Town(w)
+    t.x, t.y = lab.z("SWX"), lab.z("SWY")
+    z = lambda n: lab.sym[n] & 0x7F
+    lab.m.ram[z("SPEED")] = 0
+    last = -1
+    while lab.z("YEAR") < town.GOAL_YEAR or not lab.z("SWY"):
+        lab.frame()
+        now = (lab.z("YEAR"), lab.z("MON"), lab.z("SWX"), lab.z("SWY"))
+        for _ in range(town.WW * town.WH * 2):
+            if (t.year, t.mon, t.x, t.y) == now:
+                break
+            t.step()
+        else:
+            raise SystemExit(f"the model never reached {now}")
+        if now[0] != last and now[2:] != (0, 0) and now[0] < town.GOAL_YEAR:
+            last = now[0]
+            lab.m.ram[z("MON")] = t.mon = 11
+        if lab.n > 4000:
+            raise SystemExit("too long")
+    luck, floods = [y["luck"] for y in t.hist], [y["flood"] for y in t.hist]
+    r.append((kept_years(lab) == t.hist and len(t.hist) == town.GOAL_YEAR and any(luck) and 1 in floods and 2 in floods,
+              f"on bare land, 25 years of chance are kept as the model has them: windfalls {luck}, floods {floods}"))
+    lab.finish(r)
+
+
+def month_ends(r):
+    """Hundreds of month ends in a town that fills the world, with chance
+    counts and last lots: the longest sums the rules do must fit a frame."""
+    rng = random.Random(2)
+    lab = Lab(ROM, SYM)
+    start(lab)
+    z = lambda n: lab.sym[n] & 0x7F
+    built = [town.HOUSE, town.SHOP, town.WORKS] * 3 + [town.PARK, town.SCHOOL, town.HEALTH, town.POWER, town.ROAD]
+
+    def fill():
+        w = town.world()
+        for y in range(town.WH):
+            for x in range(town.WW):
+                if w[y][x] == town.WATER:
+                    continue
+                k = town.ROAD if y % 3 == 1 else town.POWER if y % 3 == 0 and x % 16 == 5 else town.HOUSE if y % 3 == 0 else town.SHOP if x % 2 else town.WORKS
+                if y == town.WH - 1 and x >= town.WW - 8:
+                    k = rng.choice(built)
+                w[y][x] = k if k in (town.POWER, town.ROAD) else k | rng.randrange(3) << 4
+        poke_world(lab, w)
+
+    fill()
+    lab.m.ram[z("SPEED")] = 0
+    ends, last = 0, None
+    while ends < 600 and lab.n < 12000:
+        now = (lab.z("YEAR"), lab.z("MON"))
+        if now != last and lab.z("CARD") == 0:
+            last, ends = now, ends + 1
+            for k in range(3):
+                lab.m.ram[z("CNT") + 2 * k], lab.m.ram[z("CNT") + 2 * k + 1] = rng.randrange(256), rng.randrange(18)
+            lab.m.ram[z("CSTN")] = rng.randrange(256)
+            lab.m.ram[z("SWX")], lab.m.ram[z("SWY")] = rng.randrange(60, 95), town.WH - 1       # on to the last lots
+            lab.m.ram[z("DEBT")] = 0
+            lab.m.ram[z("FUNDS") + 1] = rng.randrange(39)
+            if rng.randrange(6) == 0:
+                fill()
+            if now[0] > 23:
+                lab.m.ram[z("YEAR")] = rng.randrange(20)
+        lab.frame()
+    r.append((ends == 600, f"{ends} month ends in a town that fills the world, with chance counts"))
+    lab.finish(r)
+
+
+def charts(r):
+    """The charts from the report card, with made-up years of every size."""
+    lab = Lab(ROM, SYM)
+    start(lab)
+    lab.frames(60)
+    while lab.z("TOOL") != town.T_OFFICE:
+        lab.press(select=True)
+
+    def card():
+        lab.press(fire=True)
+        for _ in range(120):
+            lab.frame()
+            if lab.z("CARD") == lab.sym["OFFICE_SHOWN"]:
+                break
+        lab.press("D")
+        lab.frames(20)
+        lab.press(fire=True)
+        lab.frames(60)
+
+    S = lambda n: lab.m.e3ram[RAM_WORLD][STATS + lab.sym[n]]
+    card()
+    top = lab.text(0, G)
+    lab.press("R")
+    chart_wait(lab)
+    r.append((top == "REPORT CARD  >   YEAR 00" and chart_ok(lab, 0, []), f"right on the report card ({top!r}) opens the first chart, empty before a year has ended"))
+
+    rng = random.Random(7)
+    def year(pop, funds):
+        return dict(pop=pop, shops=rng.randrange(300), works=rng.randrange(300), funds=funds, grade=rng.randrange(5),
+                    subj=[rng.choice([None, 0, 1, 2, 3, 4]) for _ in range(4)], fires=rng.choice([0, 0, 1, 2, 4, 5, 9, 255]),
+                    flood=rng.choice([0, 0, 1, 2]), luck=rng.randrange(4), loss=rng.randrange(2), debt=rng.randrange(2))
+    sets = [[year(8 * i, 80 * i) for i in range(12)], [year(16 * i + 1, 160 * i) for i in range(25)], [year(rng.randrange(1000), rng.randrange(4000)) for _ in range(24)],
+            [year(2000, 9999), year(0, 0), year(1, 1), year(50, 250), year(51, 251), year(200, 8000)], [year(rng.randrange(10000), rng.randrange(10000)) for _ in range(25)],
+            [year(200, 1000)] * 25]
+    wrong, took, tops = [], [], set()
+    for k, hist in enumerate(sets):
+        poke_years(lab, hist)
+        for page in (1, 2, 0) if k % 2 else (2, 1, 0):
+            n = S("S_CHART")
+            while S("S_CHART") != page or lab.z("CARD") != lab.sym["CH_SHOWN"]:         # round by the card
+                lab.press("R" if k % 2 else "L")
+                lab.frames(4)
+                if lab.z("CARD") >= lab.sym["CH_FIRST"]:
+                    took.append(chart_wait(lab))
+            if not chart_ok(lab, page, hist):
+                wrong.append((k, page))
+            tops.add(town.chart_top(page, hist)[1].strip() if page < 2 else "")
+    r.append((not wrong, f"made-up years of every size, all dot for dot the model's, with tops of {', '.join(sorted(tops - {''}, key=lambda t: (t[0] == '$', len(t), t)))}"
+              + (f"; NOT: {wrong}" if wrong else "")))
+    r.append((max(took) < 420, f"a chart is drawn in {min(took)} to {max(took)} frames"))
+    lab.press("L")
+    lab.frames(40)
+    back = lab.text(0, G)
+    lab.press("L"); chart_wait(lab)
+    r.append((back == top and S("S_CHART") == 2 and chart_ok(lab, 2, sets[-1]), "left of the first chart is the report card, and left of that the last chart"))
+    at = (lab.z("SWX"), lab.z("SWY"))
+    lab.frames(300)
+    r.append(((lab.z("SWX"), lab.z("SWY")) == at and S("S_CHART") == 2, "it stays until the stick or fire, and the town waits"))
+    lab.press(fire=True)
+    lab.frames(120)
+    r.append((lab.z("CARD") == 0 and lab.text(72, G) != town.CHART_HINT, "fire puts the block back"))
     lab.finish(r)
 
 
@@ -1184,6 +1453,9 @@ def lands(r):
 
 
 def switched_on(r):
+    with open(ROM, "rb") as f:
+        marks = f.read().count(b"CDF")
+    r.append((marks < 3, f"the letters CDF are in the ROM {marks} times: at three Stella takes it for a CDF cartridge, and it does not start"))
     # switched on with anything in memory, the console's and the cartridge's
     wrong = []
     for seed in range(1, 9):
@@ -1422,7 +1694,7 @@ def presses(r):
 
 
 # The parts, longest first. Each has a cartridge of its own, so they run side by side.
-PARTS = [the_town, services_and_final, city, fire, flood, lands, cars, memories, presses, finished_town, switched_on, second_stick]
+PARTS = [the_town, services_and_final, city, years, charts, windfalls, month_ends, fire, flood, lands, cars, memories, presses, finished_town, switched_on, second_stick]
 
 
 def run(name):

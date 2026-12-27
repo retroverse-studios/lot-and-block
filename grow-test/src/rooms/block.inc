@@ -16,20 +16,20 @@ B_DRAW_TICKS    = 19            ; drawing one lot: 16.4 ticks at most, measured 
 B_STEP_TICKS    = 27            ; one step of the rules: about 19 ticks at most (17.4 measured, and 1.7 for what serves the block),
                                 ; and 3 more at the end of a row of blocks, when what the services serve is turned over
 B_FLOOD_TICKS   = 33            ; and in the month of a big flood, when a building looks two lots off: about 6 more (at 22 a frame ran long)
-B_SIM_TICKS     = 52            ; and the world's last lot, with the month's sums and the year's: 49.4 ticks at a city's year end, measured
-                                ; (at 44 that frame ran 5 lines long; at 52, once a year's start asked whether a picture is due, 1 line)
-                                ; (the step grew by 2 with a service's look at its neighbours: at 25 a frame ran a line long)
+B_SIM_TICKS     = 40            ; the month's sums and the year's, a step of their own after the world's last lot: 34.3 ticks at most, measured
+                                ; over 7,000 month ends (with the last lot in the same step a frame in about 100 months ran long)
 B_TEXT_TICKS    = TEXT_TICKS+10 ; half a line of text made of several pieces
 B_CARD_TICKS    = 29            ; a piece of the report card: 26.3 ticks at most, measured the same way
 B_SVC_TICKS     = 29            ; a service's step, from where the rules know the lot is one: 28.2 ticks in all for a hospital that
                                 ; changes rank and serves all eight rows of blocks, and 2.4 of them are behind it by then
+B_YEAR_TICKS    = 40            ; keeping a year's numbers: 32 ticks at most, measured
 B_CAR_TICKS     = 21            ; a car's move: 17.6 ticks at most, measured in the test
 
 ; Called once when the room is entered. The picture is already clear.
         SUBROUTINE
 BlockInit
-        ldx #S_HOLD             ; RESET is not held yet, and NEW TOWN says NO
-        ldy #S_SURE+1
+        ldx #S_HOLD             ; RESET is not held yet, NEW TOWN says NO, and no year is kept
+        ldy #S_CHFIN+1
         jsr StatZero
         lda #START_BX
         sta BX
@@ -105,7 +105,9 @@ BlockWork
         lda CARD
         beq .play
         ldx #0                  ; the report card or the survey map is up: the town waits,
-        lda #SL_OFFICE          ; and the stick is read in the office's slice (office.inc)
+        cmp #FIN_FIRST          ; and the stick is read in the office's slice (office.inc), or
+        lda #SL_OFFICE          ; the next one's for the final grade and the charts (years.inc)
+        adc #0
         jsr FarCall
         bcc .units
         jsr BlockFlip           ; carry: back to the town
@@ -132,10 +134,15 @@ BlockWork
         bcc .survey
         cmp #FIN_SHOWN          ; the final grade's screen is the office's too
         beq .done
+        cmp #CH_SHOWN
+        beq .done
         TIME_LEFT B_CARD_TICKS
         bcc .done
         ldx #1
+        lda CARD                ; and the charts the slice's after it
+        cmp #CH_FIRST
         lda #SL_OFFICE
+        adc #0
         jsr FarCall
         jmp .units
 .survey cmp #MAP_SHOWN          ; the survey map the same way
@@ -198,20 +205,24 @@ BlockWork
         bne .out                ; while nothing waits to be drawn,
         lda DEBT
         cmp #2
-        bcs .out                ; and the town is not bankrupt
+        bcs .year               ; and the town is not bankrupt
         lda SWX                 ; a new month waits for the last to be long enough
         ora SWY
         bne .going
+.year   ; first, a year that has just ended is kept (years.inc)
+        TIME_LEFT B_YEAR_TICKS
+        bcc .out
+        ldx #2
+        lda #SL_YEARS
+        jsr FarCall
+        bcs .out                ; bankrupt: no further
         lda MCLK
         cmp SPEED
         bcc .out
         lda #0
         sta MCLK
-.going  lda SWY                 ; the world's last lot does the month's sums
-        cmp #WORLD_H-1
-        bne .quick
-        lda SWX
-        cmp #WORLD_W-1
+.going  lda SWY                 ; after the world's last lot come the month's sums
+        cmp #WORLD_H
         bne .quick
         TIME_LEFT B_SIM_TICKS
         bcc .out

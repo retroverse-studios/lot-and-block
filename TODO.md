@@ -79,8 +79,8 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 Michael's idea: see how the town went, in the game as charts, and on a phone or a computer through a QR code, to print and to keep. The city itself could be printed as a book.
 
 1. [x] A finer QR code, drawn with sprites: `qr-test/`. His phone read it from Stella on two screens, 93 bytes in a code. A console on a television is still to try.
-2. [ ] The game keeps each year's numbers: people, money, the grade, and any fire, flood or windfall.
-3. [ ] Charts in the game: people and money, a column a year, and five bars for the subjects.
+2. [x] The game keeps each year's numbers, 15 bytes a year: people, shops, works, money, the five grades, fires, flood, windfall, loss and debt (2026-12-27).
+3. [x] Charts in the game: people, money and grades, a bar a year. Right and left on the report card, and after the final grade. Built 2026-12-27. On the page, with the manual, since the same day. The page's ROM before that did not start in Stella when opened as a file (`grow-test/README.md`, A file Stella would not start).
 4. [ ] The report's code, and a web page that shows it, prints it and keeps a history of games in the browser.
 5. [ ] The city's codes, and the book: the survey map and a page for each built block.
 6. [ ] The same report from the browser player, the manual and the page.
@@ -114,7 +114,7 @@ Michael looked at step 1 and kept the one-colour game: the playfield has one col
 - [x] High tax paid too well at the start of a game. It slows growth more from a rate of 6 (2026-12-22).
 - [ ] A flood has no sound either, and the first year never has one.
 - [ ] The tool strip has eleven tools now, which is as many as its name table holds. It wants splitting or a quicker way round before another is added.
-- [ ] The cartridge's always-present code (the "fixed slice") has 41 bytes left, the office's slice 5, the block's 49, and the rules' slice about 260.
+- [ ] The cartridge's always-present code (the "fixed slice") has 41 bytes left, the office's slice 40, the block's 21, and the rules' slice about 262. The years' slice has about 550, and six slices are empty.
 - [x] The final grade has a screen of its own, followed by the town in years 5, 15 and 25 (2026-12-15). The pictures need three more RAM banks: 12K in all.
 - [x] A pace in the town office: SLOW, NORMAL, FAST (2026-12-15). It is the least a month takes, so it changes a small town most.
 - [ ] The whole-world worst-case city takes 12 seconds a month flat out, at any pace.

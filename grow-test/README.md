@@ -200,6 +200,24 @@ The MONEY grade starts at A and is one lower for each of these, so that it names
 
 A bankrupt town gets F. Bare land with nothing built gets a C: no power and no people.
 
+## The charts of the years
+
+Michael asked for charts of how the town grew, on 2026-12-27. As each year ends the cartridge keeps its numbers, for the 25 years to the final grade. Right and left on the report card show them, and go round: the card, the people, the money, the grades. They also come up by themselves after the final grade's screens.
+
+![The people, year by year](shots/chart-people.png)
+
+| Page | What it shows |
+| --- | --- |
+| PEOPLE | A bar a year, with a dotted line at 200 people, a city. Under it the year's fires, a dot high for each up to five, and its flood: low for a flood, high for a big one |
+| MONEY | The funds as each year ended. Under it LOSS, a year that paid out more than it took in tax, and LUCK, a grant, a boom year or a fair |
+| GRADES | A row for each subject on the report card, a bar a year: full height for an A, a single dot for an F, and nothing before the first count |
+
+A plot counts to the smallest of a few tops that holds every year: 200, 400, 1,000, 2,000 or 10,000 people, and $1,000, $2,000, $4,000 or $10,000. The top is written at its corner.
+
+The grades were first to be five bars for the town as it is now. The report card already says that in letters, so they show every year instead.
+
+Fifteen bytes a year are kept: people, shops, works, funds, the money grade, the four subjects, the fires, and a byte of flood, windfall, loss and debt. They sit after the pictures of the town, in two of those RAM banks, so the cartridge still asks for 12K. Shops and works are kept and not yet shown. `src/rooms/years.inc` has all of it.
+
 ## The survey map
 
 The world is 96 lots by 64, and the picture is 96 dots by 64, so the map is one dot a lot with nothing left over. Roads and everything built are lit, water is every other dot, and land and woods are dark. Under it is the name of the block marked: columns A to H, rows 1 to 8. It takes about a second to draw.
@@ -270,9 +288,19 @@ The look test, copied, and these additions.
 | `src/rooms/title.inc` | The title screen. Its picture is written by `tools/town.py`: big letters over a street of the game's own lots |
 | `src/rooms/text.inc` | The two lines of text |
 | `src/rooms/card.inc` | The report card, in a slice of its own |
-| `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time |
+| `src/rooms/years.inc` | The years as they end, and their charts, in a slice of their own |
+| `tools/chart_shots.py` | Pictures of the charts for this page and the manual |
+| `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time. Two parts check the years: 25 of them kept beside the model, and the charts dot for dot, with made-up years of every size. Another runs 600 month ends in a town that fills the world, because the month's sums are the longest thing the rules do |
 
 The console's 128 bytes of memory are full. What the report card needs from the last year's end (the three counts, the tax, the upkeep and the grade) is kept in the cartridge's RAM, after the first bank's lots, and `StatRd` and `StatWr` in `src/cart_fixed.inc` reach it. The rest of the town's numbers can move there the same way.
+
+## A long frame at a month's end
+
+In a town that fills the world, about one month end in a hundred ran a line or more over, which can show as a flicker. The world's last lot and the month's sums shared a step, and together they could take 55 ticks of the timer where 52 were left. The full test of the charts happened on it, and the build before the charts had it too. Since 2026-12-27 the sums are a step of their own, 34 ticks at most.
+
+## A file Stella would not start
+
+Opened as a file, the ROM did not start in Stella, though `make run` worked, because that names the cartridge type. Stella works the type out from the bytes, and takes three copies of the letters CDF as the mark of a CDF cartridge. The game had three tables of the grades' letters, ABCDF. Michael found it on 2026-12-27. One table is now stored with its bits turned over, and the test counts the letters.
 
 ## A fault this found in the kit
 

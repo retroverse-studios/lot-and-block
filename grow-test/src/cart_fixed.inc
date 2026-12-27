@@ -155,8 +155,6 @@ MapXor  sta tbuf
         sec
         sbc #>WOFF              ; the same bytes where they are read
         sta lp+1
-        lda #RAM_PIC
-        sta $3E
         lda BY
         asl
         asl
@@ -166,6 +164,9 @@ MapXor  sta tbuf
         adc #79                 ; 79 - the block's top row
         tay
         ldx #8
+; MapRows: the same for X rows down from Y, with wp, lp and tbuf set (years.inc).
+MapRows lda #RAM_PIC
+        sta $3E
 .row    lda (lp),y
         eor tbuf
         sta (wp),y

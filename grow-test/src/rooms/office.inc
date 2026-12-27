@@ -29,18 +29,22 @@ CardInput
         sta AUDV1
         lda CARD
         bpl .notmap
-        cmp #FIN_FIRST
-        bcc .map
-        jmp FinInput
-.map    jmp MapInput
+        jmp MapInput
 .notmap cmp #OFFICE_FIRST
         bcs .office
         lda btnNew
-        bpl .stay
+        bpl .turn
 .back   lda #0
         sta CARD
         sec
         rts
+.turn   lda joyNew              ; right and left on the report card: the charts, whose slice
+        and #$C0                ; sees to the rest (years.inc)
+        beq .stay
+        asl
+        lda #CH_OPEN            ; 1 more for right
+        adc #0
+        sta CARD
 .stay   clc
         rts
 .office cmp #OFFICE_SHOWN       ; the town office, once it is drawn: DX is the line marked
@@ -317,6 +321,7 @@ FocusStr
 .fgrade cpx #0
         beq .fnone
         lda OGrades-1,x
+        eor #$FF
         sta DIG+1
         lda #" "
         sta DIG
@@ -464,7 +469,10 @@ Twelve  asl
         adc WX
         rts
 
-OGrades     .byte "ABCDF"
+; The grades' letters, every bit turned over. Three plain copies of ABCDF in
+; the ROM made Stella take it for a CDF cartridge when opened as a file, and
+; it did not start: Stella counts the letters CDF, and three is its mark.
+OGrades     .byte "A"^$FF, "B"^$FF, "C"^$FF, "D"^$FF, "F"^$FF
 OfficeRow   .byte 0, 8, 16, 24, 32, 40, 48
 OfficeWords .byte "SLOW  ", "NORMAL", "FAST  ", "PLAIN ", "PARKS ", "SAFETY", "SCHOOL", "HEALTH", "NO    ", "YES   "
         include "office.inc"
@@ -694,6 +702,7 @@ FinStep cmp #FIN_CLEAR
         jsr StatRd
         tax
         lda OGrades-1,x
+        eor #$FF
         sta DIG+1
         lda #" "
         sta DIG
@@ -756,31 +765,4 @@ FinStep cmp #FIN_CLEAR
         sta CARD
         lda #0
         sta BLINK
-        rts
-
-; FinInput: the final grade's screen is up. Fire puts the block back; after
-; 256 frames the next screen is drawn.
-        SUBROUTINE
-FinInput
-        cmp #FIN_SHOWN
-        bne .stay
-        lda btnNew
-        bpl .wait
-        lda #0
-        sta CARD
-        sec
-        rts
-.wait   inc BLINK
-        bne .stay
-        ldx #S_SLIDE
-        jsr StatRd
-        clc
-        adc #1
-        and #3
-        jsr StatWr
-        lda #0
-        sta DX
-        lda #FIN_CLEAR
-        sta CARD
-.stay   clc
         rts

@@ -235,6 +235,7 @@ def month(t):
         for x in [x for x in range(WW - 1) if row[x] > WATER] + [WW - 1]:
             t.x = x
             t.step()
+    t.step()                            # and the month's sums
 
 
 def game(job):
