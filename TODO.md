@@ -74,6 +74,17 @@ Agreed with Michael on 2026-12-13. Stop and say so if the machine cannot do one.
 
 13. [x] **More to download**, all four at Michael's word, 2026-12-15: the manual as a PDF (`site/print/lot-and-block-manual.pdf`, 22 A5 pages, printed from the page by Chrome with no window; make it again when the manual changes), a founder's planning pad (`tools/survey_maps.py`), a strategy guide marked as spoilers (`site/strategy.html`; its table is `tune.py -n 16 -l NORMAL`, and must be run again if a number in the game changes), and an A3 poster (`tools/compose_print.py`; the painting is enlarged about 3.5 times, so it is soft close to). A board game was thought about and left: the game is the town growing by itself.
 
+## A report of your town, started 2026-12-27
+
+Michael's idea: see how the town went, in the game as charts, and on a phone or a computer through a QR code, to print and to keep. The city itself could be printed as a book.
+
+1. [x] A finer QR code, drawn with sprites: `qr-test/`. His phone read it from Stella on two screens, 93 bytes in a code. A console on a television is still to try.
+2. [ ] The game keeps each year's numbers: people, money, the grade, and any fire, flood or windfall.
+3. [ ] Charts in the game: people and money, a column a year, and five bars for the subjects.
+4. [ ] The report's code, and a web page that shows it, prints it and keeps a history of games in the browser.
+5. [ ] The city's codes, and the book: the survey map and a page for each built block.
+6. [ ] The same report from the browser player, the manual and the page.
+
 ## A colour version: tested and parked, 2026-12-15
 
 Michael's idea, 2026-12-15: the same rules with County Seat's kind of screen: chunky pictures in colour on the full width, a HUD of pictures and no words, cars on sprites, and Dot & Dash's survey map that shows where regions join. A second ROM beside this game, which stays as it is.
