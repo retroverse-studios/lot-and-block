@@ -47,6 +47,6 @@ shot: $(ROM)
 # The web page plays this ROM and shows three of the screenshots.
 site: $(ROM)
 	cp $(ROM) ../site/lot-and-block.bin
-	cp shots/chart-people.png shots/chart-grades.png shots/title.png shots/card.png shots/map.png shots/town.png shots/office.png shots/final.png shots/memory.png ../site/assets/
+	cp shots/code.png shots/chart-people.png shots/chart-grades.png shots/title.png shots/card.png shots/map.png shots/town.png shots/office.png shots/final.png shots/memory.png ../site/assets/
 
 .PHONY: all test run shot site

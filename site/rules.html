@@ -32,7 +32,7 @@
 </div></header>
 
 <main class="wrap doc-wrap has-toc">
-  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#play-it">Play it</a></li><li class="l2"><a href="#what-happens">What happens</a></li><li class="l2"><a href="#the-report-card">The report card</a></li><li class="l2"><a href="#the-charts-of-the-years">The charts of the years</a></li><li class="l2"><a href="#the-survey-map">The survey map</a></li><li class="l2"><a href="#what-it-measured">What it measured</a></li><li class="l2"><a href="#how-the-numbers-were-checked-and-tuned">How the numbers were checked and tuned</a></li><li class="l2"><a href="#limits-known">Limits known</a></li><li class="l2"><a href="#how-it-is-made">How it is made</a></li><li class="l2"><a href="#a-long-frame-at-a-months-end">A long frame at a month's end</a></li><li class="l2"><a href="#a-file-stella-would-not-start">A file Stella would not start</a></li><li class="l2"><a href="#a-fault-this-found-in-the-kit">A fault this found in the kit</a></li></ol></nav>
+  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#play-it">Play it</a></li><li class="l2"><a href="#what-happens">What happens</a></li><li class="l2"><a href="#the-report-card">The report card</a></li><li class="l2"><a href="#the-charts-of-the-years">The charts of the years</a></li><li class="l2"><a href="#the-town-on-a-phone">The town on a phone</a></li><li class="l2"><a href="#the-survey-map">The survey map</a></li><li class="l2"><a href="#what-it-measured">What it measured</a></li><li class="l2"><a href="#how-the-numbers-were-checked-and-tuned">How the numbers were checked and tuned</a></li><li class="l2"><a href="#limits-known">Limits known</a></li><li class="l2"><a href="#how-it-is-made">How it is made</a></li><li class="l2"><a href="#a-long-frame-at-a-months-end">A long frame at a month's end</a></li><li class="l2"><a href="#a-file-stella-would-not-start">A file Stella would not start</a></li><li class="l2"><a href="#a-fault-this-found-in-the-kit">A fault this found in the kit</a></li></ol></nav>
   <article class="doc">
 <p>The second ROM. The look test's block of lots, with a town that grows by itself, money to found it with, tax, upkeep, a way to lose, a report card and a survey map of the whole world. It is where the game's rules are tried.</p>
 <p><img src="assets/pages/grow-test-shots-title.png" alt="The title screen" /></p>
@@ -513,6 +513,19 @@ MONEY           BY YR 25</code></pre>
 <p>A plot counts to the smallest of a few tops that holds every year: 200, 400, 1,000, 2,000 or 10,000 people, and $1,000, $2,000, $4,000 or $10,000. The top is written at its corner.</p>
 <p>The grades were first to be five bars for the town as it is now. The report card already says that in letters, so they show every year instead.</p>
 <p>Fifteen bytes a year are kept: people, shops, works, funds, the money grade, the four subjects, the fires, and a byte of flood, windfall, loss and debt. They sit after the pictures of the town, in two of those RAM banks, so the cartridge still asks for 12K. Shops and works are kept and not yet shown. <code>src/rooms/years.inc</code> has all of it.</p>
+<h2 id="the-town-on-a-phone">The town on a phone</h2>
+<p>The last page after the charts is a QR code. A phone's camera opens it at <a href="https://reports.retroverse.studio/">https://reports.retroverse.studio/</a>, which goes on to the page of this game: the town's charter, its years as charts, and its grades, to name, print and keep. Left on the report card is the quick way to it, and after the final grade it comes up by itself and stays for 25 seconds.</p>
+<p><img src="assets/pages/grow-test-shots-code.png" alt="The town as a code" /></p>
+<p>The 6507 does all of it, in under two seconds:</p>
+<ol type="1">
+<li>The town is packed into bytes: 17, and 3 for each year. <code>tools/report.py</code> says what each one is.</li>
+<li>They become letters, six bits each, after the page's address. Twenty-five years are 124 letters.</li>
+<li>Forty more bytes are worked out from those, which let a phone mend squares it misreads.</li>
+<li>The code of an empty message is copied from the ROM, and every 1 in the message turns one square over. The code is on show meanwhile, so it can be seen to settle.</li>
+</ol>
+<p>The code is the fine one of <a href="qr-test.html"><code>qr-test/</code></a>: 45 squares across, drawn with the two players, three copies of each, a square one dot wide and two TV lines high. It does not flicker, whichever picture the title screen chose. Its squares sit in the RAM of the picture they replace. The loop that draws them has to read that RAM while the beam crosses, when no ROM slice is in reach, so it is copied into the same RAM and runs there. No more RAM is asked for than before.</p>
+<p>The page is a room of its own to the kit, so that it can have its own kernel. The town waits underneath with its variables in place, and the page works in the bytes that are free while a chart is up.</p>
+<p>A number picked by when fire was pressed on the title screen goes with the report, so that the web page knows the same town when it is scanned again. Nothing about the player is in the code.</p>
 <h2 id="the-survey-map">The survey map</h2>
 <p>The world is 96 lots by 64, and the picture is 96 dots by 64, so the map is one dot a lot with nothing left over. Roads and everything built are lit, water is every other dot, and land and woods are dark. Under it is the name of the block marked: columns A to H, rows 1 to 8. It takes about a second to draw.</p>
 <p>The map is a tool because every button is taken. It is also the quick way across the world: 8 blocks by stick is 96 pushes.</p>
@@ -626,12 +639,20 @@ python3 tools/search.py 120 out.jsonl        try 120 sets of numbers against the
 <td>The years as they end, and their charts, in a slice of their own</td>
 </tr>
 <tr>
+<td><code>src/rooms/code.inc</code>, <code>src/rooms/pack.inc</code></td>
+<td>The town as a QR code: the page, its kernel and the squares, and in the next slice what the code says</td>
+</tr>
+<tr>
+<td><code>tools/report.py</code>, <code>tools/send.py</code></td>
+<td>What the report holds, and the same code made in Python, with the tables the cartridge starts from</td>
+</tr>
+<tr>
 <td><code>tools/chart_shots.py</code></td>
 <td>Pictures of the charts for this page and the manual</td>
 </tr>
 <tr>
 <td><code>tests/test_grow.py</code></td>
-<td>Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time. Two parts check the years: 25 of them kept beside the model, and the charts dot for dot, with made-up years of every size. Another runs 600 month ends in a town that fills the world, because the month's sums are the longest thing the rules do</td>
+<td>Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time. Two parts check the years: 25 of them kept beside the model, and the charts dot for dot, with made-up years of every size. Another compares the QR code square for square, for towns of 0 to 25 years. Another runs 600 month ends in a town that fills the world, because the month's sums are the longest thing the rules do</td>
 </tr>
 </tbody>
 </table>

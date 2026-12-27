@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The QR test · Lot &amp; Block</title>
+<meta name="description" content="A small cartridge that asks one question: can a phone read a finer QR code off a television?">
+<meta property="og:title" content="The QR test · Lot &amp; Block">
+<meta property="og:type" content="article">
+<meta name="theme-color" content="#23324a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@500;800&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-qr-test">
+
+<div class="top"><div class="wrap">
+  <a class="brand" href="./">Lot <i>&amp;</i> Block</a>
+  <nav>
+    <a href="./#play">Play the game</a>
+    <a href="manual.html">Handbook</a>
+    <a href="maps.html">Survey maps</a>
+    <a href="making-of.html">How it was made</a>
+  </nav>
+</div></div>
+
+<header class="doc-head"><div class="wrap">
+  <p class="over">Lot &amp; Block · Atari 2600</p>
+  <h1>The QR test</h1>
+  
+</div></header>
+
+<main class="wrap doc-wrap">
+  
+  <article class="doc">
+<p>A small cartridge that asks one question: <strong>can a phone read a finer QR code off a television?</strong></p>
+<p>NUMERON draws its code with the background, whose dots are 4 wide, so the code cannot hold much. This one uses the two sprites, three copies of each side by side, which gives dots a quarter of that width. If phones read it, Lot &amp; Block can send a whole report, and a finished city in one to three more codes. The plan is in the studio's own notes.</p>
+<p>It is not a game, and it does nothing else. It is a plain 4K cartridge.</p>
+<h2 id="try-it">Try it</h2>
+<pre><code>make          build build/qrtest.bin
+make run      show it in Stella
+make test     check the picture and read the codes back
+make shot     save the pictures in shots/</code></pre>
+<table>
+<tbody>
+<tr>
+<td>Fire</td>
+<td>The next code</td>
+</tr>
+<tr>
+<td>Stick up, down</td>
+<td>Brighter, dimmer white</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>How to know it</th>
+<th>Squares across</th>
+<th>Room for a report</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fine</td>
+<td>One bar under it</td>
+<td>45</td>
+<td>93 bytes</td>
+</tr>
+<tr>
+<td>Tougher</td>
+<td>Two bars under it</td>
+<td>45</td>
+<td>69 bytes, and more of it can be smudged</td>
+</tr>
+<tr>
+<td>Coarse</td>
+<td>Fills the screen</td>
+<td>33</td>
+<td>24 bytes. The size NUMERON uses</td>
+</tr>
+</tbody>
+</table>
+<p>Point the phone's camera at the screen. The link offered should be to lot-and-block.retroverse.studio, and opening it shows the game's page. What follows the <code>#</code> is made up, to fill the code as a real report would.</p>
+<h2 id="what-to-note-down">What to note down</h2>
+<p>For each code: did it read, how far away was the phone, and how bright was the white? On a tube, a glaring white can swell over the dark squares, so try a dimmer one if a code will not read.</p>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Screen</th>
+<th>Fine</th>
+<th>Tougher</th>
+<th>Coarse</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-12-27</td>
+<td>Stella, on two screens at 60 frames a second</td>
+<td>Read, with no flicker, and from a long way off: the code took up about 10 to 15% of the phone's picture</td>
+<td>Read</td>
+<td>Read</td>
+</tr>
+</tbody>
+</table>
+<p>So Lot &amp; Block will use the fine code. A console on a television is the next thing to try it on.</p>
+<h2 id="how-it-is-checked">How it is checked</h2>
+<p><code>make test</code> compares the codes with ones made by the <a href="https://github.com/heuer/segno">segno</a> library, square for square. It compares the emulator's picture with the code, dot for dot, and checks that every frame is 262 lines. Then two QR readers read pictures of the screen that have been turned, blurred and speckled like a photo. That is an emulator's picture, and a television is the real test.</p>
+<p><code>tools/qr.py</code> makes the codes. It grew from NUMERON's. The way of drawing 48 dots with two sprites was worked out by the 2600 scene's programmers many years ago; <a href="prior-art.html"><code>PRIOR-ART.md</code></a> has more.</p>
+
+  </article>
+</main>
+
+<footer><div class="wrap">
+  Lot &amp; Block is a <a href="https://2600.retroverse.studio/">RetroVerse Studios</a> game for the Atari 2600, made with the help of generative AI models: <a href="ai-use.html">how</a>.
+  This page is made from <code>qr-test/README.md</code> in the <a href="https://github.com/retroverse-studios/lot-and-block">repository</a>.
+  Atari and Atari 2600 are trademarks of their owner, which has no part in this.
+</div></footer>
+</body>
+</html>
