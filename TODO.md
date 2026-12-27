@@ -84,6 +84,13 @@ Michael's idea: see how the town went, in the game as charts, and on a phone or 
 4. [x] The report's code, and a web page that shows it, prints it and keeps a history of games in the browser: https://reports.retroverse.studio/lot-and-block/, in the [`reports`](https://github.com/retroverse-studios/reports) repo. The cartridge makes the code since 2026-12-27, on a page after the charts. Michael scanned it on 2026-12-28, and that build is on the page, with the manual.
 5. [ ] The city's codes, and the book: the survey map and a page for each built block. The book is on the report page since 2026-12-28, with [simulated towns](https://reports.retroverse.studio/lot-and-block/samples.html), and `grow-test/tools/city.py` says how a town is packed: 50 to 150 bytes, one or two codes. Still to do: the cartridge makes those codes.
 6. [ ] The same report from the browser player, the manual and the page.
+7. [x] Ten Towns, a book of finished towns to study: `site/towns.html` and a PDF, linked from the landing page. Asked for and made 2026-12-28.
+
+Michael's ideas of 2026-12-28, to settle:
+
+- **A choice of how many years:** a short game or a long one. The town already plays on after year 25. The year stops counting at 99 and money at $9,999, so nothing overflows. Simulated players on NORMAL have about 90 people by year 10 and a city by about year 18, so a short game needs a smaller goal. By year 50 a careful one has about 680 people and all the money the game counts, so a long one needs a bigger goal. The report's code is full at 25 bars, so a long game would have a bar for every two or four years.
+- **Towns in different corners of the land:** the game counts them as one town. The book could call the parts that no road joins districts, each with a colour of its own, and make them one when a road joins them. The codes already hold what that needs.
+- **A name for the town:** on the report page, where it is now, or on the Atari as well.
 
 ## A colour version: tested and parked, 2026-12-15
 
