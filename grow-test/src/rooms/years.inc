@@ -27,7 +27,7 @@ H_GRADE         = 8             ; the year's grade,
 H_SUBJ          = 9             ; the four subjects', as S_SUBJ has them: parks, safety, schools, health
 H_FIRES         = 13            ; how many fires,
 H_EVENTS        = 14            ; and bits: 0-1 the flood, 2-3 the windfall, 4 a loss, 5 in debt
-CHPAGES         = 3
+CHPAGES         = 4             ; the last is the town as a code for a phone, a room of its own (code.inc)
 
 ; While a chart is up nothing waits to be drawn, so the queue's bytes are free.
 CHM1    = QX                    ; the bar being drawn: its mask in its strip, and in the next,
@@ -163,8 +163,9 @@ ChStep  lda CARD
         bcc .text
         sbc #CH_OPEN            ; the report card asks: CH_OPEN for the last page, 1 more for
         eor #1                  ; the first
-        asl
-        jsr ChOpen
+        beq .open
+        lda #CHPAGES-1
+.open   jsr ChOpen
         ldx #S_CHFIN
         lda #0
         jmp StatWr
@@ -209,12 +210,16 @@ ChStep  lda CARD
         asl
         sta WX
         asl
-        adc WX                  ; x 12: carry is clear
-        adc #<ChText
+        ldx #>ChText
+        adc WX                  ; x 12, which may be past 255
+        bcc .near
+        inx
+        clc
+.near   adc #<ChText
         sta tptr
-        lda #>ChText
-        adc #0
-        sta tptr+1
+        bcc .page
+        inx
+.page   stx tptr+1
         lda #12
         sta tlen
         jmp DrawStr
@@ -223,6 +228,7 @@ ChStep  lda CARD
         ldx CHPG
         cpx #2
         beq ChNext
+        bcs .code
         jsr ChScale
         stx CHTP
         txa
@@ -250,6 +256,15 @@ ChNext  lda #0
         sta CHM1
         sta CHM2
         inc CARD
+        rts
+.code   lda #CH_SHOWN           ; the code: over to its room, from its first piece
+        sta CARD
+        lda #ROOM_CODE
+        sta room
+        lda #0
+        sta QST
+        sta QI
+        sta QK
         rts
 .lines  cmp #CH_LINES
         bne .bars

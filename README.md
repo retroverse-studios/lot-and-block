@@ -4,7 +4,7 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 
 **The page:** https://lot-and-block.retroverse.studio/
 
-**Status, 2026-12-27:** the game plays from title to final grade, in the browser and in Stella: a town that grows by itself on the lots you mark, money and tax, four services, fire and flood, six lands, sound, a report card, charts of the years and a survey map, on a world of 64 blocks. Its numbers were tuned with simulated players. Around it are a manual, a box and cartridge labels, a book of survey maps, a planning pad, a strategy guide, a poster and models for a 3D printer, all on the page. Still to do: run it from a cartridge on a real console.
+**Status, 2026-12-27:** the game plays from title to final grade, in the browser and in Stella: a town that grows by itself on the lots you mark, money and tax, four services, fire and flood, six lands, sound, a report card, charts of the years, a QR code that takes the town's report to a phone, and a survey map, on a world of 64 blocks. Its numbers were tuned with simulated players. Around it are a manual, a box and cartridge labels, a book of survey maps, a planning pad, a strategy guide, a poster and models for a 3D printer, all on the page. Still to do: run it from a cartridge on a real console.
 
 ![The title screen](grow-test/shots/title.png)
 
@@ -17,7 +17,7 @@ A city-building game for the **Atari 2600**. You found a town on empty land and 
 | [`look-test/README.md`](look-test/README.md) | The first ROM: a block of lots, a cursor and tools. How to build and play it, and what to look at |
 | [`grow-test/README.md`](grow-test/README.md) | The second ROM, which is the game: marked lots are built on by themselves, and everything costs money. The rules, each with its reason |
 | [`colour-test/README.md`](colour-test/README.md) | A third ROM, tested and parked: the same block as chunky pictures in colour on the full width of the screen. No rules in it |
-| [`qr-test/README.md`](qr-test/README.md) | A fourth ROM: can a phone read a fine QR code drawn with sprites? It can. For a report of your town, still to be built |
+| [`qr-test/README.md`](qr-test/README.md) | A fourth ROM: can a phone read a fine QR code drawn with sprites? It can. The game draws the report of your town with it |
 | [`kit/KIT.md`](kit/KIT.md) | The lab kit the ROM is built on, copied in |
 | [`PRIOR-ART.md`](PRIOR-ART.md) | The games this one learns from, and their makers |
 | [`art/README.md`](art/README.md) | The paintings and how they were made |

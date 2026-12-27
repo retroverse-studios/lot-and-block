@@ -517,7 +517,8 @@ CHART_TEXT = [
     [(0, "PEOPLE     CITY LINE 200"), (49, YEAR_LINE), (56, f"{'FIRES':24}"), (64, f"{'FLOOD':24}"), (72, CHART_HINT)],
     [(0, "MONEY AT EACH YEAR END  "), (49, YEAR_LINE), (56, f"{'LOSS':24}"), (64, f"{'LUCK':24}"), (72, CHART_HINT)],
     [(0, "GRADES   TALL: A  LOW: F")] + [(13 + 11 * i, f"{name:24}") for i, name in enumerate(("MONEY", "SAFE", "HLTH", "LEARN", "FUN"))]
-    + [(64, YEAR_LINE), (72, CHART_HINT)]]
+    + [(64, YEAR_LINE), (72, CHART_HINT)],
+    [(64, "POINT YOUR PHONE AT THIS"), (72, CHART_HINT)]]       # and the town as a QR code (send.py)
 # What a plot counts to at its top, and what is written there. The plot takes
 # the smallest that holds every year.
 PEOPLE_TOPS = [(200, "  200 "), (400, "  400 "), (1000, " 1000 "), (2000, " 2000 "), (10000, "10000 ")]
@@ -1299,7 +1300,7 @@ def main(out):
         f.write("ChRows  .byte " + ", ".join(str(row) for row, _ in lines) + "\n")
         kinds = list(dict.fromkeys(line[h:h + 12] for _, line in lines for h in (0, 12)))       # many halves are the same
         f.write("ChHalf  .byte " + ", ".join(str(kinds.index(line[h:h + 12])) for _, line in lines for h in (0, 12)) + "\nChText\n")
-        assert len(kinds) <= 21
+        assert len(kinds) <= 31
         for half in kinds:
             f.write(f'        .byte "{half}"\n')
         f.write("; A plot's top: the people's, then the money's. What a dot is worth, the top and how it is written.\n")

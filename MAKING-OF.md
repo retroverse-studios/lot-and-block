@@ -138,6 +138,12 @@ Two ideas were talked through and left. A board game, played with the printed ti
 
 This is the part of the project that shows most plainly what the models change for someone like me. The simulated players, the maps drawn from the rules and the printable buildings all come from the same place: the rules exist as a program that is easy to run, so anything that can be worked out from the rules can be made on request. Before, I could not have made any of them.
 
+## A report to keep
+
+The newest part began with a question of mine: the fortune machines I had made for the same console give their readings to a phone with a QR code, so could a game do that with a town? The plan was talked through before any code was written, and it went in steps I could look at. First a small cartridge with nothing in it but three QR codes, to find out whether a phone could read squares one dot wide. It could, on two screens. Then the game kept its yearly numbers and drew them as charts. Then a program played eight towns and made the web page's reports from them, so I could judge the page before the cartridge could make a code. I asked for each game to have a report page of its own, and the models had built one page for all of them, so that was changed.
+
+Last the cartridge learned to make the code by itself. A console from 1977 works out the same error correction a phone's software checks, a byte at a time, in the gaps between pictures.
+
 ## What is not done
 
 The game has run in Stella and in the browser. It has still to run from a cartridge on a real console; its cartridge type is untried there. Nothing here has been printed yet, on paper or in plastic. [`TODO.md`](TODO.md) is the list.

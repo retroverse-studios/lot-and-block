@@ -218,6 +218,25 @@ The grades were first to be five bars for the town as it is now. The report card
 
 Fifteen bytes a year are kept: people, shops, works, funds, the money grade, the four subjects, the fires, and a byte of flood, windfall, loss and debt. They sit after the pictures of the town, in two of those RAM banks, so the cartridge still asks for 12K. Shops and works are kept and not yet shown. `src/rooms/years.inc` has all of it.
 
+## The town on a phone
+
+The last page after the charts is a QR code. A phone's camera opens it at https://reports.retroverse.studio/, which goes on to the page of this game: the town's charter, its years as charts, and its grades, to name, print and keep. Left on the report card is the quick way to it, and after the final grade it comes up by itself and stays for 25 seconds.
+
+![The town as a code](shots/code.png)
+
+The 6507 does all of it, in under two seconds:
+
+1. The town is packed into bytes: 17, and 3 for each year. `tools/report.py` says what each one is.
+2. They become letters, six bits each, after the page's address. Twenty-five years are 124 letters.
+3. Forty more bytes are worked out from those, which let a phone mend squares it misreads.
+4. The code of an empty message is copied from the ROM, and every 1 in the message turns one square over. The code is on show meanwhile, so it can be seen to settle.
+
+The code is the fine one of [`qr-test/`](../qr-test/README.md): 45 squares across, drawn with the two players, three copies of each, a square one dot wide and two TV lines high. It does not flicker, whichever picture the title screen chose. Its squares sit in the RAM of the picture they replace. The loop that draws them has to read that RAM while the beam crosses, when no ROM slice is in reach, so it is copied into the same RAM and runs there. No more RAM is asked for than before.
+
+The page is a room of its own to the kit, so that it can have its own kernel. The town waits underneath with its variables in place, and the page works in the bytes that are free while a chart is up.
+
+A number picked by when fire was pressed on the title screen goes with the report, so that the web page knows the same town when it is scanned again. Nothing about the player is in the code.
+
 ## The survey map
 
 The world is 96 lots by 64, and the picture is 96 dots by 64, so the map is one dot a lot with nothing left over. Roads and everything built are lit, water is every other dot, and land and woods are dark. Under it is the name of the block marked: columns A to H, rows 1 to 8. It takes about a second to draw.
@@ -289,8 +308,10 @@ The look test, copied, and these additions.
 | `src/rooms/text.inc` | The two lines of text |
 | `src/rooms/card.inc` | The report card, in a slice of its own |
 | `src/rooms/years.inc` | The years as they end, and their charts, in a slice of their own |
+| `src/rooms/code.inc`, `src/rooms/pack.inc` | The town as a QR code: the page, its kernel and the squares, and in the next slice what the code says |
+| `tools/report.py`, `tools/send.py` | What the report holds, and the same code made in Python, with the tables the cartridge starts from |
 | `tools/chart_shots.py` | Pictures of the charts for this page and the manual |
-| `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time. Two parts check the years: 25 of them kept beside the model, and the charts dot for dot, with made-up years of every size. Another runs 600 month ends in a town that fills the world, because the month's sums are the longest thing the rules do |
+| `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time. Two parts check the years: 25 of them kept beside the model, and the charts dot for dot, with made-up years of every size. Another compares the QR code square for square, for towns of 0 to 25 years. Another runs 600 month ends in a town that fills the world, because the month's sums are the longest thing the rules do |
 
 The console's 128 bytes of memory are full. What the report card needs from the last year's end (the three counts, the tax, the upkeep and the grade) is kept in the cartridge's RAM, after the first bank's lots, and `StatRd` and `StatWr` in `src/cart_fixed.inc` reach it. The rest of the town's numbers can move there the same way.
 

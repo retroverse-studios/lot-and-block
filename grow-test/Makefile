@@ -9,7 +9,7 @@ GEN      := build/gen
 DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc src/rooms/*.inc $(KIT)/src/*.inc)
-TABLES   := $(GEN)/font.inc $(GEN)/tiles.inc
+TABLES   := $(GEN)/font.inc $(GEN)/tiles.inc $(GEN)/send.inc
 SLICES   := 16
 CHECK    := $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
@@ -21,6 +21,10 @@ $(GEN)/font.inc: $(KIT)/tools/make_font.py
 $(GEN)/tiles.inc: tools/town.py
 	@mkdir -p $(GEN)
 	$(PY) tools/town.py $(GEN)
+
+$(GEN)/send.inc: tools/send.py tools/report.py ../qr-test/tools/qr.py
+	@mkdir -p $(GEN)
+	$(PY) tools/send.py $(GEN)
 
 # The ROM must be exactly SLICES x 2K.
 $(ROM): $(SRC) $(TABLES)

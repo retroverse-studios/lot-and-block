@@ -123,6 +123,10 @@ TitleWork
         lda TNUM
         eor #$FF
         jsr StatWr
+        ldx #S_CHANCE           ; when fire was pressed, for the town's code (pack.inc)
+        lda TRND
+        eor TRND+1
+        jsr StatWr
         ldx #S_MAGIC
         lda #KEPT
         jsr StatWr

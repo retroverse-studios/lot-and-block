@@ -17,6 +17,8 @@ SL_TEXT         = 5             ; the two lines of text under the block, called 
 SL_OFFICE       = 7             ; the stick, while the office, the card or the map is up: called from the block's room
 
 SL_YEARS        = 8             ; the years as they end, and their charts: called from the block's room
+SL_CODE         = 9             ; the page that sends the town to a phone: a room of its own
+SL_PACK         = 10            ; and what its code says, which the room goes to by itself
         IF SL_YEARS != SL_OFFICE + 1
             ECHO "block.inc takes the slice of the charts to be the one after the office's"
             ERR
@@ -33,6 +35,7 @@ KIT_DISPLAY_SWITCH  = 1         ; the title screen chooses scanlines or flicker
 ROOM_TITLE      = 0
 ROOM_SEED       = 1
 ROOM_BLOCK      = 2
+ROOM_CODE       = 3             ; the charts' last page. The block's variables stay in place under it
 LEVEL_EASY      = 0             ; the levels, as tools/town.py orders them
 LEVEL_NORMAL    = 1
 RAM_WORLD       = 1             ; the first RAM bank of the world, a byte a lot: a row of blocks to a bank
@@ -119,9 +122,10 @@ CH_LINES        = $D3           ; the lines
 CH_BARS         = $D4           ; and the bars,
 CH_SHOWN        = $D5           ; and it is up
 CH_OPEN         = $D6           ; the report card asks for the last page, and with 1 more the first
+S_CHANCE        = 144           ; a number picked by chance on the title screen, so that a phone knows a town again
 RESET_HOLD      = 120
 NO_FRAMES       = 90            ; frames the reason for a press that did nothing shows: too few for the news' tunes
-        IF S_CHFIN > 255
+        IF S_CHANCE > 255
             ECHO "the kept numbers have 256 bytes"
             ERR
         ENDIF
@@ -155,6 +159,8 @@ SEEDZP_END
         org SHAREDZP_END
         include "rooms/block_zp.inc"
 BLOCKZP_END
+        include "send.inc"
+        include "rooms/send_zp.inc"
         IF SEEDZP_END > WX
             ECHO "Seed's variables reach WX and WY, which it uses to find a lot"
             ERR
@@ -253,9 +259,17 @@ ZPEND   = BLOCKZP_END
         include "rooms/years.inc"
         ECHO "slice 8, the years:", [$F800 - *]d, "bytes free"
 
-        org 9 * $800
+        org SL_CODE * $800
         rorg $F000
-        ds (SLICES - 10) * $800, $FF
+        include "rooms/code.inc"
+
+        org SL_PACK * $800
+        rorg $F000
+        include "rooms/pack.inc"
+
+        org 11 * $800
+        rorg $F000
+        ds (SLICES - 12) * $800, $FF
 
         SUBROUTINE              ; the kit's first local labels get a scope of their own
         include "kit_fixed.inc"

@@ -81,7 +81,7 @@ Michael's idea: see how the town went, in the game as charts, and on a phone or 
 1. [x] A finer QR code, drawn with sprites: `qr-test/`. His phone read it from Stella on two screens, 93 bytes in a code. A console on a television is still to try.
 2. [x] The game keeps each year's numbers, 15 bytes a year: people, shops, works, money, the five grades, fires, flood, windfall, loss and debt (2026-12-27).
 3. [x] Charts in the game: people, money and grades, a bar a year. Right and left on the report card, and after the final grade. Built 2026-12-27. On the page, with the manual, since the same day. The page's ROM before that did not start in Stella when opened as a file (`grow-test/README.md`, A file Stella would not start).
-4. [ ] The report's code, and a web page that shows it, prints it and keeps a history of games in the browser.
+4. [x] The report's code, and a web page that shows it, prints it and keeps a history of games in the browser: https://reports.retroverse.studio/lot-and-block/, in the [`reports`](https://github.com/retroverse-studios/reports) repo. The cartridge makes the code since 2026-12-27, on a page after the charts. Still to do: put that build on the page, with the manual.
 5. [ ] The city's codes, and the book: the survey map and a page for each built block.
 6. [ ] The same report from the browser player, the manual and the page.
 

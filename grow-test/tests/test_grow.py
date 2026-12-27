@@ -26,6 +26,8 @@ from labtest import Lab, report     # noqa: E402
 import vcs                          # noqa: E402
 from make_font import G             # noqa: E402
 import town                         # noqa: E402
+import report as letters            # noqa: E402
+import send                         # noqa: E402
 
 RAM_WORLD = 1
 ROM = os.path.join(ROOT, "build", "growtown.bin")
@@ -124,7 +126,7 @@ def memories(r):
     slides, times = [], []
     for s in (1, 2, 3, 0):
         first = lab.n
-        while not (S("S_SLIDE") == s and lab.z("CARD") == lab.sym["FIN_SHOWN"]) and lab.n - first < 1500:
+        while not (S("S_SLIDE") == s and lab.z("CARD") == lab.sym["FIN_SHOWN"]) and lab.n - first < 4000:
             lab.frame()
         times.append(lab.n - first)
         want = town.final_text(s, grade, focus)
@@ -133,7 +135,7 @@ def memories(r):
             ok = ok and {d for d in lab.picture() if d[1] < 64} == town.snap_dots(lab.m.e3ram[8 + s])
         slides.append(ok)
     r.append((all(slides) and at == (lab.z("YEAR"), lab.z("MON"), lab.z("SWX"), lab.z("SWY")),
-              f"then the town in years 5, 15 and 25, each drawn from its picture, and, after the charts, the grade again, while the town waits: "
+              f"then the town in years 5, 15 and 25, each drawn from its picture, and, after the charts and the code, the grade again, while the town waits: "
               f"a screen every {min(times)} to {max(times)} frames ({slides})"))
     lab.press(fire=True)
     lab.frames(120)
@@ -264,8 +266,11 @@ def years(r):
         if page == 0:
             r.append((S("S_CHFIN") == 1, "the charts come up by themselves after the final grade's screens"))
     r.append((all(ok), f"three charts of them, dot for dot ({ok}); from one to the next {took[1]} and {took[2]} frames"))
+    code_wait(lab)
+    text = letters.pack(report_of(lab))
+    r.append((code_ok(lab, text) and len(text) == 124, "after them the town as a code, square for square the model's: " + text[:20] + "..."))
     first = lab.n
-    while not (lab.z("CARD") == lab.sym["FIN_SHOWN"] and S("S_SLIDE") == 0) and lab.n - first < 900:
+    while not (lab.z("CARD") == lab.sym["FIN_SHOWN"] and S("S_SLIDE") == 0) and lab.n - first < 2500:
         lab.frame()
     r.append((lab.text(24, G) == town.FIN_SLIDES[0][1][1], "then the final grade comes round again"))
     lab.finish(r)
@@ -399,14 +404,124 @@ def charts(r):
     lab.press("L")
     lab.frames(40)
     back = lab.text(0, G)
+    lab.press("L"); code_wait(lab)
     lab.press("L"); chart_wait(lab)
-    r.append((back == top and S("S_CHART") == 2 and chart_ok(lab, 2, sets[-1]), "left of the first chart is the report card, and left of that the last chart"))
+    r.append((back == top and S("S_CHART") == 2 and chart_ok(lab, 2, sets[-1]), "left of the first chart is the report card, then the page for a phone, then the last chart"))
     at = (lab.z("SWX"), lab.z("SWY"))
     lab.frames(300)
     r.append(((lab.z("SWX"), lab.z("SWY")) == at and S("S_CHART") == 2, "it stays until the stick or fire, and the town waits"))
     lab.press(fire=True)
     lab.frames(120)
     r.append((lab.z("CARD") == 0 and lab.text(72, G) != town.CHART_HINT, "fire puts the block back"))
+    lab.finish(r)
+
+
+def report_of(lab):
+    """The town in the cartridge's memory, as tools/report.py wants it."""
+    S = lambda n, i=0: lab.m.e3ram[RAM_WORLD][STATS + lab.sym[n] + i]
+    word = lambda n: lab.z(n) + 256 * lab.z(n, 1)
+    land = S("S_LAND")
+    return dict(chance=S("S_CHANCE"), land=land, number=S("S_LNUM") if land == town.L_RANDOM else 0, level=S("S_LEVEL"), focus=S("S_FOCUS"), bankrupt=int(lab.z("DEBT") > 1),
+                year=lab.z("YEAR"), city=S("S_WON"), final=S("S_FINAL") - 1 if S("S_FINAL") else None, people=word("POP"), money=word("FUNDS"), years=kept_years(lab))
+
+
+def code_wait(lab):
+    """Frames until the town's code is whole. -> how many"""
+    first = lab.n
+    while not (lab.z("room") == lab.sym["ROOM_CODE"] and lab.z("QST") == lab.sym["QS_DONE"]):
+        lab.frame()
+        if lab.n - first > 900:
+            raise SystemExit(f"the code was never made: room {lab.z('room')}, step {lab.z('QST')}")
+    return lab.n - first
+
+
+def code_ok(lab, text):
+    """Is the code in the picture's memory the one tools/send.py makes for this text?"""
+    ram = lab.m.e3ram[0]
+    want = send.strips(send.squares(text))
+    return all(list(ram[(n // 3) * 256 + (n % 3) * 81 + lab.sym["QR_Y0"]:][:send.N]) == want[n] for n in range(6))
+
+
+def sends(r):
+    """The page after the charts: the town as a QR code."""
+    lab = Lab(ROM, SYM)
+    start(lab)
+    lab.frames(60)
+    S = lambda n: lab.m.e3ram[RAM_WORLD][STATS + lab.sym[n]]
+    z = lambda n: lab.sym[n] & 0x7F
+    kept = lambda: [lab.m.ram[a] for a in list(range(z("TOOL"), z("CARD"))) + list(range(z("SLOT"), z("SIMZP_END"))) + [z("SPEED")]]
+
+    def card():
+        lab.m.ram[z("CARD")] = 1
+        while lab.z("CARD") <= lab.sym["CARD_PIECES"]:
+            lab.frame()
+
+    card()
+    top = lab.text(0, G)
+    was, w = kept(), ram_world(lab)
+    lab.press("L")
+    took = code_wait(lab)
+    text = letters.pack(report_of(lab))
+    r.append((code_ok(lab, text) and lab.text(64, G) == "POINT YOUR PHONE AT THIS" and len(text) == 24,
+              f"left on the report card is the town as a code, square for square the model's, before a year has ended ({len(text)} letters, {took} frames)"))
+    lab.press("R"); lab.frames(60)
+    r.append((lab.z("room") == 2 and lab.text(0, G) == top, "right of it is the report card again"))
+    lab.press("L"); code_wait(lab)
+    lab.press("L"); chart_wait(lab)
+    r.append((S("S_CHART") == 2 and chart_ok(lab, 2, []), "and left of it the last chart, dot for dot"))
+    lab.press("R"); lab.frames(30)
+    lab.press(fire=True); lab.frames(150)
+    fresh = {d for d in lab.picture() if d[1] < 64}
+    r.append((lab.z("room") == 2 and lab.z("CARD") == 0 and lab.text(72, G) != town.CHART_HINT and ram_world(lab) == w, "fire half way through the making puts the block back"))
+
+    rng = random.Random(11)
+    def year(pop, funds):
+        return dict(pop=pop, shops=rng.randrange(300), works=rng.randrange(300), funds=funds, grade=rng.randrange(5),
+                    subj=[rng.choice([None, 0, 1, 2, 3, 4]) for _ in range(4)], fires=rng.choice([0, 0, 1, 2, 3, 4, 255]),
+                    flood=rng.choice([0, 0, 1, 2]), luck=rng.randrange(4), loss=rng.randrange(2), debt=rng.randrange(2))
+    wrong, times, lengths = [], [], []
+    for k, n in enumerate((1, 2, 4, 5, 6, 14, 15, 16, 24, 25, 25, 25)):
+        most = (255, 256, 511, 1000, 1023, 2047, 9999, 300, 5000, 9999, 255, 4096)[k]
+        poke_years(lab, [year(rng.randrange(most + 1), rng.randrange(most + 1)) for _ in range(n - 1)] + [year(most, most)])
+        stat = lab.m.e3ram[RAM_WORLD]
+        for name, v in (("S_CHANCE", rng.randrange(256)), ("S_LAND", k % 6), ("S_LNUM", rng.randrange(256)), ("S_LEVEL", k % 3), ("S_FOCUS", k % 4),
+                        ("S_WON", rng.choice([0, n])), ("S_FINAL", rng.randrange(6) if n == 25 else 0)):
+            stat[STATS + lab.sym[name]] = v
+        for name, v in (("YEAR", n if k % 2 else 255), ("DEBT", k % 3), ("POP", rng.randrange(256)), ("FUNDS", rng.randrange(256))):
+            lab.m.ram[z(name)] = v
+        lab.m.ram[z("POP") + 1], lab.m.ram[z("FUNDS") + 1] = rng.randrange(8), rng.randrange(39)
+        card()
+        was, w = kept(), ram_world(lab)
+        lab.press("L")
+        times.append(code_wait(lab))
+        text = letters.pack(report_of(lab))
+        lengths.append(len(text))
+        lab.frames(3)
+        if not code_ok(lab, text) or kept() != was or ram_world(lab) != w:
+            wrong.append((n, most, code_ok(lab, text), kept() == was))
+        lab.press("R")
+        lab.frames(20)
+    r.append((not wrong and max(lengths) == 124, f"twelve made-up towns of 1 to 25 years, {min(lengths)} to {max(lengths)} letters, each square for square, and the town untouched" + (f"; NOT: {wrong}" if wrong else "")))
+    r.append((max(times) < 240, f"a code is whole {min(times)} to {max(times)} frames after the stick is pushed"))
+
+    lab.m.ram[z("DEBT")] = 0
+    card()                                                      # by themselves, as after the final grade
+    lab.press("L"); code_wait(lab)
+    lab.frames(1700)
+    stays = lab.z("room") == 3
+    lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_CHFIN"]] = 1
+    first = lab.n
+    while lab.z("room") == 3 and lab.n - first < 2500:
+        lab.frame()
+    r.append((stays and 1200 < lab.n - first < 1600 and lab.z("CARD") >= lab.sym["FIN_CLEAR"], f"it stays while a player has it, and after the final grade goes on by itself in {lab.n - first} frames"))
+    lab.press(fire=True)
+    lab.frames(60)
+    card()
+    lab.press("L"); code_wait(lab)
+    leave_town(lab)
+    r.append((lab.z("room") == 0 or lab.z("nextroom") == 0, "RESET, held, is the title screen from here too"))
+    lab.frames(60)
+    r.append((title_text(lab)[0][:7] == TITLE[0][:7], "and the title is drawn whole"))
     lab.finish(r)
 
 
@@ -1694,7 +1809,7 @@ def presses(r):
 
 
 # The parts, longest first. Each has a cartridge of its own, so they run side by side.
-PARTS = [the_town, services_and_final, city, years, charts, windfalls, month_ends, fire, flood, lands, cars, memories, presses, finished_town, switched_on, second_stick]
+PARTS = [the_town, services_and_final, city, years, charts, sends, windfalls, month_ends, fire, flood, lands, cars, memories, presses, finished_town, switched_on, second_stick]
 
 
 def run(name):
