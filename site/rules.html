@@ -632,7 +632,7 @@ MONEY           BY YR 25</code></pre>
 <p>The rules are written twice, in Python (<code>tools/town.py</code>, class <code>Town</code>) and in the cartridge's assembly. The Python is used three ways.</p>
 <p><strong>1. To hold the cartridge to the rules.</strong> <code>make test</code> runs the cartridge in a model of the 6507 beside the Python town. After every frame the two must agree on every lot, every count and every sum: the tax, the upkeep, the people each service serves, the grades. So each calculation in the game is done twice by different code, and a difference stops the test. It also measures the time each step takes against what the picture leaves over. The test is in 25 parts that run side by side, about a minute in all, and <code>python3 tests/test_grow.py fire flood</code> runs only the parts named.</p>
 <p><strong>2. To make the cartridge's tables.</strong> The costs, the tax and upkeep numbers, the pictures and the lands' numbers are written once, in <code>town.py</code>, and <code>make</code> writes them into the assembly. A number is changed in one place.</p>
-<p><strong>3. To play the game by the hundred.</strong> <code>tools/tune.py</code> plays games of the Python rules as 18 kinds of simulated player: a planner, a hasty one, a careless one, one with no services, one with only parks, one with only schools, one at each rate of tax, four who change the tax part way, and so on. <a href="simulations.html">The simulated games</a> has the results for all four lengths, every game saved, and how to play the same ones again.</p>
+<p><strong>3. To play the game by the hundred.</strong> <code>tools/tune.py</code> plays games of the Python rules as 18 kinds of simulated player: a planner, a hasty one, a careless one, one with no services, one with only parks, one with only schools, one at each rate of tax, four who change the tax part way, and so on. <a href="simulations.html">The simulated games</a> has the results for all four lengths, and how to play the games again.</p>
 <pre><code>python3 tools/tune.py -n 16 -l NORMAL        16 games of every player, and a table
 python3 tools/tune.py -p planner -s COST_SHOP=60     one player, with a number changed
 python3 tools/search.py 120 out.jsonl        try 120 sets of numbers against the target</code></pre>
@@ -688,11 +688,11 @@ python3 tools/search.py 120 out.jsonl        try 120 sets of numbers against the
 </tr>
 <tr>
 <td><code>tools/tune.py</code></td>
-<td>Simulated players, to tune the numbers: plays the Python rules for 10, 25, 50 or 99 years in 18 ways, prints what each gets and saves every game</td>
+<td>Simulated players, to tune the numbers: plays the Python rules for 10, 25, 50 or 99 years in 18 ways, prints what each gets, and saves every game if asked</td>
 </tr>
 <tr>
 <td><code>results/</code></td>
-<td>The games it saved, a line each, and the tables</td>
+<td>Its tables, for the four lengths. The games themselves are not kept: the command makes them again</td>
 </tr>
 <tr>
 <td><code>tools/search.py</code></td>

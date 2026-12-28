@@ -154,7 +154,7 @@ I asked whether a town could have more years than 25, or fewer. The first answer
 
 The same games caught a mistake before the new cartridge went out. The models had scaled the MONEY grade down for a game of 10 years, and the simulated player who builds nothing at all came first, because it still had the money it was given. In a short game the grade is now for what the last year made.
 
-Then I asked whether the results of these games were being kept, and whether someone else could repeat them. They were not: only a table was. Now [every game is saved](SIMULATIONS.md), with the command that plays them again.
+Then I asked whether the results of these games were being kept, and whether someone else could repeat them. They were not kept, and nobody could have repeated the last run. What I wanted was the second thing, so [the way it is done](SIMULATIONS.md) is written down, with one command that plays the games again.
 
 ## What is not done
 

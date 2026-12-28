@@ -308,7 +308,7 @@ The rules are written twice, in Python (`tools/town.py`, class `Town`) and in th
 
 **2. To make the cartridge's tables.** The costs, the tax and upkeep numbers, the pictures and the lands' numbers are written once, in `town.py`, and `make` writes them into the assembly. A number is changed in one place.
 
-**3. To play the game by the hundred.** `tools/tune.py` plays games of the Python rules as 18 kinds of simulated player: a planner, a hasty one, a careless one, one with no services, one with only parks, one with only schools, one at each rate of tax, four who change the tax part way, and so on. [The simulated games](../SIMULATIONS.md) has the results for all four lengths, every game saved, and how to play the same ones again.
+**3. To play the game by the hundred.** `tools/tune.py` plays games of the Python rules as 18 kinds of simulated player: a planner, a hasty one, a careless one, one with no services, one with only parks, one with only schools, one at each rate of tax, four who change the tax part way, and so on. [The simulated games](../SIMULATIONS.md) has the results for all four lengths, and how to play the games again.
 
 ```
 python3 tools/tune.py -n 16 -l NORMAL        16 games of every player, and a table
@@ -343,8 +343,8 @@ The look test, copied, and these additions.
 | File | What |
 | --- | --- |
 | `tools/town.py` | The pictures, the starting world, the costs, and the rules in Python (class `Town`) |
-| `tools/tune.py` | Simulated players, to tune the numbers: plays the Python rules for 10, 25, 50 or 99 years in 18 ways, prints what each gets and saves every game |
-| `results/` | The games it saved, a line each, and the tables |
+| `tools/tune.py` | Simulated players, to tune the numbers: plays the Python rules for 10, 25, 50 or 99 years in 18 ways, prints what each gets, and saves every game if asked |
+| `results/` | Its tables, for the four lengths. The games themselves are not kept: the command makes them again |
 | `tools/search.py` | Tries sets of numbers with those players and marks each against what is wanted |
 | `src/rooms/sim.inc` | The same rules in 6507 assembly, in a slice of their own. It looks at one lot each time it is called, and does the month's and the year's sums |
 | `src/rooms/title.inc` | The title screen. Its picture is written by `tools/town.py`: big letters over a street of the game's own lots |

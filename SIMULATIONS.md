@@ -36,11 +36,9 @@ python3 tools/tune.py -n 10 -y all -o results
 git diff --stat results
 ```
 
-The third line plays 540 games of 99 years, 10 for each player on each level, and writes over the saved files. It uses every core of the computer; `-j 2` keeps it to two. The last line then prints nothing, because the games come out the same: chance in each game starts from a fixed number, its seed. The games of a level have the seeds 1000 × the level (0 is EASY, 1 NORMAL, 2 HARD) and on from there, and take the six lands in turn. They were played with Python 3.13 and with PyPy 3.11, and every file was the same.
+The third line plays 540 games of 99 years, 10 for each player on each level. It uses every core of the computer; `-j 2` keeps it to two. It takes about two and a half minutes on a Mac with eight cores, and half a minute with PyPy.
 
-It takes about two and a half minutes on a Mac with eight cores, and half a minute with PyPy.
-
-If the last line does print something, the rules have changed since the files were saved. Those games were played on 2026-12-28.
+Chance in each game starts from a fixed number, its seed. The games of a level have the seeds 1000 × the level (0 is EASY, 1 NORMAL, 2 HARD) and on from there, and take the six lands in turn. So with the same rules the same games come out, and the last line shows no change to the tables. If a rule has changed since 2026-12-28, or you play another number of games, the figures will be a little different. What matters is whether the players still come out in much the same order.
 
 One game holds all four lengths. The players do not look ahead to the end, so the first 10 years of a game of 99 are a game of 10, and the program takes down how the town stood at the end of each length.
 
@@ -55,9 +53,9 @@ Other questions to ask it:
 
 To try a player of your own, add a line to `PLAYERS` in `tune.py`.
 
-## The saved files
+## What it writes
 
-They are in [`grow-test/results/`](https://github.com/retroverse-studios/lot-and-block/tree/main/grow-test/results). For each length, `years-NN.csv` has a line for every game and `years-NN.txt` is the table the program prints.
+For each length there are two files in `results`. `years-NN.txt` is the table the program prints, and [those tables are in the repository](https://github.com/retroverse-studios/lot-and-block/tree/main/grow-test/results). `years-NN.csv` has a line for every game, to open in a spreadsheet. The games are not in the repository, because the command makes them again.
 
 | Column | What it is |
 | --- | --- |
@@ -93,4 +91,4 @@ How many games in ten met the goal on EASY, NORMAL and HARD:
 - **MONEY in a short game.** In the first count of 10-year games the player who built nothing got the best MONEY grade, for still having the $2,000 it started with. In a game of 10 years that grade is now for what the last year made, tax less upkeep: A from $400, B from $300, C from $200 and D from $100. The planner gets an A, a B and a D on the three levels, and the idle player an F.
 - **MONEY in a long game** is not much of a test. By year 50 nearly every careful town has the $9,999 the game counts to.
 
-How the first numbers were found, before any of this was saved, is in [the notes on the rules](grow-test/README.md#how-the-numbers-were-checked-and-tuned).
+How the first numbers were found, before this page was written, is in [the notes on the rules](grow-test/README.md#how-the-numbers-were-checked-and-tuned).

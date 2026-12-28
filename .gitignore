@@ -13,3 +13,6 @@ art/hero-*.png
 
 # the web player's build tools
 site/player-src/node_modules/
+
+# the simulated games, a line each: tools/tune.py makes them again
+grow-test/results/*.csv

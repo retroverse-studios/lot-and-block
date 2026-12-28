@@ -20,7 +20,7 @@ and takes down how it stood at the end of each length.
 Chance comes from a seed: a level's games have the seeds 1000 x the level
 (0 easy, 1 normal, 2 hard) and on, and the lands in turn. So the same command
 gives the same games, on any computer. SIMULATIONS.md tells how to repeat
-them, and what the columns of the saved files are.
+them, and what the columns of the files are.
 
 The table shows what each way of playing gets. The numbers are right when
 the careful players do well, the careless do worse, and no one simple way

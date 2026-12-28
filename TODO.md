@@ -92,7 +92,7 @@ Michael's idea: see how the town went, in the game as charts, and on a phone or 
 
 Michael's ideas of 2026-12-28, to settle:
 
-- [x] **A choice of how many years:** 10, 25, 50 or 99, with goals of 80, 200, 500 and 1,000 people. Agreed and made 2026-12-28: the YEARS line on the title. A bar of the charts is two years in a game of 50 and four in one of 99, on the console and in the report. In a game of 10 years MONEY is for what the last year made, because a player who built nothing kept the starting money and got an A. [The simulated games](SIMULATIONS.md) behind the goals are saved, with how to play them again.
+- [x] **A choice of how many years:** 10, 25, 50 or 99, with goals of 80, 200, 500 and 1,000 people. Agreed and made 2026-12-28: the YEARS line on the title. A bar of the charts is two years in a game of 50 and four in one of 99, on the console and in the report. In a game of 10 years MONEY is for what the last year made, because a player who built nothing kept the starting money and got an A. [The simulated games](SIMULATIONS.md) behind the goals can be played again, and the page says how.
   Still open: from year 50 nearly every careful town has all the $9,999 the game counts, so money is no test in the second half of a long game.
 - **A name for the town:** on the report page, where it is now, or on the Atari as well.
 
