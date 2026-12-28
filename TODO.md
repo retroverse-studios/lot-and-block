@@ -93,6 +93,19 @@ Michael's idea: see how the town went, in the game as charts, and on a phone or 
 Michael's ideas of 2026-12-28, to settle:
 
 - **A choice of how many years:** a short game or a long one. The town already plays on after year 25. The year stops counting at 99 and money at $9,999, so nothing overflows. Simulated players on NORMAL have about 90 people by year 10 and a city by about year 18, so a short game needs a smaller goal. By year 50 a careful one has about 680 people and all the money the game counts, so a long one needs a bigger goal. The report's code is full at 25 bars, so a long game would have a bar for every two or four years.
+  Michael agreed 10, 25, 50 and 99 years on 2026-12-28, with goals of 80, 200 and 500 people for the first three. 540 simulated games of 99 years, 18 kinds of player and 10 games each on each level, were played the same day to find the last. Middle results on NORMAL:
+
+  | Player | Year 10 | Year 25 | Year 50 | Year 99 |
+  | --- | --- | --- | --- | --- |
+  | Careful | 88 | 297 | 678 | 1,424 |
+  | Careful, one lot a month | 82 | 242 | 534 | 1,103 |
+  | Works beside the houses | 72 | 232 | 582 | 1,208 |
+  | Parks and no other service | 82 | 244 | 468 | 852 |
+  | No services | 62 | 182 | 328 | 536 |
+  | Tax at 7 | 54 | 180 | 438 | 920 |
+  | Builds all it can pay for | 62 | 226 | 1,023 | 2,280 |
+
+  **Proposed for 99 years: 1,000 people.** The careful player got there in all 30 games and the slow one in 29. The ones with no services, or one kind, got there once in 90. To settle as well: from year 50 nearly every careful town has all the $9,999 the game counts, so money is no test in the second half. And 99 years last 50 to 80 minutes, because a month of a big town takes 4 to 7 seconds. Run it again with `python3 tools/tune.py -n 10 -s GOAL_YEAR=99`, where the column for year 25 is then the last year.
 - **A name for the town:** on the report page, where it is now, or on the Atari as well.
 
 ## A colour version: tested and parked, 2026-12-15
