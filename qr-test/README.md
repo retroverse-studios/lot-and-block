@@ -33,7 +33,9 @@ Point the phone's camera at the screen. The link offered should be to lot-and-bl
 
 Two sprites, three copies each, make 48 dots and no more. The flickering code is 77 squares, so one frame draws half of it, in strips of 8 dots, and the next frame draws the other half. An eye sees them together, as grey on white. A camera may not: a bright screen makes it take a quick photo, which can hold one frame and little of the other.
 
-`make test` gives two QR readers the two frames blended in several shares. One reader read all eight photos with the shares at 60 and 40, seven of eight at 70 and 30, and none at 80 and 20. So a photo needs roughly a third of its light from the weaker frame. A screen or an emulator that blends frames by itself gives that every time, and a cartridge cannot tell which kind it is on.
+`make test` gives two QR readers the two frames blended in several shares. One reader read all eight photos with the shares at 60 and 40, seven of eight at 70 and 30, and none at 80 and 20. So a photo needs roughly a third of its light from the weaker frame. A cartridge cannot tell what kind of screen it is on.
+
+Blending in the screen does not always help. On 2026-12-28 Michael's phone read this code from Stella as it comes, and not with Stella's phosphor effect on. The likely reason: a phosphor glow keeps some of the light of the frame before, so a dark square, which is dark in one frame of two, never gets fully dark. Modelled with half the light kept, dark squares are at 75% of the white instead of 50%, and the readers read fewer of the uneven photos.
 
 What it would be for: a town of Lot & Block and its report, together, are 61 to 371 letters in the eleven simulated games, and this code has room for 382. That is one scan where the fine code needs two to four. A town that fills a quarter of the land needs about 5 or 6 fine codes, half the land 7 to 10, and all of it 13 or more.
 
@@ -44,6 +46,8 @@ For each code: did it read, how far away was the phone, and how bright was the w
 | Date | Screen | Fine | Tougher | Coarse | Flickering |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-27 | Stella, on two screens at 60 frames a second | Read, with no flicker, and from a long way off: the code took up about 10 to 15% of the phone's picture | Read | Read | Not made yet |
+| 2026-12-28 | Stella on a MacBook, phosphor effect off | | | | Read |
+| 2026-12-28 | The same, phosphor effect on | | | | Not read |
 
 So Lot & Block will use the fine code. A console on a television is the next thing to try it on.
 

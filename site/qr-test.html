@@ -82,9 +82,20 @@ make shot     save the pictures in shots/</code></pre>
 <td>33</td>
 <td>24 bytes. The size NUMERON uses</td>
 </tr>
+<tr>
+<td>Flickering</td>
+<td>Half the screen wide, and it shimmers</td>
+<td>77</td>
+<td>286 bytes</td>
+</tr>
 </tbody>
 </table>
 <p>Point the phone's camera at the screen. The link offered should be to lot-and-block.retroverse.studio, and opening it shows the game's page. What follows the <code>#</code> is made up, to fill the code as a real report would.</p>
+<h2 id="the-flickering-code">The flickering code</h2>
+<p>Two sprites, three copies each, make 48 dots and no more. The flickering code is 77 squares, so one frame draws half of it, in strips of 8 dots, and the next frame draws the other half. An eye sees them together, as grey on white. A camera may not: a bright screen makes it take a quick photo, which can hold one frame and little of the other.</p>
+<p><code>make test</code> gives two QR readers the two frames blended in several shares. One reader read all eight photos with the shares at 60 and 40, seven of eight at 70 and 30, and none at 80 and 20. So a photo needs roughly a third of its light from the weaker frame. A cartridge cannot tell what kind of screen it is on.</p>
+<p>Blending in the screen does not always help. On 2026-12-28 Michael's phone read this code from Stella as it comes, and not with Stella's phosphor effect on. The likely reason: a phosphor glow keeps some of the light of the frame before, so a dark square, which is dark in one frame of two, never gets fully dark. Modelled with half the light kept, dark squares are at 75% of the white instead of 50%, and the readers read fewer of the uneven photos.</p>
+<p>What it would be for: a town of Lot &amp; Block and its report, together, are 61 to 371 letters in the eleven simulated games, and this code has room for 382. That is one scan where the fine code needs two to four. A town that fills a quarter of the land needs about 5 or 6 fine codes, half the land 7 to 10, and all of it 13 or more.</p>
 <h2 id="what-to-note-down">What to note down</h2>
 <p>For each code: did it read, how far away was the phone, and how bright was the white? On a tube, a glaring white can swell over the dark squares, so try a dimmer one if a code will not read.</p>
 <table>
@@ -95,6 +106,7 @@ make shot     save the pictures in shots/</code></pre>
 <th>Fine</th>
 <th>Tougher</th>
 <th>Coarse</th>
+<th>Flickering</th>
 </tr>
 </thead>
 <tbody>
@@ -104,6 +116,23 @@ make shot     save the pictures in shots/</code></pre>
 <td>Read, with no flicker, and from a long way off: the code took up about 10 to 15% of the phone's picture</td>
 <td>Read</td>
 <td>Read</td>
+<td>Not made yet</td>
+</tr>
+<tr>
+<td>2026-12-28</td>
+<td>Stella on a MacBook, phosphor effect off</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Read</td>
+</tr>
+<tr>
+<td>2026-12-28</td>
+<td>The same, phosphor effect on</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Not read</td>
 </tr>
 </tbody>
 </table>
