@@ -1,6 +1,6 @@
 ; The QR test: can a phone read a code drawn with sprites?
 ;
-; Fire steps through three codes. Up and down make the white brighter and
+; Fire steps through four codes. Up and down make the white brighter and
 ; dimmer, because a glaring white can swell over the dark squares on a tube.
 ; A plain 4K cartridge. The codes are made by tools/qr.py.
 ;
@@ -8,6 +8,10 @@
 ; lines high. They are the two players, three copies of each side by side,
 ; with new shapes stored as the beam crosses: 48 dots, steady, every frame.
 ; The method is the 2600 scene's, many years old.
+;
+; The flickering code is 77 squares across, of the same size. Its 80 dots are
+; ten strips. The copies stand further apart, so one frame draws strips 0, 2,
+; 4, 6 and 8, and the next draws the five between them.
 
         processor 6502
         include "vcs.h"
@@ -15,19 +19,21 @@
 FINE_LINES   = 90               ; 45 squares, two lines each
 COARSE_ROWS  = 33
 COARSE_LINES = 5
-CODES        = 3
+CODES        = 4
+FLICK_ROWS   = 77               ; two lines each
 WHITES       = 5
 MARK_GAP     = 24               ; light lines between a fine code and its mark
 MARK_LINES   = 6
 
         seg.u vars
         org $80
-which   ds 1                    ; the code on show, 0 to 2
+which   ds 1                    ; the code on show, 0 to 3
 white   ds 1                    ; and how bright its light squares are
 fire0   ds 1                    ; the button and the stick a frame ago
 stick0  ds 1
 line    ds 1
 hold    ds 1
+odd     ds 1                    ; counts frames: the flickering code's half
 ptr     ds 12                   ; the fine code's six strips
 
         seg code
@@ -46,25 +52,7 @@ Start   sei
         lda #$F0
         sta stick0
 
-; The players, side by side in the middle: 48 dots from dot 56.
-        sta WSYNC
-        ldx #6                  ; 2
-.wait   dex                     ; 5 a turn, less 1: 29
-        bne .wait               ; 31
-        nop                     ; 33
-        nop                     ; 35
-        nop                     ; 37
-        sta RESP0               ; 40
-        sta RESP1               ; 43
-        lda #$10
-        sta HMP0
-        lda #$20
-        sta HMP1
-        sta WSYNC
-        sta HMOVE
-        lda #3                  ; three copies of each, close together
-        sta NUSIZ0
-        sta NUSIZ1
+        lda #3
         sta VDELP0
         sta VDELP1
 
@@ -121,10 +109,32 @@ Frame   lda #2
         sta COLUPF
         sta CTRLPF
 
-        ldx which               ; the six strips' addresses
-        cpx #2
-        beq .wait37
-        lda PtrsAt,x
+        inc odd
+        lda which               ; where the players stand, and how far apart
+        asl
+        tay                     ; 0 and 2: the fine codes
+        cpy #6
+        bne .place
+        lda odd
+        and #1
+        beq .place
+        ldy #8                  ; the flickering code's other half
+.place  sty hold
+        ldx #0
+        lda PlaceAt,y
+        jsr Place
+        ldy hold
+        inx
+        lda PlaceAt+1,y
+        jsr Place
+        sta WSYNC
+        sta HMOVE
+        ldy hold
+        lda Copies,y
+        sta NUSIZ0
+        sta NUSIZ1
+        lda PtrsAt,y            ; the strips' addresses
+        bmi .wait37
         tay
         ldx #0
 .ptrs   lda Ptrs,y
@@ -141,8 +151,10 @@ Frame   lda #2
 
         lda which
         cmp #2
-        bne Fine
+        bcc Fine
+        bne .flick
         jmp Coarse
+.flick  jmp Flicker
 
 ;--------------------------------------------------------------- a fine code
 FINE_TOP = (192-FINE_LINES)/2
@@ -249,6 +261,57 @@ Coarse  ldx #COARSE_TOP-1
         dex
         bne .cfoot
 
+        jmp Over
+
+;--------------------------------------------------------------- the flickering code
+FLICK_TOP = (192-FLICK_ROWS*2)/2
+Flicker ldx #FLICK_TOP-1
+.qtop   sta WSYNC
+        dex
+        bne .qtop
+        ldy #FLICK_ROWS-1
+        jmp .qloop
+        align 256
+        MAC FLICK_LINE          ; five strips, 16 dots apart, and an empty sixth
+        sta WSYNC
+        lda (ptr),y             ; 5
+        sta GRP0                ; 8
+        lda (ptr+2),y           ; 13
+        sta GRP1                ; 16
+        lda (ptr+4),y           ; 21
+        sta GRP0                ; 24
+        lda (ptr+8),y           ; 29
+        tax                     ; 31
+        lda (ptr+6),y           ; 36
+        nop                     ; 38
+        nop                     ; 40
+        sta GRP1                ; 43, the third strip: 42 to 46 will do for both halves
+        lda #0                  ; 45
+        stx GRP0                ; 48, the fourth: 47 to 51
+        nop                     ; 50
+        nop                     ; 52
+        sta GRP1                ; 55, the fifth: 53 to 57
+        nop                     ; 57
+        sta GRP0                ; 60, and nothing after it: 58 to 62
+        ENDM
+.qloop  FLICK_LINE
+        FLICK_LINE
+        dey                     ; 62
+        bpl .qloop              ; 65
+        IF (>.qloop) != (>*)
+            ECHO "the flicker loop crosses a page"
+            ERR
+        ENDIF
+        sta WSYNC
+        lda #0
+        sta GRP0
+        sta GRP1
+        sta GRP0
+        ldx #192-FLICK_TOP-FLICK_ROWS*2
+.qfoot  sta WSYNC
+        dex
+        bne .qfoot
+
 Over    lda #2
         sta VBLANK
         ldx #31
@@ -259,9 +322,31 @@ Over    lda #2
 
 Whites  .byte $0E,$0C,$0A,$08,$06
 Marks   .byte %10000000,%01000000
-PtrsAt  .byte 0,12
+; For the fine code, the tougher one, the coarse one, and the two halves of the
+; flickering one: the dots the players stand at (3 less, which Place adds), the
+; copies, and the strips.
+PlaceAt .byte 53,61, 53,61, 53,61, 37,53, 45,61
+Copies  .byte 3,0, 3,0, 0,0, 6,0, 6
+PtrsAt  .byte 0,0, 12,0, $80,0, 24,0, 36
 Ptrs    .word Fine0,Fine1,Fine2,Fine3,Fine4,Fine5
         .word Tough0,Tough1,Tough2,Tough3,Tough4,Tough5
+        .word Flick0,Flick2,Flick4,Flick6,Flick8,Flick8
+        .word Flick1,Flick3,Flick5,Flick7,Flick9,Flick9
+
+; Stand player X at dot A + 3, once HMOVE is struck.
+        align 256
+Place   sta WSYNC
+        sec
+.div    sbc #15
+        bcs .div
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta HMP0,x
+        sta RESP0,x
+        rts
 
         include "codes.inc"
         ECHO "QR test:", [$FFFA - *]d, "bytes free"

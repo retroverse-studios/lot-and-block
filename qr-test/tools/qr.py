@@ -2,11 +2,12 @@
 
     python3 tools/qr.py OUT_DIR       writes codes.inc and links.txt
 
-Three codes, all of links to the game's own page:
+Four codes, all of links to the game's own page:
 
   fine      version 7, 45 squares across, correction level L: the most room
   tougher   the same size at level M: less room, and more of it can be hidden
   coarse    version 4, 33 squares, level M: what NUMERON shows today
+  flicker   version 15, 77 squares, level M: half of it in each frame
 
 Grown from NUMERON's tools/qr.py, which holds versions 3 and 4 only. The link
 is in two pieces, as there: the site in capitals, which pack small, and then
@@ -23,7 +24,8 @@ LEVEL = {"L": 0b01, "M": 0b00}
 # across, the middles of the small eyes, data bytes in each block, correction bytes a block
 SIZES = {(4, "M"): (33, (6, 26), (32, 32), 18),
          (7, "L"): (45, (6, 22, 38), (78, 78), 20),
-         (7, "M"): (45, (6, 22, 38), (31, 31, 31, 31), 18)}
+         (7, "M"): (45, (6, 22, 38), (31, 31, 31, 31), 18),
+         (15, "M"): (77, (6, 26, 48, 70), (41,) * 5 + (42,) * 5, 24)}
 
 EXP = [1]
 for _ in range(254):
@@ -51,21 +53,21 @@ def number(n, bits):
     return f"{n:0{bits}b}"
 
 
-def alnum(s):
-    out = "0010" + number(len(s), 9)
+def alnum(s, kind=(7, "L")):
+    out = "0010" + number(len(s), 9 if kind[0] < 10 else 11)
     for i in range(0, len(s), 2):
         p = [ALNUM.index(c) for c in s[i:i + 2]]
         out += number(p[0] * 45 + p[1], 11) if len(p) == 2 else number(p[0], 6)
     return out
 
 
-def octets(s):
-    return "0100" + number(len(s), 8) + "".join(number(ord(c), 8) for c in s)
+def octets(s, kind=(7, "L")):
+    return "0100" + number(len(s), 8 if kind[0] < 10 else 16) + "".join(number(ord(c), 8) for c in s)
 
 
 def room(kind):
     """How many letters fit after the #."""
-    return (sum(SIZES[kind][2]) * 8 - len(alnum(SITE)) - 12) // 8 - 1
+    return (sum(SIZES[kind][2]) * 8 - len(alnum(SITE, kind)) - len(octets("", kind))) // 8 - 1
 
 
 def bch(value, bits, poly):
@@ -138,8 +140,8 @@ def message(name, kind):
     return name + "".join(rng.choice(SAFE) for _ in range(room(kind) - len(name)))
 
 
-CODES = [("Fine", (7, "L"), "FINE-"), ("Tough", (7, "M"), "TOUGHER-"), ("Coarse", (4, "M"), "COARSE-")]
-FINE_AT = 1                                     # the code's first square in the 48 dots
+CODES = [("Fine", (7, "L"), "FINE-"), ("Tough", (7, "M"), "TOUGHER-"), ("Coarse", (4, "M"), "COARSE-"), ("Flick", (15, "M"), "FLICKER-")]
+FINE_AT = 1                                     # the code's first square in the 48 dots, or in the flickering code's 80
 
 
 def link(name, kind):
@@ -147,7 +149,7 @@ def link(name, kind):
 
 
 def squares(name, kind):
-    return code(kind, alnum(SITE) + octets("#" + message(name, kind)))
+    return code(kind, alnum(SITE, kind) + octets("#" + message(name, kind), kind))
 
 
 def sprites(rows):
@@ -157,6 +159,16 @@ def sprites(rows):
         line = [False] * FINE_AT + row + [False] * (48 - FINE_AT - len(row))
         for s in range(6):
             out[s] += [sum(0x80 >> i for i in range(8) if line[s * 8 + i])] * 2
+    return out
+
+
+def columns(rows):
+    """Ten strips of 8 dots, from the bottom row up, each row once. The even strips are one frame and the odd ones the next."""
+    out = [[] for _ in range(10)]
+    for row in reversed(rows):
+        line = [False] * FINE_AT + row + [False] * (80 - FINE_AT - len(row))
+        for s in range(10):
+            out[s].append(sum(0x80 >> i for i in range(8) if line[s * 8 + i]))
     return out
 
 
@@ -181,7 +193,7 @@ def main(out):
         for label, kind, name in CODES:
             rows = squares(name, kind)
             t.write(link(name, kind) + "\n")
-            for i, strip in enumerate((playfield if kind[0] == 4 else sprites)(rows)):
+            for i, strip in enumerate({4: playfield, 7: sprites, 15: columns}[kind[0]](rows)):
                 f.write(f"        IF (* & $FF) + {len(strip)} > $100\n        align 256\n        ENDIF\n{label}{i}\n")
                 for j in range(0, len(strip), 16):
                     f.write("        .byte " + ",".join(str(v) for v in strip[j:j + 16]) + "\n")
