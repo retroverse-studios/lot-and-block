@@ -22,15 +22,12 @@ B_TEXT_TICKS    = TEXT_TICKS+10 ; half a line of text made of several pieces
 B_CARD_TICKS    = 29            ; a piece of the report card: 26.3 ticks at most, measured the same way
 B_SVC_TICKS     = 29            ; a service's step, from where the rules know the lot is one: 28.2 ticks in all for a hospital that
                                 ; changes rank and serves all eight rows of blocks, and 2.4 of them are behind it by then
-B_YEAR_TICKS    = 40            ; keeping a year's numbers: 32 ticks at most, measured
+B_YEAR_TICKS    = 44            ; keeping a year's numbers: 36 ticks at most, measured
 B_CAR_TICKS     = 21            ; a car's move: 17.6 ticks at most, measured in the test
 
 ; Called once when the room is entered. The picture is already clear.
         SUBROUTINE
 BlockInit
-        ldx #S_HOLD             ; RESET is not held yet, NEW TOWN says NO, and no year is kept
-        ldy #S_CHFIN+1
-        jsr StatZero
         lda #START_BX
         sta BX
         lda #START_BY
@@ -133,18 +130,19 @@ BlockWork
         jmp .units
 .map    cmp #FIN_FIRST
         bcc .survey
-        cmp #FIN_SHOWN          ; the final grade's screen is the office's too
+        cmp #FIN_SHOWN          ; the final grade's screen is keep.inc's
         beq .done
         cmp #CH_SHOWN
         beq .done
         TIME_LEFT B_CARD_TICKS
         bcc .done
         ldx #1
-        lda CARD                ; and the charts the slice's after it
+        lda CARD                ; and the charts are years.inc's
         cmp #CH_FIRST
-        lda #SL_OFFICE
-        adc #0
-        jsr FarCall
+        lda #SL_KEEP
+        bcc .far1
+        lda #SL_YEARS
+.far1   jsr FarCall
         jmp .units
 .survey cmp #MAP_SHOWN          ; the survey map the same way
         beq .done
@@ -210,11 +208,11 @@ BlockWork
         lda SWX                 ; a new month waits for the last to be long enough
         ora SWY
         bne .going
-.year   ; first, a year that has just ended is kept (years.inc)
+.year   ; first, a year that has just ended is kept (keep.inc)
         TIME_LEFT B_YEAR_TICKS
         bcc .out
-        ldx #2
-        lda #SL_YEARS
+        ldx #0
+        lda #SL_KEEP
         jsr FarCall
         bcs .bust               ; bankrupt: no further
         lda MCLK
@@ -257,19 +255,17 @@ BlockWork
         bne .out
         lda #END_FIRST
         jmp BlockOpen
-; As years 5 and 15 start a picture of the town is taken, for the final
+; As two of the years start a picture of the town is taken, for the final
 ; grade's screen: the town waits about a second. (It is asked at a step, in
 ; the step's own time: asked before the time was looked at, a city's year end
 ; ran a line long.)
-.snapq  lda YEAR
-        cmp #SNAP_Y1
-        beq .snap
-        cmp #SNAP_Y2
+.snapq  ldx #S_SNAP             ; the year the next is due
+        jsr StatRd
+        cmp YEAR
         bne .rule
-.snap   ldx #2
-        lda #SL_OFFICE
+        ldx #2
+        lda #SL_KEEP
         jsr FarCall
-        bcc .rule
         lda #255                ; the month's wait is over, and stays so
         sta MCLK
         bne .out

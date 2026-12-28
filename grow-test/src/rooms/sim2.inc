@@ -176,10 +176,12 @@ SimRerank
         tya
         jmp StatWr
 
-; SimFinal: the final grade, a month into year GOAL_YEAR, by the focus
+; SimFinal: the final grade, a month into the goal's year, by the focus
 ; chosen on the title screen. It is given once, kept as grade + 1, and is
 ; the news.
-;   MONEY      by the funds: FinalLo and FinalHi are the least for A to D
+;   MONEY      by the funds: FinalLo and FinalHi are the least for A to D,
+;              the funds, or in a game of 10 years what the last year
+;              made, its tax less its upkeep
 ;   LEARNING   the schools' subject, and F in debt
 ;   LEISURE    the parks' subject, and F in debt
 ;   ALL ROUND  the worst of the year's grade and the four subjects
@@ -189,8 +191,9 @@ SimFinal
         ldx #S_FINAL
         jsr StatRd
         cmp #0
-        bne .out
-        ldx #S_FOCUS
+        beq .give
+        rts
+.give   ldx #S_FOCUS
         jsr StatRd
         cmp #0
         beq .money
@@ -221,16 +224,48 @@ SimFinal
         bcs .next
         lda T
         bpl .store
-.money  ldx #0
-.m      lda FUNDS
-        cmp FinalLo,x
+.money  ldx #S_TERM
+        jsr StatRd
+        tax
+        lda FinalAt,x
+        sta T
+        bne .held
+        ldx #S_KEEP
+        jsr StatRd
+        sta DIG
+        inx
+        jsr StatRd
+        sta DIG+1
+        ldx #S_TAX
+        jsr StatRd
+        sec
+        sbc DIG
+        sta DIG
+        inx
+        jsr StatRd
+        sbc DIG+1
+        sta DIG+1
+        bcc .poor               ; it lost money,
+        lda DEBT                ; or owes some: an F
+        beq .sum
+.poor   lda #4
+        bne .store
+.held   lda FUNDS
+        sta DIG
         lda FUNDS+1
+        sta DIG+1
+.sum    ldx T
+.m      lda DIG
+        cmp FinalLo,x
+        lda DIG+1
         sbc FinalHi,x
         bcs .got
         inx
-        cpx #4
+        lda FinalLo,x           ; (0 after the four)
         bne .m
 .got    txa
+        sec
+        sbc T
 .store  clc
         adc #1
         ldx #S_FINAL
@@ -506,16 +541,23 @@ SimYear lda #0
 .luck   tya
         ldx #S_LUCK
         jsr StatWr
-        ldx #S_WON              ; the goal: a city. The year it became one is kept
+        ldx #S_WON              ; the goal: so many people. The year it was met is kept
         jsr StatRd
         cmp #0
         bne .goal
-        lda POP+1
-        bne .city
+        ldx #S_GOALL
+        jsr StatRd
+        sta DIG
+        inx
+        jsr StatRd
+        cmp POP+1
+        bcc .city
+        bne .goal
         lda POP
-        cmp #RANK_CITY
+        cmp DIG
         bcc .goal
 .city   lda YEAR
+        ldx #S_WON
         jsr StatWr
 .goal   ldx #5                  ; this year's end is the next one's year before
 .kept   lda POP,x

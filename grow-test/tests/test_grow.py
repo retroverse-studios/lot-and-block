@@ -90,11 +90,12 @@ def on_screen(lab):
     return lit, colours
 
 
-TITLE = ["> LEVEL     NORMAL $2000", "  FOCUS     MONEY       ", "  LAND      RIVER BEND  ", "  PICTURE   SOLID       "]
+TITLE_AT = (47, 53, 59, 65, 72)
+TITLE = ["> LEVEL     NORMAL $2000", "  YEARS     25 GOAL  200", "  FOCUS     MONEY       ", "  LAND      RIVER BEND  ", "  PICTURE   SOLID       "]
 
 
 def title_text(lab):
-    return [lab.text(row, G) for row in (48, 56, 64, 72)]
+    return [lab.text(row, G) for row in TITLE_AT]
 
 
 def start(lab, *pushes):
@@ -105,6 +106,11 @@ def start(lab, *pushes):
         lab.press(stick)
     lab.press(fire=True)
     return laid_out(lab)
+
+
+def term_of(lab):
+    """How long the game is: 0 to 3, 10, 25, 50 or 99 years."""
+    return lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_TERM"]]
 
 
 def leave_town(lab):
@@ -186,7 +192,7 @@ def kept_years(lab):
     """The years the cartridge has kept, as the model's Town.hist has them."""
     one, two = (lab.m.e3ram[lab.sym["RAM_SNAP"] + b][STATS:] for b in (0, 1))
     n = lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_HISTN"]]
-    Y = town.GOAL_YEAR
+    Y = town.BARS
     out = []
     for i in range(n):
         a, b = [one[k * Y + i] for k in range(8)], [two[k * Y + i] for k in range(7)]
@@ -198,7 +204,7 @@ def kept_years(lab):
 
 def poke_years(lab, hist):
     """Years for the charts to show, and the tops the cartridge would have chosen for them."""
-    Y = town.GOAL_YEAR
+    Y = town.BARS
     for i, y in enumerate(hist):
         words = [v for name in ("pop", "shops", "works", "funds") for v in (y[name] & 255, y[name] >> 8)]
         for k, v in enumerate(words):
@@ -208,7 +214,7 @@ def poke_years(lab, hist):
             lab.m.e3ram[lab.sym["RAM_SNAP"] + 1][STATS + k * Y + i] = v
     kept = lab.m.e3ram[RAM_WORLD]
     kept[STATS + lab.sym["S_HISTN"]] = len(hist)
-    kept[STATS + lab.sym["S_PTOP"]] = town.PEOPLE_TOPS.index(town.chart_top(0, hist))
+    kept[STATS + lab.sym["S_PTOP"]] = town.PEOPLE_TOPS.index(town.chart_top(0, hist, term_of(lab)))
     kept[STATS + lab.sym["S_MTOP"]] = town.MONEY_TOPS.index(town.chart_top(1, hist))
 
 
@@ -218,11 +224,12 @@ def letters_dots(text, row):
 
 def chart_ok(lab, page, hist):
     """Is the page on the screen the model's, dot for dot?"""
-    want = town.chart_dots(page, hist)
-    for row, line in town.CHART_TEXT[page]:
+    term = term_of(lab)
+    want = town.chart_dots(page, hist, term)
+    for row, line in town.chart_text(page, term):
         want |= letters_dots(line, row)
     if page < 2:
-        want |= letters_dots(town.chart_top(page, hist)[1], town.PLOT_BASE - town.PLOT_ROWS + 1)
+        want |= letters_dots(town.chart_top(page, hist, term)[1], town.PLOT_BASE - town.PLOT_ROWS + 1)
     return lab.picture() == want
 
 
@@ -237,16 +244,24 @@ def chart_wait(lab):
     return lab.n - first
 
 
-def years(r):
+def years(r, term=town.TERM_25):
     """Every year is kept as it ends, the same as the model keeps it. The
     town skips to its last month each year, or every third year to its tenth,
     when the subjects are counted, and the model with it. So the 25 years take
-    about 40 passes over the world and not 300."""
+    about 40 passes over the world and not 300. In the other lengths of game
+    the goal is a new number every year, near the town's people, to try both
+    halves of the sum."""
+    last_year, goal, step, snaps = town.TERMS[term]
     lab = Lab(ROM, SYM)
-    start(lab)
+    start(lab, *([] if term == town.TERM_25 else "DL" if term < town.TERM_25 else "D" + "R" * (term - town.TERM_25)))
+    S = lambda n: lab.m.e3ram[RAM_WORLD][STATS + lab.sym[n]]
+    r.append(([S(n) for n in ("S_TERM", "S_GOALL", "S_GOALH", "S_STEP", "S_NEXTY", "S_SNAP", "S_SY1", "S_SY2", "S_GOALY")]
+              == [term, goal & 255, goal >> 8, step, step, snaps[0], *snaps, last_year], f"{last_year} years, chosen on the title, for {goal} people"))
     w = town.world()
-    for bx in range(3, 6):
-        for by in range(2, 5):
+    small = term > town.TERM_25                 # a long game: a smaller town, for the test's time
+    rng, wins, shots = random.Random(term), [], []
+    for bx in range(3, 5 if small else 6):
+        for by in range(2, 4 if small else 5):
             for x in range(bx * 12, bx * 12 + 12):
                 for y in range(by * 8, by * 8 + 8):
                     if w[y][x] == town.WATER:
@@ -258,12 +273,12 @@ def years(r):
     for k, kind in enumerate((town.PARK, town.SCHOOL, town.HEALTH, town.POWER, town.POWER, town.POWER, town.POWER, town.POWER, town.POWER)):
         w[27][49 + k] = kind
     poke_world(lab, w)
-    t = town.Town(w)
+    t = town.Town(w, term=term)
     t.x, t.y = lab.z("SWX"), lab.z("SWY")
     z = lambda n: lab.sym[n] & 0x7F
     lab.m.ram[z("SPEED")] = 0
     bad, last = [], None
-    while lab.z("YEAR") <= town.GOAL_YEAR and lab.n < 30000:
+    while lab.z("YEAR") <= last_year and lab.n < 60000:
         lab.frame()
         now = (lab.z("YEAR"), lab.z("MON"), lab.z("SWX"), lab.z("SWY"))
         for _ in range(town.WW * town.WH * 2):
@@ -280,21 +295,44 @@ def years(r):
                 bad.append((last, "worlds differ"))
             if kept_years(lab) != t.hist:
                 bad.append((last, "years differ", kept_years(lab)[-1:], t.hist[-1:]))
+            if S("S_WON") != t.won:
+                bad.append((last, "goal differs", S("S_WON"), t.won))
+            if last in snaps:
+                got, want = town.snap_dots(lab.m.e3ram[9 + snaps.index(last)]), town.map_dots(t.w)
+                shots.append(len(got ^ want) < 4 and S("S_SNAPN") == snaps.index(last) + 1)     # (a lot may have changed since)
+                if not shots[-1]:
+                    bad.append((last, "picture differs", len(got ^ want), len(want), S("S_SNAPN")))
+            if term != town.TERM_25 and last < last_year:
+                wins.append(t.won)
+                t.won, t.goal = 0, max(1, t.pop + rng.choice([-300, -2, -1, 0, 0, 1, 2, 300]))
+                if last == last_year - 1:
+                    t.goal = goal
+                lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_WON"]] = 0
+                lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_GOALL"]], lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_GOALH"]] = t.goal & 255, t.goal >> 8
             if last == 10:                                              # a few hard years
                 lab.m.ram[z("RATE")] = t.rate = 0
             if last == 13:
                 lab.m.ram[z("RATE")] = t.rate = 5
-            if last < town.GOAL_YEAR:
-                lab.m.ram[z("MON")] = t.mon = 9 if last % 3 == 1 else 11
-        if lab.z("YEAR") == town.GOAL_YEAR and lab.z("MON") == 1:
+            if last < last_year:
+                lab.m.ram[z("MON")] = t.mon = 9 if last % (3 if term < 2 else 9) == 1 else 11
+        if lab.z("YEAR") == last_year and lab.z("MON") == 1:
             break
     h = t.hist
-    r.append((not bad and len(h) == town.GOAL_YEAR and kept_years(lab) == h, f"25 years, each kept as it ends and the same as the model's: people "
+    r.append((not bad and len(h) == min(last_year, town.BARS) and kept_years(lab) == h and all(shots) and len(shots) == 2, f"{last_year} years, each kept as it ends and the same as the model's: people "
               f"{h[0]['pop']} to {h[-1]['pop']}, funds {min(y['funds'] for y in h)} to {max(y['funds'] for y in h)}, {sum(y['fires'] for y in h)} fires, "
               f"{sum(y['flood'] > 0 for y in h)} floods, {sum(y['luck'] > 0 for y in h)} windfalls, {sum(y['loss'] for y in h)} losses" + (f"; NOT: {bad[:2]}" if bad else "")))
 
+    if term != town.TERM_25:
+        r.append((0 in wins and any(wins) and not bad, f"the goal, a new one each year for the test: met in {sum(w > 0 for w in wins)} years of {len(wins)}, the model's every time"))
+        same = []
+        for s in range(4):                      # the final grade's screens
+            while not (lab.z("CARD") == lab.sym["FIN_SHOWN"] and S("S_SLIDE") == s) and lab.n < 90000:
+                lab.frame()
+            same.append(all(lab.text(row, G) == line for row, line in town.final_text(s, S("S_FINAL") - 1, 0, term).items()))
+        grade = t.final_grade()
+        r.append((all(same) and S("S_FINAL") - 1 == grade, f"a month into year {last_year} the final grade, {town.GRADES[grade]} for ${t.funds}, and then the town in years {snaps[0]}, {snaps[1]} and {last_year}"))
+
     # and the charts of them, after the final grade's screens
-    S = lambda n: lab.m.e3ram[RAM_WORLD][STATS + lab.sym[n]]
     ok, took = [], []
     for page in range(3):
         first = lab.n
@@ -307,12 +345,55 @@ def years(r):
     r.append((all(ok), f"three charts of them, dot for dot ({ok}); from one to the next {took[1]} and {took[2]} frames"))
     code_wait(lab)
     text = letters.pack(report_of(lab))
-    r.append((code_ok(lab, text) and len(text) == 124, "after them the town as a code, square for square the model's: " + text[:20] + "..."))
+    r.append((code_ok(lab, text) and (len(text) == 124 or len(h) < town.BARS), "after them the town as a code, square for square the model's: " + text[:20] + "..."))
     first = lab.n
     while not (lab.z("CARD") == lab.sym["FIN_SHOWN"] and S("S_SLIDE") == 0) and lab.n - first < 2500:
         lab.frame()
     r.append((lab.text(24, G) == town.FIN_SLIDES[0][1][1], "then the final grade comes round again"))
+    if term != town.TERM_25:                    # the office and the card, and the title after RESET
+        lab.press(fire=True)
+        lab.frames(120)
+        for _ in range(town.T_OFFICE):
+            lab.press(select=True)
+        lab.press(fire=True)
+        lab.frames(60)
+        office = lab.text(56, G)
+        lab.press("D"); lab.frames(20)
+        lab.press(fire=True)
+        lab.frames(80)
+        t.won = S("S_WON")
+        card, want = [lab.text(row, G) for row in range(0, 80, 8)], t.card()
+        got = next((x for x in card if "YR" in x), "")
+        wants = [got == next(x for x in want if "YR" in x)]
+        for won, year in ((0, last_year - 1), (last_year - 1, last_year - 1), (0, last_year)):      # still to be met, met, and missed
+            lab.press(fire=True); lab.frames(120)
+            lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_WON"]], lab.m.ram[z("YEAR")] = won, year
+            lab.m.ram[z("MON")] = 1             # and no year end on the way
+            lab.m.ram[z("SPEED")] = 200
+            t.won, t.year = won, year
+            lab.press(fire=True); lab.frames(60)
+            lab.press("D"); lab.frames(20)
+            lab.press(fire=True); lab.frames(80)
+            line = next(x for x in t.card() if "YR" in x)
+            wants.append(lab.text(8, G)[12:] == line[12:])           # (the town lives on, so its rank may have changed)
+            got += " / " + (line if wants[-1] else f"{line!r} NOT {lab.text(8, G)!r}")
+        r.append((office.endswith(f"FINAL {town.GRADES[grade]}") and all(wants), f"the office ({office.strip()!r}) and the report card: {got}" + ("" if all(wants) else f"; NOT {wants}")))
+        leave_town(lab)
+        lab.frames(60)
+        r.append((title_text(lab)[1] == f"  YEARS     {last_year} GOAL {goal:4d}", "after RESET the title still says so"))
     lab.finish(r)
+
+
+def years_10(r):
+    years(r, 0)
+
+
+def years_50(r):
+    years(r, 2)
+
+
+def years_99(r):
+    years(r, 3)
 
 
 def windfalls(r):
@@ -425,7 +506,10 @@ def charts(r):
             [year(2000, 9999), year(0, 0), year(1, 1), year(50, 250), year(51, 251), year(200, 8000)], [year(rng.randrange(10000), rng.randrange(10000)) for _ in range(25)],
             [year(200, 1000)] * 25]
     wrong, took, tops = [], [], set()
-    for k, hist in enumerate(sets):
+    sets = [(town.TERM_25, h) for h in sets] + [(0, sets[2][:10]), (0, [year(8 * i + 7, 90 * i) for i in range(10)]), (2, sets[2]), (2, [year(80 * i, 300 * i) for i in range(25)]),
+                                                (3, sets[4]), (3, [year(40 * i, 9999) for i in range(20)]), (3, [year(100 * i, 0) for i in range(25)]), (town.TERM_25, sets[-1])]
+    for k, (term, hist) in enumerate(sets):
+        lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_TERM"]] = term
         poke_years(lab, hist)
         for page in (1, 2, 0) if k % 2 else (2, 1, 0):
             n = S("S_CHART")
@@ -436,8 +520,8 @@ def charts(r):
                     took.append(chart_wait(lab))
             if not chart_ok(lab, page, hist):
                 wrong.append((k, page))
-            tops.add(town.chart_top(page, hist)[1].strip() if page < 2 else "")
-    r.append((not wrong, f"made-up years of every size, all dot for dot the model's, with tops of {', '.join(sorted(tops - {''}, key=lambda t: (t[0] == '$', len(t), t)))}"
+            tops.add(town.chart_top(page, hist, term)[1].strip() if page < 2 else "")
+    r.append((not wrong, f"made-up years of every size and every length of game, all dot for dot the model's, with tops of {', '.join(sorted(tops - {''}, key=lambda t: (t[0] == '$', len(t), t)))}"
               + (f"; NOT: {wrong}" if wrong else "")))
     r.append((max(took) < 420, f"a chart is drawn in {min(took)} to {max(took)} frames"))
     lab.press("L")
@@ -445,7 +529,7 @@ def charts(r):
     back = lab.text(0, G)
     lab.press("L"); code_wait(lab)
     lab.press("L"); chart_wait(lab)
-    r.append((back == top and S("S_CHART") == 2 and chart_ok(lab, 2, sets[-1]), "left of the first chart is the report card, then the page for a phone, then the last chart"))
+    r.append((back == top and S("S_CHART") == 2 and chart_ok(lab, 2, sets[-1][1]), "left of the first chart is the report card, then the page for a phone, then the last chart"))
     at = (lab.z("SWX"), lab.z("SWY"))
     lab.frames(300)
     r.append(((lab.z("SWX"), lab.z("SWY")) == at and S("S_CHART") == 2, "it stays until the stick or fire, and the town waits"))
@@ -460,7 +544,7 @@ def report_of(lab):
     S = lambda n, i=0: lab.m.e3ram[RAM_WORLD][STATS + lab.sym[n] + i]
     word = lambda n: lab.z(n) + 256 * lab.z(n, 1)
     land = S("S_LAND")
-    return dict(chance=S("S_CHANCE"), land=land, number=S("S_LNUM") if land == town.L_RANDOM else 0, level=S("S_LEVEL"), focus=S("S_FOCUS"), bankrupt=int(lab.z("DEBT") > 1),
+    return dict(term=S("S_TERM"), chance=S("S_CHANCE"), land=land, number=S("S_LNUM") if land == town.L_RANDOM else 0, level=S("S_LEVEL"), focus=S("S_FOCUS"), bankrupt=int(lab.z("DEBT") > 1),
                 year=lab.z("YEAR"), city=S("S_WON"), final=S("S_FINAL") - 1 if S("S_FINAL") else None, people=word("POP"), money=word("FUNDS"), years=kept_years(lab))
 
 
@@ -526,7 +610,7 @@ def sends(r):
         most = (255, 256, 511, 1000, 1023, 2047, 9999, 300, 5000, 9999, 255, 4096)[k]
         poke_years(lab, [year(rng.randrange(most + 1), rng.randrange(most + 1)) for _ in range(n - 1)] + [year(most, most)])
         stat = lab.m.e3ram[RAM_WORLD]
-        for name, v in (("S_CHANCE", rng.randrange(256)), ("S_LAND", k % 6), ("S_LNUM", rng.randrange(256)), ("S_LEVEL", k % 3), ("S_FOCUS", k % 4),
+        for name, v in (("S_TERM", 0 if n < 11 and k % 2 else 1 + k % 3), ("S_CHANCE", rng.randrange(256)), ("S_LAND", k % 6), ("S_LNUM", rng.randrange(256)), ("S_LEVEL", k % 3), ("S_FOCUS", k % 4),
                         ("S_WON", rng.choice([0, n])), ("S_FINAL", rng.randrange(6) if n == 25 else 0)):
             stat[STATS + lab.sym[name]] = v
         for name, v in (("YEAR", n if k % 2 else 255), ("DEBT", k % 3), ("POP", rng.randrange(256)), ("FUNDS", rng.randrange(256))):
@@ -765,6 +849,7 @@ def bankrupt(r):
         poke(YEAR=year, DEBT=2, MSG=200, NETS=1)
         lab.m.ram[lab.sym["TD"] & 0x7F] |= 0x3F
         stat[STATS + lab.sym["S_HISTN"]] = min(year - 1, town.GOAL_YEAR)
+        stat[STATS + lab.sym["S_NEXTY"]] = year if year <= town.GOAL_YEAR else 0
 
     go_bust(2)
     lab.frames(60)
@@ -811,48 +896,63 @@ def the_town(r):
     text = {d for d in lab.picture() if d[1] >= town.TITLE_ROWS}
     r.append((lab.z("room") == 0 and got == town.title_dots() | text, "the title: the name over a street, dot for dot as it is sent to the TV"))
     sun = town.sunset(town.SUNSET)
-    r.append((all(cols.get(y) == {c} for y, c in enumerate(sun)) and all(cols[y] == {lab.sym["TEXT_COL"]} for y in range(48, 80)),
+    r.append((all(cols.get(y) == {c} for y, c in enumerate(sun)) and all(cols[y] == {lab.sym["TEXT_COL"]} for y in range(47, 80)),
               f"each row of it in its own colour, {len(set(sun))} of them, and the choices in the text's"))
-    lab.press("D"); lab.press("D"); lab.press("D"); lab.press("R"); lab.frames(6)
+    for stick in "DDDDR":
+        lab.press(stick)
+    lab.frames(6)
     got, cols2 = on_screen(lab)
     text = {d for d in lab.picture() if d[1] >= town.TITLE_ROWS}
     r.append((lab.z("flicker") == 0 and got == town.title_dots() | text and cols2 == cols, "and the same in scanlines"))
-    lab.press("R"); lab.press("U"); lab.press("U"); lab.press("U"); lab.frames(6)
+    for stick in "RUUUU":
+        lab.press(stick)
+    lab.frames(6)
     r.append((title_text(lab) == TITLE and lab.z("flicker") == 1, f"under it: {' / '.join(' '.join(x.split()) for x in title_text(lab))}"))
     lab.press("R"); lab.frames(6)
-    hard = lab.text(48, G)
+    hard = lab.text(47, G)
     lab.press("R"); lab.frames(6)
-    still = lab.text(48, G)
+    still = lab.text(47, G)
     lab.press("L"); lab.press("L"); lab.press("L"); lab.frames(6)
-    easy = lab.text(48, G)
+    easy = lab.text(47, G)
     lab.press("R"); lab.frames(6)
     r.append((hard == still == "> LEVEL     HARD   $1500" and easy == "> LEVEL     EASY   $3000" and title_text(lab) == TITLE,
               f"left and right choose the level: {hard[12:]!r}, {easy[12:]!r}, and back to normal"))
+    lab.press("D"); lab.press("L"); lab.press("L"); lab.frames(6)
+    terms = [title_text(lab)[1]]
+    for _ in range(4):
+        lab.press("R"); lab.frames(6)
+        terms.append(title_text(lab)[1])
+    lab.press("L"); lab.press("L"); lab.frames(6)
+    want = [f"> YEARS     {y} GOAL {n:4d}" for y, n, _, _ in town.TERMS]
+    r.append((terms == want + want[-1:] and title_text(lab)[1] == want[1], "down, the years: " + ", ".join(" ".join(t[12:].split()) for t in want) + ", and back to 25"))
     lab.press("D"); lab.press("R"); lab.frames(6)
-    learn = title_text(lab)[:2]
+    learn = title_text(lab)[1:3]
     for _ in range(4):
         lab.press("R")
     lab.frames(6)
-    last = title_text(lab)[1]
+    last = title_text(lab)[2]
     for _ in range(5):
         lab.press("L")
     lab.frames(6)
-    r.append((learn == ["  LEVEL     NORMAL $2000", "> FOCUS     LEARNING    "] and last == "> FOCUS     ALL ROUND   "
-              and title_text(lab)[1] == "> FOCUS     MONEY       ", f"down, then left and right, chooses the focus: {learn[1][12:]!r} to {last[12:]!r}, and back to money"))
+    r.append((learn == ["  YEARS     25 GOAL  200", "> FOCUS     LEARNING    "] and last == "> FOCUS     ALL ROUND   "
+              and title_text(lab)[2] == "> FOCUS     MONEY       ", f"down, then left and right, chooses the focus: {learn[1][12:]!r} to {last[12:]!r}, and back to money"))
     lab.press("D")
     lands = []
     for _ in range(len(town.LANDS)):
         lab.press("R"); lab.frames(6)
-        lands.append(title_text(lab)[2])
+        lands.append(title_text(lab)[3])
     for _ in range(len(town.LANDS)):
         lab.press("L")
     lab.frames(6)
     want = [f"> LAND      {l[0]:<12}" for l in town.LANDS[1:]] + ["> LAND      NO. 000     "]
-    r.append((lands == want and title_text(lab)[2] == "> LAND      RIVER BEND  ",
+    r.append((lands == want and title_text(lab)[3] == "> LAND      RIVER BEND  ",
               "down again, the land: " + ", ".join(l[12:].strip() for l in lands) + ", and back to the first"))
     lab.press("D"); lab.press("R"); lab.frames(6)
-    scan = (title_text(lab)[2:], lab.z("flicker"))
-    lab.press("L"); lab.press("U"); lab.press("U"); lab.press("U"); lab.press("U"); lab.frames(6)
+    scan = (title_text(lab)[3:], lab.z("flicker"))
+    lab.press("L")
+    for _ in range(5):
+        lab.press("U")
+    lab.frames(6)
     r.append((scan == (["  LAND      RIVER BEND  ", "> PICTURE   SCANLINES   "], 0) and title_text(lab) == TITLE and lab.z("flicker") == 1,
               "and down again, the picture: scanlines, and back to solid"))
     lab.press(fire=True)
@@ -1302,7 +1402,7 @@ def the_town(r):
               "the easy level: the starter town laid out, and $3000"))
     leave_town(lab)
     lab.frames(40)
-    r.append((lab.text(48, G) == "> LEVEL     EASY   $3000", "RESET: the title remembers easy"))
+    r.append((lab.text(47, G) == "> LEVEL     EASY   $3000", "RESET: the title remembers easy"))
     lab.press("R"); lab.press("R")
     lab.press(fire=True)
     laid_out(lab)
@@ -1359,7 +1459,7 @@ def city(r):
     t4.x, t4.y = lab4.z("SWX"), lab4.z("SWY")
     lab4.m.ram[lab4.sym["SPEED"] & 0x7F] = 0
     differ, starts, city_news = [], [], ""
-    while lab4.z("YEAR") < 2 and lab4.n < 20000:
+    while lab4.z("YEAR") < 2 and lab4.n < 22000:
         was = lab4.z("MON")
         lab4.frame()
         want = (lab4.z("YEAR"), lab4.z("MON"), lab4.z("SWX"), lab4.z("SWY"))
@@ -1626,7 +1726,7 @@ def flood(r):
     lab7.finish(r)
 
 
-def services_and_final(r):
+def services(r):
     # services: sixteen schools, four parks and four fire houses along the
     # bottom of the world, streets with schools in their block, and streets
     # far from any
@@ -1729,11 +1829,24 @@ def services_and_final(r):
               f"with three quarters of the houses cleared, four years on: {t8.pop} people, a university lost and {sch.count(1)} colleges kept; a hospital still serves the world"))
     lab8.finish(r)
 
+
+def final_grades(r):
     # the final grade: a game with LEARNING chosen on the title, run to year
     # 25, then that year again with each of the other three
     lab9 = Lab(ROM, SYM)
-    start(lab9, "D", "R")
+    start(lab9, "D", "D", "R")
     w = town.world()
+
+    def streets(x0, y0, y1):
+        for y in range(y0, y1):
+            for x in range(x0, x0 + 12):
+                if y % 3 == 1:
+                    w[y][x] = town.ROAD
+                elif y % 3 == 0:
+                    w[y][x] = town.POWER if x % 16 == 5 else town.HOUSE | 2 << 4
+                else:
+                    w[y][x] = (town.SHOP if x % 2 else town.WORKS) | 1 << 4
+
     streets(12, 56, 60)
     streets(48, 0, 8)
     for i in range(4):
@@ -1775,6 +1888,34 @@ def services_and_final(r):
     r.append((lab9.text(56, G) == t9.office(0)[-1] == f"LEISURE          FINAL {finals[-1][1]}", f"the office's last line: {lab9.text(56, G)!r}"))
     lab9.finish(r)
 
+    # MONEY, at the edges of each grade: what the last year made in a game of 10 years, what is held in the others
+    lab = Lab(ROM, SYM)
+    start(lab)
+    lab.frames(60)
+    z = lambda n: lab.sym[n] & 0x7F
+    kept, t, wrong, seen = lab.m.e3ram[RAM_WORLD], town.Town(town.world()), [], set()
+    lab.m.ram[z("SPEED")] = 0
+    for term, sums in ((0, [(most + d + up, up) for most in town.FINAL_MADE for d in (-1, 0) for up in (0, 777)] + [(0, 0), (50, 60), (300, 700), (9999, 0), (9999, 9000)]),
+                       (3, [(n, 0) for least in town.FINAL_FUNDS for n in (least - 1, least)]), (1, [(9999, 0), (0, 0)])):
+        for tax, keep in sums:
+            for debt in ((0, 1) if term == 0 and tax > 9000 else (0,)):
+                t.term, t.tax, t.keep, t.funds, t.debt = term, tax, keep, tax if term else 9999, debt
+                kept[STATS + lab.sym["S_TERM"]], kept[STATS + lab.sym["S_GOALY"]], kept[STATS + S_FINAL] = term, town.TERMS[term][0], 0
+                for name, v in (("S_TAX", tax), ("S_KEEP", keep)):
+                    kept[STATS + lab.sym[name]], kept[STATS + lab.sym[name] + 1] = v & 255, v >> 8
+                for name, v in (("YEAR", town.TERMS[term][0]), ("MON", 0), ("DEBT", debt), ("CARD", 0), ("SWY", 0), ("SWX", 0), ("FUNDS", t.funds & 255)):
+                    lab.m.ram[z(name)] = v
+                lab.m.ram[z("FUNDS") + 1] = t.funds >> 8
+                kept[STATS + lab.sym["S_SNAP"]] = 0
+                first = lab.n
+                while kept[STATS + S_FINAL] == 0 and lab.n - first < 400:
+                    lab.frame()
+                seen.add((term, t.final_grade()))
+                if kept[STATS + S_FINAL] != t.final_grade() + 1:
+                    wrong.append((term, tax, keep, debt, kept[STATS + S_FINAL], t.final_grade() + 1))
+    r.append((not wrong and {g for k, g in seen if k == 0} == set(range(5)), "MONEY in a game of 10 years is what the last year made, and in the others what is held, at the edges of every grade" + (f"; NOT {wrong[:3]}" if wrong else "")))
+    lab.finish(r)
+
 
 def lands(r):
     # the lands: each as the model draws it, and RANDOM from the number the
@@ -1783,7 +1924,7 @@ def lands(r):
     for land, wait in [(n, 0) for n in range(1, len(town.LANDS))] + [(town.L_RANDOM, 37), (town.L_RANDOM, 301)]:
         labl = Lab(ROM, SYM)
         labl.frames(wait)
-        took.append(start(labl, "D", "D", *["R"] * land))
+        took.append(start(labl, "D", "D", "D", *["R"] * land))
         kept = labl.m.e3ram[RAM_WORLD][STATS:STATS + 128]
         seed = kept[S_RSEED] + 256 * kept[S_RSEED + 1] if land == town.L_RANDOM else None
         if ram_world(labl) != town.world(land, seed) or kept[S_LAND] != land or labl.bad_frames:
@@ -1798,10 +1939,10 @@ def lands(r):
     # a land by its number: right of RANDOM, and a stick held runs through them
     labn = Lab(ROM, SYM)
     labn.frames(40)
-    for stick in "DD" + "R" * (len(town.LANDS) + 3):
+    for stick in "DDD" + "R" * (len(town.LANDS) + 3):
         labn.press(stick)
     labn.frames(6)
-    three = title_text(labn)[2]
+    three = title_text(labn)[3]
     for _ in range(90):
         labn.frame("R")
     labn.frames(8)
@@ -1809,12 +1950,12 @@ def lands(r):
     for _ in range(700):
         labn.frame("R")
     labn.frames(8)
-    top = title_text(labn)[2]
+    top = title_text(labn)[3]
     for _ in range(140):
         labn.frame("L")
     labn.frames(8)
     n = labn.z("TNUM")
-    line = title_text(labn)[2]
+    line = title_text(labn)[3]
     labn.press(fire=True)
     laid_out(labn)
     r.append((three == "> LAND      NO. 003     " and 20 < ran < 60 and top == "> LAND      NO. 255     "
@@ -1835,7 +1976,7 @@ def lands(r):
     # a RANDOM land's number is kept: the office shows it, and after RESET it is right of RANDOM
     labr = Lab(ROM, SYM)
     labr.frames(211)
-    start(labr, "D", "D", *["R"] * town.L_RANDOM)
+    start(labr, "D", "D", "D", *["R"] * town.L_RANDOM)
     kept = labr.m.e3ram[RAM_WORLD][STATS:STATS + 256]
     n = kept[labr.sym["S_LNUM"]]
     same = ram_world(labr) == town.world(town.L_RANDOM, town.number_seed(n))
@@ -1849,11 +1990,11 @@ def lands(r):
     first = labr.text(0, G)
     leave_town(labr)
     labr.frames(60)
-    was = title_text(labr)[2]
-    for stick in "DDR":
+    was = title_text(labr)[3]
+    for stick in "DDDR":
         labr.press(stick)
     labr.frames(6)
-    again = title_text(labr)[2]
+    again = title_text(labr)[3]
     labr.press(fire=True)
     laid_out(labr)
     r.append((same and first == f"TOWN OFFICE LAND NO. {n:03d}" and was == "  LAND      RANDOM      " and again == f"> LAND      NO. {n:03d}     "
@@ -2107,7 +2248,7 @@ def presses(r):
 
 
 # The parts, longest first. Each has a cartridge of its own, so they run side by side.
-PARTS = [the_town, colours, bankrupt, maps_small, maps_large, services_and_final, city, years, charts, sends, windfalls, month_ends, fire, flood, lands, cars, memories, presses, finished_town, switched_on, second_stick]
+PARTS = [years_99, years_50, the_town, years_10, colours, bankrupt, maps_small, maps_large, services, final_grades, city, years, charts, sends, windfalls, month_ends, fire, flood, lands, cars, memories, presses, finished_town, switched_on, second_stick]
 
 
 def run(name):

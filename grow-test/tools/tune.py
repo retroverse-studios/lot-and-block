@@ -4,18 +4,29 @@
     python3 tools/tune.py -n 40           40 games each
     python3 tools/tune.py -p planner,hasty -l NORMAL
     python3 tools/tune.py -s CAP=64 -s GRANT=300     try other numbers
+    python3 tools/tune.py -y 50           games of 50 years: 10, 25 (as it is without -y), 50, 99, or all
+    python3 tools/tune.py -n 10 -y all -o results    all four lengths, saved: a line a game, and the tables
 
 Each player is a simple way of playing, written down: where it puts lots,
 what it buys and when, what rate of tax it sets. A game runs the rules in
-town.py for 25 years, with the player building a few lots a month, as a
-person with a joystick can. Games differ by the land, by where chance
-starts, and by the player's pace.
+town.py for 25 years, or another length, with the player building a few lots
+a month, as a person with a joystick can. Games differ by the land, by where
+chance starts, and by the player's pace.
+
+The players do not look ahead to the end, so the first 10 years of a game of
+99 are a game of 10. That is why -y all plays each game once, to year 99,
+and takes down how it stood at the end of each length.
+
+Chance comes from a seed: a level's games have the seeds 1000 x the level
+(0 easy, 1 normal, 2 hard) and on, and the lands in turn. So the same command
+gives the same games, on any computer. SIMULATIONS.md tells how to repeat
+them, and what the columns of the saved files are.
 
 The table shows what each way of playing gets. The numbers are right when
 the careful players do well, the careless do worse, and no one simple way
 wins everything.
 """
-import argparse, random, statistics, sys
+import argparse, csv, os, random, statistics, sys
 from multiprocessing import Pool
 
 import town
@@ -239,7 +250,9 @@ def month(t):
 
 
 def game(job):
-    name, level, land, seed, overrides = job
+    """Play one game to the end of its last length. -> a result for each of the lengths"""
+    name, level, land, seed, overrides, *more = job
+    terms = more[0] if more else [town.TERM_25]
     setup(overrides)
     rng = random.Random(seed)
     w = town.world(land, None if land != town.L_RANDOM else rng.randrange(1, 65536))
@@ -247,31 +260,38 @@ def game(job):
         for x, y, lot in town.starter():
             if w[y][x] != WATER:
                 w[y][x] = lot
-    t = town.Town(w, funds=town.LEVELS[level][1])
+    t = town.Town(w, funds=town.LEVELS[level][1], term=max(terms))
     t.rnd = rng.randrange(1, 256)
     p = Player(t, PLAYERS[name], level, rng)
     low, years, grades = t.funds, {}, []
-    done = 0
-    while done < town.GOAL_YEAR * 12 + 1 and not t.bankrupt:
-        p.month()
-        if SLOW:
-            while t.months == done:
-                t.step()
-        else:
-            month(t)
-        done += 1
-        low = min(low, t.funds)
-        if t.mon == 0:
-            years[t.year] = (t.pop, t.funds)
-            grades.append(t.grade)
-    finals = []
-    for focus in range(4):
-        t.focus = focus
-        finals.append(4 if t.bankrupt else t.final_grade())
-    return dict(name=name, level=level, won=t.won, top=max(y[0] for y in years.values()) if years else 0, pop=t.pop, funds=t.funds, low=low, bankrupt=t.bankrupt,
-                finals=finals, years=years, grades=grades, fires=len(t.fires), sick=len(t.sick),
-                floods=len(t.floods), robs=len(t.robs), spent=p.spent, tax=t.tax, keep=t.keep,
-                lots=len(p.mine), subj=t.subj)
+    done, results = 0, []
+    for term in sorted(terms):
+        last_year, goal, _, _ = town.TERMS[term]
+        while done < last_year * 12 + 1 and not t.bankrupt:
+            p.month()
+            if SLOW:
+                while t.months == done:
+                    t.step()
+            else:
+                month(t)
+            done += 1
+            low = min(low, t.funds)
+            if t.mon == 0:
+                years[t.year] = (t.pop, t.funds)
+                grades.append(t.grade)
+        finals, was = [], (t.focus, t.term)
+        t.term = term
+        for focus in range(4):
+            t.focus = focus
+            finals.append(4 if t.bankrupt else t.final_grade())
+        t.focus, t.term = was
+        met = min((y for y, (people, _) in years.items() if people >= goal), default=0)
+        assert term != t.term or met == t.won, (job, met, t.won)
+        results.append(dict(
+            name=name, level=level, land=land, seed=seed, term=term, won=met, top=max(y[0] for y in years.values()) if years else 0, pop=t.pop, funds=t.funds,
+            low=low, bankrupt=t.bankrupt, broke=t.year if t.bankrupt else 0, finals=finals, years=dict(years), grades=list(grades), fires=len(t.fires), sick=len(t.sick),
+            floods=len(t.floods), robs=len(t.robs), spent=p.spent, tax=t.tax, keep=t.keep, lots=len(p.mine), subj=list(t.subj)))
+    return results
 
 
 def med(values):
@@ -283,12 +303,15 @@ def letters(games, focus):
     return "".join(town.GRADES[int(med([g["finals"][focus] for g in games]) + 0.5)])
 
 
-def report(results, out=sys.stdout):
+def report(results, out=None):
+    """The table of games of one length, for each level."""
+    last, goal, _, snaps = town.TERMS[results[0]["term"]]
+    early = (5, 10) if last == 25 else snaps            # two years on the way, besides the last
     levels = sorted({r["level"] for r in results})
     for level in levels:
         print(f"\n{town.LEVELS[level][0]}: ${town.LEVELS[level][1]} to start"
               f"{', with the starter town' if town.LEVELS[level][2] else ''}", file=out)
-        print(f"{'player':<14}{'city':>5}{'year':>5}{'ppl 5':>6}{'ppl 10':>7}{'ppl 25':>7}{'funds':>6}{'low':>5}"
+        print(f"{'player':<14}{goal:>5}{'year':>5}{f'ppl {early[0]}':>7}{f'ppl {early[1]}':>7}{f'ppl {last}':>7}{'funds':>6}{'low':>5}"
               f"{'tax':>5}{'keep':>5}{'broke':>6}  final grade: money learn leisure all   fire sick flood rob", file=out)
         for name in PLAYERS:
             games = [r for r in results if r["name"] == name and r["level"] == level]
@@ -297,8 +320,8 @@ def report(results, out=sys.stdout):
             n = len(games)
             won = [g["won"] for g in games if g["won"]]
             print(f"{name:<14}{100 * len(won) // n:>4}%{med(won):>5.0f}"
-                  f"{med([g['years'].get(5, (0, 0))[0] for g in games]):>6.0f}"
-                  f"{med([g['years'].get(10, (0, 0))[0] for g in games]):>7.0f}"
+                  f"{med([g['years'].get(early[0], (0, 0))[0] for g in games]):>7.0f}"
+                  f"{med([g['years'].get(early[1], (0, 0))[0] for g in games]):>7.0f}"
                   f"{med([g['pop'] for g in games]):>7.0f}{med([g['funds'] for g in games]):>6.0f}"
                   f"{med([g['low'] for g in games]):>5.0f}{med([g['tax'] for g in games]):>5.0f}"
                   f"{med([g['keep'] for g in games]):>5.0f}"
@@ -308,24 +331,56 @@ def report(results, out=sys.stdout):
                   f"{med([g['floods'] for g in games]):>6.0f}{med([g['robs'] for g in games]):>4.0f}", file=out)
 
 
+def save(results, folder, command):
+    """The games of one length: a line a game in years-NN.csv, and the table in years-NN.txt."""
+    last, goal, _, _ = town.TERMS[results[0]["term"]]
+    os.makedirs(folder, exist_ok=True)
+    at = [y for y in range(5, last + 1, 5)] + ([last] if last % 5 else [])
+    if last == 10:
+        at = list(range(1, 11))
+    with open(os.path.join(folder, f"years-{last}.csv"), "w", newline="") as f:
+        out = csv.writer(f, lineterminator="\n")
+        out.writerow(["player", "level", "land", "seed", "goal met in year", "bankrupt in year", "people", "most people", "money", "least money", "spent", "lots",
+                      "money grade", "learning grade", "leisure grade", "all round grade", "fires", "sickness", "floods", "robberies"]
+                     + [f"{what} {y}" for y in at for what in ("people", "money")])
+        for g in results:
+            out.writerow([g["name"], town.LEVELS[g["level"]][0], town.LANDS[g["land"]][0], g["seed"], g["won"] or "", g["broke"] or "", g["pop"], g["top"], g["funds"], g["low"],
+                          g["spent"], g["lots"]] + [town.GRADES[k] for k in g["finals"]] + [g["fires"], g["sick"], g["floods"], g["robs"]]
+                         + [v for y in at for v in g["years"].get(y, ("", ""))])
+    with open(os.path.join(folder, f"years-{last}.txt"), "w") as f:
+        print(f"{last} years, the goal {goal} people. {len(results)} games.\n{command}", file=f)
+        report(results, f)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("-n", type=int, default=12, help="games for each player on each level")
     ap.add_argument("-p", default="", help="players, with commas between (default: all)")
     ap.add_argument("-l", default="", help="levels, with commas between (default: all)")
     ap.add_argument("-s", action="append", default=[], metavar="NAME=VALUE", help="set one of town.py's numbers")
+    ap.add_argument("-y", default="25", choices=[str(t[0]) for t in town.TERMS] + ["all"], help="how many years a game is (default: 25)")
+    ap.add_argument("-o", default="", metavar="FOLDER", help="save every game and the tables here too")
+    ap.add_argument("-j", type=int, default=0, metavar="N", help="play N games at once (default: one for each of the computer's cores)")
     a = ap.parse_args()
     names = [n.strip() for n in a.p.split(",") if n.strip()] or list(PLAYERS)
     levels = [i for i, lv in enumerate(town.LEVELS) if not a.l or lv[0] in a.l.upper().split(",")]
     overrides = [(item.split("=")[0], int(item.split("=")[1])) for item in a.s]
     setup(overrides)
-    jobs = [(name, level, i % len(town.LANDS), 1000 * level + i, overrides)
+    terms = [i for i, t in enumerate(town.TERMS) if a.y in ("all", str(t[0]))]
+    jobs = [(name, level, i % len(town.LANDS), 1000 * level + i, overrides, terms)
             for name in names for level in levels for i in range(a.n)]
-    with Pool() as pool:
-        results = pool.map(game, jobs, chunksize=2)
+    with Pool(a.j or None) as pool:
+        played = pool.map(game, jobs, chunksize=1)
     if overrides:
         print("with " + ", ".join(f"{k} = {v}" for k, v in overrides))
-    report(results)
+    for k, term in enumerate(terms):
+        results = [g[k] for g in played]
+        if len(terms) > 1:
+            print(f"\n{town.TERMS[term][0]} years, the goal {town.TERMS[term][1]} people")
+        report(results)
+        if a.o:
+            args = [arg for i, arg in enumerate(sys.argv[1:]) if "-j" not in (arg, sys.argv[i])]
+            save(results, a.o, "python3 tools/tune.py " + " ".join(args))
 
 
 if __name__ == "__main__":

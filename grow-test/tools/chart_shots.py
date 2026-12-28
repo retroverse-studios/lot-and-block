@@ -112,3 +112,17 @@ lab.m.e3ram[T.RAM_WORLD][T.STATS + lab.sym["S_HISTN"]] = 16
 while lab.z("CARD") != lab.sym["END_SHOWN"]:
     lab.frame()
 save("bankrupt")
+
+# The people of a game of 99 years, a bar for every four
+tune.month = month
+lab = T.Lab(T.ROM, T.SYM)
+T.start(lab, "D", "R", "R")
+lab.frames(60)
+tune.game(("planner", 1, 0, 1000, (), [3]))
+T.poke_years(lab, played[-1].hist)
+poke(POP=played[-1].pop, CARD=lab.sym["CH_OPEN"] + 1)
+T.chart_wait(lab)
+poke(POP=played[-1].pop)
+lab.frames(9)
+assert T.chart_ok(lab, 0, played[-1].hist)
+save("chart-long")

@@ -195,7 +195,13 @@ BlockText
         jsr StatRd
         cmp YEAR
         bne .sum
-        STR TextCity, 12
+        ldx #S_TERM
+        jsr StatRd
+        cmp #TERM_25
+        beq .city
+        STR TextGoal, 12
+        rts
+.city   STR TextCity, 12
         rts
 .sum    STR TextYear, 2         ; YR02 +
         ldx #"0"
@@ -523,6 +529,7 @@ TextPwr     .byte " PWR"
 TextNoPwr   .byte "    "
 TextGrade   .byte "ABCDF-"
 TextCity    .byte "NOW A CITY! "
+TextGoal    .byte "GOAL REACHED"
 TextFire    .byte "FIRE IN "
 TextRob     .byte "ROBBERY "
 TextBankrupt .byte "BANKRUPT    "

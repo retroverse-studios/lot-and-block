@@ -19,10 +19,7 @@ NSHOWS          = 5             ; what the map shows: plain, or the blocks a ser
 OfficeEntry
         txa
         beq CardInput
-        dex
-        bne .snap
         jmp OfficeStep
-.snap   jmp SnapDue
         SUBROUTINE
 CardInput
         lda #0                  ; no tune while the town waits
@@ -252,10 +249,7 @@ OFFICE_SHOWN    = OFFICE_FIRST + 40
         SUBROUTINE
 OfficeStep
         lda CARD
-        cmp #FIN_FIRST
-        bcc .office
-        jmp FinStep
-.office inc CARD
+        inc CARD
         and #$3F
         tax
         cpx #12
@@ -321,12 +315,16 @@ FocusStr
         cpx #0
         beq .fby
         lda #<(OfficeBy+12)
+        IF >OfficeBy != >(OfficeBy+12)
+            ECHO "OfficeBy crosses a page"
+            ERR
+        ENDIF
 .fby    sta tptr
         lda #>OfficeBy
         sta tptr+1
         jmp DrawStr
 .fgrade cpx #0
-        beq .fnone
+        beq .fyear
         lda OGrades-1,x
         eor #$FF
         sta DIG+1
@@ -336,7 +334,21 @@ FocusStr
         sta tcol
         lda #2
         jmp OfficeZp
-.fnone  rts
+.fyear  ldx #S_GOALY            ; the year it comes
+        jsr StatRd
+        ldx #"0"
+.ften   cmp #10
+        bcc .fone
+        sbc #10
+        inx
+        bne .ften
+.fone   stx DIG
+        ora #"0"
+        sta DIG+1
+        lda #22
+        sta tcol
+        lda #2
+        jmp OfficeZp
 .marks2 sbc #3                  ; carry is set
         cmp #6
         bcs .rate
@@ -484,292 +496,3 @@ OfficeRow   .byte 0, 8, 16, 24, 32, 40, 48
 OfficeWords .byte "SLOW  ", "NORMAL", "FAST  ", "PLAIN ", "PARKS ", "SAFETY", "SCHOOL", "HEALTH", "NO    ", "YES   "
         include "office.inc"
 
-; ---------------------------------------------------------------- the town as it was
-; As years SNAP_Y1 and SNAP_Y2 start, and when the final grade is given, a
-; picture of the whole town is kept: the survey map's dots, a bit a lot, 768
-; bytes in a RAM bank of its own (RAM_SNAP on). A byte is at 64 x its column
-; strip + its row. MapByte makes the 8 dots (and writes them to the one byte
-; of the picture's RAM bank that nothing shows, $FF of its first page).
-;
-; SnapDue: the block's room asks, at a month's start in those two years.
-; Carry comes back set while a picture is being taken: the town waits.
-        SUBROUTINE
-SnapDue ldx #S_SNAPN
-        jsr StatRd
-        sta DIG+3               ; which picture this would be
-        lda YEAR
-        cmp #SNAP_Y1
-        beq .first
-        lda DIG+3
-        cmp #1
-        beq .more
-.none   clc
-        rts
-.first  lda DIG+3
-        bne .none
-.more   TIME_LEFT B_SNAP_TICKS
-        bcc .busy
-        jsr SnapByte
-        bcc .more
-        ldx #S_SNAPN
-        jsr StatInc
-.busy   sec
-        rts
-
-; SnapByte: the next byte of picture DIG+3. Carry set: that was the last.
-        SUBROUTINE
-SnapByte
-        ldx #S_SNAPX
-        jsr StatRd
-        sta DIG
-        inx
-        jsr StatRd
-        sta DIG+1
-        sta WY
-        and #7
-        tay
-        lda DIG
-        asl
-        asl
-        asl                     ; 8 lots a byte. Carry is clear
-        adc SimRowLo,y
-        sta lp
-        lda SimRowHi,y
-        adc #0
-        sta lp+1
-        lda WY                  ; the row of blocks is the RAM bank
-        lsr
-        lsr
-        lsr
-        clc
-        adc #RAM_WORLD
-        sta lb
-        lda WY                  ; MapByte writes at 79 - WY from wp: always $F4FF
-        clc
-        adc #$B0
-        sta wp
-        lda #$F4
-        sta wp+1
-        jsr MapByte
-        jsr SnapPtr
-        lda tbuf
-        jsr LotWr
-        jsr SnapAdv
-        bcc .keep
-        lda #0                  ; the next picture starts at the top
-        sta DIG+1
-        jsr .store
-        sec
-        rts
-.keep   jsr .store
-        clc
-        rts
-.store  ldx #S_SNAPX
-        lda DIG
-        jsr StatWr
-        inx
-        lda DIG+1
-        jmp StatWr
-
-; SnapPtr: lp and lb for the byte of column strip DIG, row DIG+1, of picture DIG+3.
-        SUBROUTINE
-SnapPtr lda DIG
-        lsr
-        lsr
-        ora #$F0
-        sta lp+1
-        lda DIG
-        and #3
-        tax
-        lda SnapSix,x
-        ora DIG+1
-        sta lp
-        lda DIG+3
-        clc
-        adc #RAM_SNAP
-        sta lb
-        rts
-SnapSix .byte 0, 64, 128, 192
-
-; SnapAdv: on a byte, row by row. Carry set: past the last.
-        SUBROUTINE
-SnapAdv inc DIG
-        lda DIG
-        cmp #12
-        bcc .no
-        lda #0
-        sta DIG
-        inc DIG+1
-        lda DIG+1
-        cmp #WORLD_H
-.no     rts
-
-; ---------------------------------------------------------------- the final grade's screen
-; A month into year GOAL_YEAR the final grade is given, and this comes up in
-; place of the block (SimFinal sets CARD to FIN_FIRST). The town waits. It is
-; four screens, one after another, each for about four seconds, round and
-; round until fire, which puts the block back:
-;
-;           YEAR 25
-;       YOUR FINAL GRADE
-;              B
-;       FOCUS:  MONEY
-;      FIRE: BACK TO TOWN
-;
-; then the town in years 5, 15 and 25: the pictures kept above, a dot a lot,
-; drawn from the top down, with THE TOWN IN YEAR 5 under them.
-;
-; CARD: FIN_FIRST takes the last picture, two bytes a piece. FIN_CLEAR darkens
-; the block, a column strip a piece (DX). FIN_TEXT draws screen S_SLIDE's
-; lines, half a line a piece (DX). FIN_DYN draws the grade and the focus on
-; the first screen; FIN_DOTS a town's dots on the others, FIN_BYTES bytes a
-; piece (DX, DY). At FIN_SHOWN BLINK counts the frames.
-FIN_BYTES       = 4
-
-        SUBROUTINE
-FinStep cmp #FIN_CLEAR
-        bcs .clear
-        lda #2
-        sta DIG+3
-        jsr SnapByte
-        bcs .taken
-        jsr SnapByte
-        bcc .ret
-.taken  lda #0
-        sta DX
-        ldx #S_SLIDE
-        jsr StatWr
-        inc CARD
-.ret    rts
-.clear  bne .text
-        ldx DX
-        cpx #11
-        bne .strip
-        inc CARD
-        lda #0
-        sta DX
-        beq .dark
-.strip  inc DX
-.dark   jmp ColClear
-.text   cmp #FIN_TEXT
-        bne .dyn
-        ldx #S_SLIDE
-        jsr StatRd
-        tax
-        lda DX
-        cmp FinHalves,x
-        bcc .half
-        lda #0
-        sta DX
-        sta DY
-        inc CARD
-        rts
-.half   lsr
-        clc
-        adc FinLine0,x
-        tay
-        lda FinRows,y
-        sta trow
-        lda DX
-        and #1
-        beq .left
-        lda #12
-.left   sta tcol
-        lda FinLine0,x
-        asl
-        clc
-        adc DX                  ; the half, of them all: 21 at most
-        inc DX
-        ldy #>FinText
-        asl
-        asl
-        sta WX
-        asl
-        clc
-        adc WX                  ; x 12: 252 at most
-        clc
-        adc #<FinText
-        sta tptr
-        bcc .nc
-        iny
-.nc     sty tptr+1
-        lda #12
-        sta tlen
-        jmp DrawStr
-.dyn    cmp #FIN_DYN
-        bne .dots
-        ldx #S_SLIDE
-        jsr StatRd
-        tax
-        bne .town
-        lda DX
-        bne .focus
-        inc DX
-        ldx #S_FINAL            ; the grade
-        jsr StatRd
-        tax
-        lda OGrades-1,x
-        eor #$FF
-        sta DIG+1
-        lda #" "
-        sta DIG
-        lda #32
-        sta trow
-        lda #10
-        sta tcol
-        lda #2
-        jmp OfficeZp
-.focus  cmp #1
-        bne .up
-        inc DX
-        lda #48                 ; the focus
-        sta trow
-        lda #12
-        sta tcol
-        sta tlen
-        jmp FocusStr
-.town   inc CARD                ; a town: its dots, from the top (DX and DY are 0)
-        rts
-.dots   cmp #FIN_DOTS
-        bne .out
-        ldx #S_SLIDE
-        jsr StatRd
-        sec
-        sbc #1
-        sta DIG+3
-        lda #FIN_BYTES
-        sta DIG+2
-.byte   lda DX
-        sta DIG
-        lda DY
-        sta DIG+1
-        jsr SnapPtr
-        jsr LotRd
-        sta tbuf
-        ldx DX                  ; to the picture: the kernel counts down
-        lda #79
-        sec
-        sbc DY
-        clc
-        adc ColWLo,x
-        sta lp
-        lda ColWHi,x
-        sta lp+1
-        lda #RAM_PIC
-        sta lb
-        lda tbuf
-        jsr LotWr
-        jsr SnapAdv
-        lda DIG
-        sta DX
-        lda DIG+1
-        sta DY
-        bcs .up
-        dec DIG+2
-        bne .byte
-.out    rts
-.up     lda #FIN_SHOWN
-        sta CARD
-        lda #0
-        sta BLINK
-        rts

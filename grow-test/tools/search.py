@@ -48,7 +48,7 @@ RUNS = [("planner", 1), ("hasty", 1), ("careless", 1), ("tax 3", 1), ("tax 7", 1
 def measure(pool, numbers, games=GAMES):
     overrides = sorted(numbers.items())
     jobs = [(name, level, i % len(town.LANDS), 7000 + i, overrides) for name, level in RUNS for i in range(games)]
-    results = pool.map(tune.game, jobs, chunksize=2)
+    results = [game[0] for game in pool.map(tune.game, jobs, chunksize=2)]        # (one length of game each)
     out = {}
     for name, level in RUNS:
         g = [r for r in results if r["name"] == name and r["level"] == level]

@@ -148,6 +148,14 @@ Then I asked for a book of my own town, with a page for each block. That needed 
 
 Playing it showed me two more things. The words under the picture were hard to tell from the map, so I asked for a colour for what the stick will do, another for what there is to know, and a third for the town that changes as it grows. I was not sure what the third should follow. The models ran simulated games to find out: the focus never changes and the money grade hardly moves, but the size steps up three times in a good game. The other thing was that a bankrupt town just stopped, with the word at the bottom of the screen, and I could not see how to start again. Now it has an ending.
 
+## Short games and long ones
+
+I asked whether a town could have more years than 25, or fewer. The first answer came from the simulated players and not from an opinion: how many people a careful town has by year 10, by 50, by 99. I picked the lengths and three of the goals from that, and the programs played 540 games of 99 years to find the fourth.
+
+The same games caught a mistake before the new cartridge went out. The models had scaled the MONEY grade down for a game of 10 years, and the simulated player who builds nothing at all came first, because it still had the money it was given. In a short game the grade is now for what the last year made.
+
+Then I asked whether the results of these games were being kept, and whether someone else could repeat them. They were not: only a table was. Now [every game is saved](SIMULATIONS.md), with the command that plays them again.
+
 ## What is not done
 
 The game has run in Stella and in the browser. It has still to run from a cartridge on a real console; its cartridge type is untried there. Nothing here has been printed yet, on paper or in plastic. [`TODO.md`](TODO.md) is the list.

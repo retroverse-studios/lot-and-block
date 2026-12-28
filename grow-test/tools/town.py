@@ -48,10 +48,14 @@ NEWS_FINAL = NEWS_RISING + 3
 NEWS_NO = NEWS_RISING + 8
 NO_MONEY, NO_WATER, NO_FULL, NO_BARE, NO_SAME, NO_RESET = range(NEWS_NO, NEWS_NO + 6)
 # The focus, chosen on the title screen: what the final grade, given a
-# month into year GOAL_YEAR, is for.
+# month into the goal's year, is for.
 FOCUS = ["MONEY", "LEARNING", "LEISURE", "ALL ROUND"]
 F_MONEY, F_LEARNING, F_LEISURE, F_ALL = range(4)
 FINAL_FUNDS = [8000, 6000, 4000, 2000]      # MONEY: the funds for an A, B, C and D
+# In a game of 10 years a player who built nothing would still hold most of the
+# money they started with. There the grade is for what the last year made: its
+# tax less its upkeep.
+FINAL_MADE = [400, 300, 200, 100]
 # A tool: its name, the kind of lot it makes, and what it costs. The last two
 # four make nothing: two change the rate of tax, one shows the report card
 # and one the survey map.
@@ -83,7 +87,13 @@ CRIME_R = 0xA3              # a shop is robbed when chance gives this, in a town
 CRIME_POP = 80
 FIRE_R2 = 0x2B              # and a works on this too: twice as often
 FIRE_R = 0x5D               # a building catches fire when chance gives this: one visit in 255
-GOAL_YEAR = 25              # the goal: a city, 200 people, by the end of this year
+# How long the game is, chosen on the title screen: the goal's year, the
+# people to have by the end of it, the years to a bar of the charts, and the
+# years whose start a picture of the town is kept of, with a third at the end.
+TERMS = [(10, 80, 1, (3, 6)), (25, 200, 1, (5, 15)), (50, 500, 2, (10, 30)), (99, 1000, 4, (20, 60))]
+TERM_25 = 1                 # the one it starts with
+GOAL_YEAR = TERMS[TERM_25][0]
+BARS = 25                   # the most bars a chart has
 RANKS = [(200, "CITY"), (40, "TOWN"), (10, "VILLAGE"), (0, "CAMP")]     # a town's rank, by its people
 RANK_COLOURS = {"CAMP": 0x28, "VILLAGE": 0xFE, "TOWN": 0xCA, "CITY": 0x6C}      # and the colour its picture has:
 DEBT_COLOUR = 0x48                                                              # brown, yellow, green, violet, and red in debt
@@ -497,12 +507,12 @@ class Rng:
         return self.s & 3
 
 
-SNAP_YEARS = (5, 15)            # as these years start a picture of the town is kept, and a third with the final grade
+SNAP_YEARS = TERMS[TERM_25][3]
 FIN_FIRE = "   FIRE: BACK TO TOWN   "
-# The final grade's screens: the rows and lines of each.
-FIN_SLIDES = [[(8, f"{'YEAR ' + str(GOAL_YEAR):^24}"), (24, f"{'YOUR FINAL GRADE':^24}"), (48, "    FOCUS:              "),
+# The final grade's screens: the rows and lines of each. The years go in after.
+FIN_SLIDES = [[(8, "        YEAR            "), (24, f"{'YOUR FINAL GRADE':^24}"), (48, "    FOCUS:              "),
                (64, " " * 24), (72, FIN_FIRE)]] + [
-              [(64, f"{'THE TOWN IN YEAR ' + str(y):^24}"), (72, FIN_FIRE)] for y in SNAP_YEARS + (GOAL_YEAR,)]
+              [(64, "  THE TOWN IN YEAR      "), (72, FIN_FIRE)]] * 3
 
 
 # What a bankrupt town comes to: rows and lines. The year goes in after its word.
@@ -515,62 +525,81 @@ def end_text(year):
     return out
 
 
-def final_text(slide, grade, focus):
+def final_text(slide, grade, focus, term=TERM_25):
     """The text of the final grade's screen `slide`, row -> 24 characters."""
     out = dict(FIN_SLIDES[slide])
+    goal, _, _, snaps = TERMS[term]
+    if slide:
+        out[64] = out[64][:19] + f"{(snaps + (goal,))[slide - 1]:<5}"
     if slide == 0:
+        out[8] = out[8][:13] + f"{goal:<11}"
         out[32] = f"{'':11}{GRADES[grade]}{'':12}"
         out[48] = out[48][:12] + f"{FOCUS[focus]:<12}"
     return out
 
 
 # The charts of the years: three pages, a column of 2 dots a year, 3 dots
-# apart, from the first year's end to the goal's. Text is a row and 24
-# characters. Every bar stands on a row, its base, and is so many rows high.
+# apart, from the first year's end to the goal's. In a game of 50 or 99 years
+# a column is two years or four, and in one of 10 it is 6 dots, 7 apart. Text
+# is a row and 24 characters. Every bar stands on a row, its base, and is so
+# many rows high.
 CHART_X = 20
 PLOT_BASE, PLOT_ROWS = 46, 40
-YEAR_LINE = "     1  5  10  15  20 25"
+YEAR_LINES = ["     1      5        10 ", "     1  5  10  15  20 25", "     2  10 20  30  40 50", "     4  20 40  60  80 99"]
+GOAL_LINES = [f"PEOPLE     GOAL AT {n:4d} " for _, n, _, _ in TERMS]
+YEAR_LINE, GOAL_LINE = YEAR_LINES[TERM_25], GOAL_LINES[TERM_25]
 CHART_HINT = "< MORE >      FIRE: BACK"
 CHART_TEXT = [
-    [(0, "PEOPLE     CITY LINE 200"), (49, YEAR_LINE), (56, f"{'FIRES':24}"), (64, f"{'FLOOD':24}"), (72, CHART_HINT)],
+    [(0, GOAL_LINE), (49, YEAR_LINE), (56, f"{'FIRES':24}"), (64, f"{'FLOOD':24}"), (72, CHART_HINT)],
     [(0, "MONEY AT EACH YEAR END  "), (49, YEAR_LINE), (56, f"{'LOSS':24}"), (64, f"{'LUCK':24}"), (72, CHART_HINT)],
     [(0, "GRADES   TALL: A  LOW: F")] + [(13 + 11 * i, f"{name:24}") for i, name in enumerate(("MONEY", "SAFE", "HLTH", "LEARN", "FUN"))]
     + [(64, YEAR_LINE), (72, CHART_HINT)],
     [(64, "POINT YOUR PHONE AT THIS"), (72, CHART_HINT)]]       # and the town as a QR code (send.py)
 # What a plot counts to at its top, and what is written there. The plot takes
-# the smallest that holds every year.
-PEOPLE_TOPS = [(200, "  200 "), (400, "  400 "), (1000, " 1000 "), (2000, " 2000 "), (10000, "10000 ")]
+# the smallest that holds every year, and the people's the goal as well.
+PEOPLE_TOPS = [(200, "  200 "), (400, "  400 "), (1000, " 1000 "), (2000, " 2000 "), (4000, " 4000 "), (10000, "10000 ")]
 MONEY_TOPS = [(1000, "$1000 "), (2000, "$2000 "), (4000, "$4000 "), (10000, " $10K ")]
 GRADE_BASES = [17, 28, 39, 50, 61]
 GRADE_ROWS = [8, 6, 4, 2, 1]        # a bar's height for an A, B, C, D and F
 
 
-def bar(i, base, high):
-    """The dots of year i's bar."""
-    return {(CHART_X + 3 * i + dx, base - dy) for dx in (0, 1) for dy in range(high)}
+def chart_text(page, term=TERM_25):
+    """A page's lines of text: (row, 24 characters)."""
+    return [(row, {YEAR_LINE: YEAR_LINES[term], GOAL_LINE: GOAL_LINES[term]}.get(line, line)) for row, line in CHART_TEXT[page]]
 
 
-def chart_top(page, hist):
+def bar_year(i, term, last=None):
+    """The year bar i stands for. last: the year a town went bankrupt in, which its last bar is."""
+    goal, _, step, _ = TERMS[term]
+    return min(step * (i + 1), goal, last or goal)
+
+
+def chart_top(page, hist, term=TERM_25):
     """What the plot of a page counts to, and how it is written."""
     tops = MONEY_TOPS if page else PEOPLE_TOPS
-    most = max([y["funds" if page else "pop"] for y in hist] or [0])
+    most = max([y["funds" if page else "pop"] for y in hist] + [0 if page else TERMS[term][1]])
     return next((t for t in tops if most <= t[0]), tops[-1])
 
 
-def chart_dots(page, hist):
+def chart_dots(page, hist, term=TERM_25):
     """The bars and the lines of a page, without its text. A bar turns over
     the dots of a line it crosses."""
     lit = set()
+
+    def bar(i, base, high):
+        x, wide = (CHART_X + 7 * i, 6) if term == 0 else (CHART_X + 3 * i, 2)
+        return {(x + dx, base - dy) for dx in range(wide) for dy in range(high)}
+
     if page == 2:
         for i, y in enumerate(hist):
             for base, g in zip(GRADE_BASES, [y["grade"]] + [y["subj"][s] for s in (S_FIRE, S_HEALTH, S_SCHOOL, S_PARK)]):
                 lit |= bar(i, base, 0 if g is None else GRADE_ROWS[g])
         return lit
-    top = chart_top(page, hist)[0]
+    top = chart_top(page, hist, term)[0]
     dot = top // PLOT_ROWS
     lit |= {(x, PLOT_BASE + 1) for x in range(CHART_X, WW)}
     if page == 0:
-        lit |= {(x, PLOT_BASE + 1 - max(1, RANKS[0][0] // dot)) for x in range(CHART_X + 1, WW, 2)}
+        lit |= {(x, PLOT_BASE + 1 - max(1, TERMS[term][1] // dot)) for x in range(CHART_X + 1, WW, 2)}
     for i, y in enumerate(hist):
         lit ^= bar(i, PLOT_BASE, min(PLOT_ROWS, -(-y["funds" if page else "pop"] // dot)))
         if page:
@@ -776,8 +805,10 @@ class Town:
     A bankrupt town gets F.
     """
 
-    def __init__(self, w, funds=START_FUNDS, focus=F_MONEY):
+    def __init__(self, w, funds=START_FUNDS, focus=F_MONEY, term=TERM_25):
         self.focus = focus
+        self.term = term                    # how long the game is, of TERMS: the goal's year, its people, and the years to a bar
+        self.goal_year, self.goal, self.span, self.snaps = TERMS[term]
         self.final = None                   # the final grade, 0 (A) to 4 (F), once given
         self.w = [row[:] for row in w]
         self.x = self.y = 0
@@ -795,7 +826,7 @@ class Town:
         self.tax = self.keep = 0            # and each of the two
         self.grade = None                   # and its grade, 0 (A) to 4 (F)
         self.then = (0, 0, 0)               # people, shops and works at the last year's end
-        self.won = 0                        # the year the town became a city, or 0
+        self.won = 0                        # the year the town met its goal, or 0
         self.land = 0               # the land, of LANDS, and its number if it is the last: the office names it
         self.lnum = 0
         self.sure = 0               # the office's NEW TOWN line: 1 is YES
@@ -815,9 +846,10 @@ class Town:
         self.fld = 0                        # this year's flood: 0 none, 1 a flood, 2 a big one
         self.floods = []                    # (wx, wy, months, fld) of every building flooded
         self.changed = []                   # (wx, wy) of lots the last step changed
-        self.hist = []                      # a year a line, to the goal's year: what the charts show
+        self.hist = []                      # a bar a line, to the goal's year: what the charts show
         self.fires0 = 0                     # the fires before this year
-        self.this = (0, 0)                  # and this year's flood and windfall
+        self.this = (0, 0)                  # the flood and the windfall since the last bar,
+        self.owed = [0, 0]                  # and whether a year since lost money, or was in debt
 
     @property
     def bankrupt(self):
@@ -834,8 +866,9 @@ class Town:
         word = ["UP" if a > b else "DOWN" if a < b else "SAME" for a, b in zip(now, self.then)]
         warn = "BANKRUPT" if self.bankrupt else "IN DEBT" if self.debt else "" if self.powok else "NEEDS POWER"
         grade = "-" if self.grade is None else GRADES[self.grade]
-        goal = (f"CITY IN YR{self.won:02d}" if self.won else
-                f"CITY BY YR{GOAL_YEAR:02d}" if self.year < GOAL_YEAR else f"MISSED  YR{GOAL_YEAR:02d}")
+        what = "CITY" if self.term == TERM_25 else f"{self.goal:4d}"
+        goal = (f"{what} IN YR{self.won:02d}" if self.won else
+                f"{what} BY YR{self.goal_year:02d}" if self.year < self.goal_year else f"MISSED  YR{self.goal_year:02d}")
         return [f"REPORT CARD  >   YEAR {self.year:02d}",
                 f"{rank:<12}{goal}",
                 f"PEOPLE        {self.pop:04d}{word[0]:>6}",
@@ -902,12 +935,15 @@ class Town:
         out[O_PACE] = out[O_PACE][:16] + f"{PACES[self.pace][0]:<6}  "
         out[O_NEW] = out[O_NEW][:16] + ("YES     " if self.sure else "NO      ")
         out[1 + line] = "  > " + out[1 + line][4:]
-        out.append(f"{FOCUS[self.focus]:<12}" + (f"    BY YR {GOAL_YEAR:02d}" if self.final is None else f"     FINAL {GRADES[self.final]}"))
+        out.append(f"{FOCUS[self.focus]:<12}" + (f"    BY YR {self.goal_year:02d}" if self.final is None else f"     FINAL {GRADES[self.final]}"))
         return out
 
     def final_grade(self):
         """The final grade, by the focus. A subject with no grade counts as F."""
         subj = [4 if g is None else g for g in self.subj]
+        if self.focus == F_MONEY and self.term == 0:
+            made = -1 if self.debt else self.tax - self.keep
+            return next((i for i, least in enumerate(FINAL_MADE) if made >= least), 4)
         if self.focus == F_MONEY:
             return next((i for i, least in enumerate(FINAL_FUNDS) if self.funds >= least), 4)
         if self.focus == F_ALL:
@@ -1094,7 +1130,7 @@ class Town:
             if self.bankrupt:
                 self.grade = 4
             self.then = (self.pop, self.shops, self.works)
-            if not self.won and self.pop >= RANKS[0][0]:
+            if not self.won and self.pop >= self.goal:
                 self.won = self.year
             r = self.random()                   # next year's flood
             self.fld = 0 if r & 3 else 2 if r & 12 == 0 else 1
@@ -1108,12 +1144,16 @@ class Town:
             elif r & 7 == 1:
                 self.luck = LUCK_FAIR if self.subj[S_PARK] is not None and self.subj[S_PARK] <= 1 else 0
             self.lucks.append((self.year, self.luck))
-            if len(self.hist) < GOAL_YEAR:
+            self.owed = [int(self.owed[0] or self.net < 0), int(self.owed[1] or self.debt > 0)]
+            ahead = (self.fld, self.luck)
+            if self.year <= self.goal_year and len(self.hist) < BARS and (self.year % self.span == 0 or self.year == self.goal_year or self.bankrupt):
                 self.hist.append(dict(pop=self.pop, shops=self.shops, works=self.works, funds=self.funds, grade=self.grade, subj=self.subj[:],
                                       fires=min(255, len(self.fires) - self.fires0), flood=self.this[0], luck=self.this[1],
-                                      loss=int(self.net < 0), debt=int(self.debt > 0)))
-            self.fires0, self.this = len(self.fires), (self.fld, self.luck)
-        if self.mon == 1 and self.year == GOAL_YEAR and self.final is None:
+                                      loss=self.owed[0], debt=self.owed[1]))
+                self.fires0, self.this, self.owed = len(self.fires), ahead, [0, 0]
+            else:                               # a year with no bar of its own goes into the next
+                self.this = (max(self.this[0], self.fld), self.luck or self.this[1])
+        if self.mon == 1 and self.year == self.goal_year and self.final is None:
             self.final = self.final_grade()
         if self.mon == SUBJ_MON:
             self.srv = [0, 0, 0, 0]
@@ -1194,7 +1234,7 @@ BIG = {
 ##..##""",
     " ": "\n" + "\n".join(["......"] * 8),
 }
-TITLE_ROWS = 48             # the title's picture: 6 rows of 12 tiles. The menu is text, under it
+TITLE_ROWS = 47         # the title's picture, and the dark row under it
 STREET = ["trees0", "house3", "house3", "shop3", "park", "house", "works3", "power", "shop", "house3", "house1", "trees1"]
 
 
@@ -1238,6 +1278,9 @@ def main(out):
         f.write("LandNames\n")
         for land in LANDS:
             f.write(f'        .byte "{land[0]:<12}"\n')
+        f.write("TermNames\n")
+        for years, goal, _, _ in TERMS:
+            f.write(f'        .byte "{years} GOAL {goal:4d}"\n')
         f.write("FocusNames\n")
         for name in FOCUS:
             f.write(f'        .byte "{name:<12}"\n')
@@ -1270,6 +1313,11 @@ def main(out):
         for label, i in (("LandLo", None), ("LandHi", None), ("LandClumps", 2), ("LandLakes", 3), ("LandSize", 4), ("LandRivers", 5)):
             vals = [(l[1] & 255 if label == "LandLo" else l[1] >> 8) if i is None else l[i] for l in LANDS]
             f.write(f"{label} .byte " + ",".join(str(v) for v in vals) + "\n")
+        f.write("; How long the game is, 8 numbers each: the goal's people, low and high, the years to a bar, the first year to keep,\n"
+                "; the first picture's year, both pictures' years, and the goal's year. Then the first top the people's plot has.\nTermTab\n")
+        for years, goal, step, (s1, s2) in TERMS:
+            f.write(f"        .byte {goal & 255},{goal >> 8},{step},{step},{s1},{s1},{s2},{years}\n")
+        f.write("TermTop .byte " + ",".join(str(next(i for i, (t, _) in enumerate(PEOPLE_TOPS) if t >= goal)) for _, goal, _, _ in TERMS) + "\n")
         f.write("BandLo  .byte " + ",".join(str(lo) for lo, _ in BANDS) + "\n")
         f.write("BandHi  .byte " + ",".join(str(hi) for _, hi in BANDS) + "\n")
         f.write("; Half a lake's width by row from its middle, for sizes 3 to 8, and where each size's rows start.\n")
@@ -1295,15 +1343,18 @@ def main(out):
         f.write(f"NTOOLS = {len(TOOLS)}\nT_OFFICE = {T_OFFICE}\nPOWER_CAP = {CAP}\n")
         f.write("LevelLo .byte " + ",".join(str(m & 255) for _, m, _ in LEVELS) + "\n")
         f.write("LevelHi .byte " + ",".join(str(m >> 8) for _, m, _ in LEVELS) + "\n")
-        f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nGOAL_YEAR = {GOAL_YEAR}\nMAX_SUM = {MAX_SUM}\nTAX_PER = {TAX_PER}\nDENSE_RATE = {DENSE_RATE}\nHIGH_SLOW = {HIGH_SLOW}\nCRIME_POP = {CRIME_POP}\nNEWS_NO = {NEWS_NO}\nNO_MONEY = {NO_MONEY}\nNO_WATER = {NO_WATER}\nNO_FULL = {NO_FULL}\nNO_BARE = {NO_BARE}\nNO_SAME = {NO_SAME}\nNO_RESET = {NO_RESET}\n")
+        f.write(f"MAX_FUNDS = {MAX_FUNDS}\nSTART_RATE = {START_RATE}\nTERM_25 = {TERM_25}\nMAX_SUM = {MAX_SUM}\nTAX_PER = {TAX_PER}\nDENSE_RATE = {DENSE_RATE}\nHIGH_SLOW = {HIGH_SLOW}\nCRIME_POP = {CRIME_POP}\nNEWS_NO = {NEWS_NO}\nNO_MONEY = {NO_MONEY}\nNO_WATER = {NO_WATER}\nNO_FULL = {NO_FULL}\nNO_BARE = {NO_BARE}\nNO_SAME = {NO_SAME}\nNO_RESET = {NO_RESET}\n")
         f.write(f"START_BX = {START_BX}\nSTART_BY = {START_BY}\n")
         f.write("".join(f"RANK_{name} = {least}\n" for least, name in RANKS if least))
         f.write(f"KEEP_ROAD = {KEEP_ROAD}\nKEEP_STATION = {KEEP_STATION}\nKEEP_PARK = {KEEP_PARK}\nKEEP_FIRE = {KEEP_FIRE}\nKEEP_SCHOOL = {KEEP_SCHOOL}\nFIRE_R2 = {FIRE_R2}\nGRANT = {GRANT}\nFIRE_R = {FIRE_R}\nSVC_TILE = {SVC_TILE}\n")
     with open(os.path.join(out, "svc.inc"), "w") as f:
         f.write("; Written by tools/town.py. The services: upkeep in parks, and the changes of rank.\n")
         f.write(f"SUBJ_MON = {SUBJ_MON}\nNEWS_FINAL = {NEWS_FINAL}\n")
-        f.write("FinalLo .byte " + ",".join(str(n & 255) for n in FINAL_FUNDS) + "\n")
-        f.write("FinalHi .byte " + ",".join(str(n >> 8) for n in FINAL_FUNDS) + "\n")
+        sums = FINAL_MADE + [0] + FINAL_FUNDS + [0]
+        assert all(n & 255 or not n for n in sums), "SimFinal takes a low byte of 0 for the end"
+        f.write("FinalLo .byte " + ",".join(str(n & 255) for n in sums) + "\n")
+        f.write("FinalHi .byte " + ",".join(str(n >> 8) for n in sums) + "\n")
+        f.write("FinalAt .byte 0,5,5,5\n")
         f.write(f"SVC_TABLES_OK = {int(SVC_KEEP == [1, 4, 2, 4] and P_FROM[1:] == [0, 1, 2, 1] and P_TO[1:] == [1, 2, 1, 0])}\n")
     with open(os.path.join(out, "tools.inc"), "a") as f:
         f.write(f"FLOOD_WARN = {FLOOD_WARN}\nFLOOD_MON = {FLOOD_MON}\nFLOOD_END = {FLOOD_END}\nNEWS_RISING = {NEWS_RISING}\nNEWS_SICK = {NEWS_SICK}\nSICK_LUCK = {SICK_LUCK}\nFLOOD_TILE = {FLOOD_TILE}\n")
@@ -1317,6 +1368,12 @@ def main(out):
         f.write("OfficeLands\n")
         for land in range(len(LANDS)):
             f.write(f'        .byte "{(land_name(land)[:9] if land == L_RANDOM else land_name(land)):<12}"\n')
+        f.write(f'OfficeBy .byte "    BY YR   ", "     FINAL  "\n')
+    with open(os.path.join(out, "keep_tables.inc"), "w") as f:
+        f.write("; Written by tools/town.py. The tops of the charts' plots, as in charts.inc, for the slice that keeps the years.\n")
+        f.write("KpTopLo .byte " + ", ".join(str(t & 255) for t, _ in PEOPLE_TOPS + MONEY_TOPS) + "\n")
+        f.write("KpTopHi .byte " + ", ".join(str(t >> 8) for t, _ in PEOPLE_TOPS + MONEY_TOPS) + "\n")
+        f.write("KpFocus\n" + "".join(f'        .byte "{name:<12}"\n' for name in FOCUS))
         f.write("; The final grade's screens: where each one's lines start, how many halves it has, their rows and the text.\n")
         firsts = [sum(len(s) for s in FIN_SLIDES[:i]) for i in range(len(FIN_SLIDES))]
         f.write("FinLine0 .byte " + ", ".join(str(n) for n in firsts) + "\n")
@@ -1327,8 +1384,6 @@ def main(out):
             for row, line in s:
                 assert len(line) == 24, line
                 f.write(f'        .byte "{line[:12]}", "{line[12:]}"\n')
-        f.write(f"SNAP_Y1 = {SNAP_YEARS[0]}\nSNAP_Y2 = {SNAP_YEARS[1]}\n")
-        f.write(f'OfficeBy .byte "    BY YR {GOAL_YEAR:02d}", "     FINAL  "\n')
     with open(os.path.join(out, "charts.inc"), "w") as f:
         f.write("; Written by tools/town.py. The charts' lines of text, in halves of 12 characters, and their plots.\n")
         starts = [sum(len(p) for p in CHART_TEXT[:i]) for i in range(len(CHART_TEXT))]
@@ -1336,12 +1391,16 @@ def main(out):
         f.write("ChLine0 .byte " + ", ".join(str(n) for n in starts) + "\n")
         f.write("ChHalves .byte " + ", ".join(str(2 * len(p)) for p in CHART_TEXT) + "\n")
         f.write("ChRows  .byte " + ", ".join(str(row) for row, _ in lines) + "\n")
-        kinds = list(dict.fromkeys(line[h:h + 12] for _, line in lines for h in (0, 12)))       # many halves are the same
+        # Many halves are the same. A few are not the same for every length of game: those are numbered from 128, 4 apart.
+        halves = [[(GOAL_LINES if line == GOAL_LINE else YEAR_LINES if line == YEAR_LINE else [line] * 4)[t][h:h + 12] for t in range(4)] for _, line in lines for h in (0, 12)]
+        kinds = list(dict.fromkeys(half for four in halves for half in four))
+        differ = list(dict.fromkeys(tuple(four) for four in halves if len(set(four)) > 1))
         f.write("EndText\n" + "".join(f'        .byte "{line}"\n' for _, line in END_LINES))
         for i, (least, name) in enumerate(reversed(RANKS)):
             f.write((f"RANK_{i} = {least}\n" if i else "") + f"RANK_COL{i} = ${RANK_COLOURS[name]:02X}\n")
         f.write(f"DEBT_COL = ${DEBT_COLOUR:02X}\n")
-        f.write("ChHalf  .byte " + ", ".join(str(kinds.index(line[h:h + 12])) for _, line in lines for h in (0, 12)) + "\nChText\n")
+        f.write("ChHalf  .byte " + ", ".join(str(128 + 4 * differ.index(tuple(four)) if tuple(four) in differ else kinds.index(four[0])) for four in halves) + "\n")
+        f.write("ChVar   .byte " + ", ".join(str(kinds.index(half)) for four in differ for half in four) + "\nChText\n")
         assert len(kinds) <= 31
         for half in kinds:
             f.write(f'        .byte "{half}"\n')
@@ -1352,7 +1411,9 @@ def main(out):
         f.write("ChPer   .byte " + ", ".join(str(t // PLOT_ROWS) for t, _ in tops) + "\n")
         f.write("ChTopLo .byte " + ", ".join(str(t & 255) for t, _ in tops) + "\n")
         f.write("ChTopHi .byte " + ", ".join(str(t >> 8) for t, _ in tops) + "\n")
-        f.write("ChGoal  .byte " + ", ".join(str(PLOT_BASE + 1 - max(1, RANKS[0][0] * PLOT_ROWS // t)) for t, _ in PEOPLE_TOPS) + "\n")
+        f.write("; The row of the goal's line, for each length of game and top. (A plot's top is never less than the goal.)\n")
+        f.write("ChGoal  .byte " + ", ".join(str(PLOT_BASE + 1 - max(1, goal * PLOT_ROWS // t) if t >= goal else 0) for _, goal, _, _ in TERMS for t, _ in PEOPLE_TOPS) + "\n")
+        f.write("ChGoalAt .byte " + ", ".join(str(i * len(PEOPLE_TOPS)) for i in range(4)) + "\n")
         f.write("ChGrBase .byte " + ", ".join(str(n) for n in GRADE_BASES) + "\n")
         f.write("ChGrHigh .byte " + ", ".join(str(n) for n in GRADE_ROWS) + "\n")
         f.write("ChTops\n")

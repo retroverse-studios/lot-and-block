@@ -132,37 +132,56 @@ CardRank
         sta tlen
         jmp DrawStr
 
-; The goal: a city by GOAL_YEAR. The words, then the year: the one it became
-; a city in, or the goal's.
+; The goal: a city by year 25, or 80 people by year 10 and so on. The words,
+; then the year: the one the town met it in, or the goal's.
         SUBROUTINE
 CardGoal
         ldx #S_WON
         jsr StatRd
         tay
-        ldx #12                 ; CITY IN
+        ldx #6                  ; IN YR
         tya
+        bne .what
+        ldx #S_GOALY
+        jsr StatRd
+        cmp YEAR
+        beq .missed
+        ldx #0                  ; BY YR
+        bcs .what
+.missed ldx #12                 ; MISSED  YR
+        lda #10
         bne .draw
-        ldx #0                  ; CITY BY
-        lda YEAR
-        cmp #GOAL_YEAR
-        bcc .draw
-        ldx #24                 ; MISSED
-.draw   txa
+.what   stx WX                  ; the people first, or CITY for the 200 of 25 years
+        ldx #S_TERM
+        jsr StatRd
+        asl
+        asl
+        adc #<CardGoalN
+        sta tptr
+        lda #>CardGoalN
+        adc #0
+        sta tptr+1
+        lda #4
+        sta tlen
+        jsr DrawStr
+        ldx WX
+        lda #6
+.draw   sta tlen
+        txa
         clc
         adc #<CardGoals
         sta tptr
         lda #>CardGoals
         adc #0
         sta tptr+1
-        lda #10
-        sta tlen
         jmp DrawStr
 CardGoalYr
         ldx #S_WON
         jsr StatRd
         cmp #0
         bne .year
-        lda #GOAL_YEAR
+        ldx #S_GOALY
+        jsr StatRd
 .year   jmp CardTwo
 
 ; A count, and whether it is up or down on the last year's end.
@@ -319,7 +338,8 @@ CardTenHi   .byte >1000, >100, >10
 CardGrades  .byte "ABCDF-"
 CardWords   .byte "  UP", "DOWN", "SAME"
 CardRanks   .byte "CAMP    ", "VILLAGE ", "TOWN    ", "CITY    "
-CardGoals   .byte "CITY BY YR  ", "CITY IN YR  ", "MISSED  YR  "
+CardGoalN   .byte "  80", "CITY", " 500", "1000"        ; as TERMS in tools/town.py has them: the test looks
+CardGoals   .byte " BY YR", " IN YR", "MISSED  YR"
 CardWarns   .byte "            ", " NEEDS POWER", "     IN DEBT", "    BANKRUPT"
 CardLines
         .byte "REPORT CARD ", " >   YEAR 00"

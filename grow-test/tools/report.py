@@ -9,14 +9,15 @@ letter, in the letters of SAFE:
   1      land (3 bits), level (2), focus (2), bankrupt (1)
   2      the land's number, for a random or numbered land
   3      the year now
-  4      the year it became a city, or 0
-  5      years kept, 0 to 25 (5 bits), the final grade (3 bits: A is 0, F is 4, 7 is not given yet)
-  6      halvings of the people's bars (3 bits), and of the money's (3 bits), 2 bits spare
+  4      the year it met its goal, or 0: 200 people, a city, in a game of 25 years
+  5      bars kept, 0 to 25 (5 bits), the final grade (3 bits: A is 0, F is 4, 7 is not given yet)
+  6      halvings of the people's bars (3 bits), and of the money's (3 bits), and how long
+         the game is (2 bits): 0 is 25 years, 1 is 10, 2 is 99 and 3 is 50
   7, 8   the people now, high byte first
   9, 10  the money now
   11-16  eight letters of two grades each: money, safety, health, learning, fun for
-         year 5, then for year 15, then for the last year kept. 5 is no grade, 7 is a year not reached
-  17-    three bytes a year: people halved, money halved, and events:
+         bar 5, then for bar 15, then for the last bar kept (3 and 6 in a game of 10 years). 5 is no grade, 7 is a year not reached
+  17-    three bytes a bar, which is a year, or 2 years of 50, or 4 of 99: people halved, money halved, and events:
          fires 0 to 3 (2 bits), flood 0 to 2 (2), windfall 0 to 3 (2), a loss (1), in debt (1)
 
 Twenty-five years are 124 letters, and there is room for them in the code (send.py).
@@ -43,10 +44,10 @@ def pack(r):
     years = r["years"]
     kp, km = halvings([y["pop"] for y in years]), halvings([y["funds"] for y in years])
     out = [r["chance"], r["land"] << 5 | r["level"] << 3 | r["focus"] << 1 | r["bankrupt"], r["number"], min(255, r["year"]), r["city"],
-           len(years) << 3 | (7 if r["final"] is None else r["final"]), kp << 5 | km << 2,
+           len(years) << 3 | (7 if r["final"] is None else r["final"]), kp << 5 | km << 2 | r.get("term", 1) ^ 1,
            r["people"] >> 8, r["people"] & 255, r["money"] >> 8, r["money"] & 255]
     g = []
-    for n in (5, 15, len(years)):
+    for n in (3, 6, len(years)) if r.get("term", 1) == 0 else (5, 15, len(years)):
         g += grades(years[n - 1]) if 0 < n <= len(years) else [7] * 5
     bits = "".join(f"{v:03b}" for v in g) + "000"
     out += [int(bits[i:i + 8], 2) for i in range(0, 48, 8)]

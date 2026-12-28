@@ -71,7 +71,9 @@ SeedWork
         sta SBANKS
         lda #STARTER_N-1
         sta SCNT
-.town   TIME_LEFT SEED_TICKS
+.town   lda SCNT
+        bmi .go                 ; the starter town is laid
+        TIME_LEFT SEED_TICKS
         bcc .out
         ldx #S_LEVEL            ; the starter town, on the easy level, 8 lots a unit
         jsr StatRd
@@ -80,11 +82,47 @@ SeedWork
         jsr SeedStarter
         lda SCNT
         bpl .town
-.go     lda #$FF
+.go     TIME_LEFT TERM_TICKS
+        bcc .out
+        jsr SeedTerm
+        lda #$FF
         sta SBANKS
         lda #ROOM_BLOCK
         sta nextroom
 .out    rts
+
+; SeedTerm: what the choice of years comes to: the goal, the years to a bar,
+; and the years of the pictures. No year is kept yet, RESET is not held and
+; the office's NEW TOWN says NO.
+TERM_TICKS      = 20            ; 10 at most, measured
+        SUBROUTINE
+SeedTerm
+        ldx #S_HOLD
+        ldy #S_CHFIN+1
+        jsr StatZero
+        ldx #S_TERM
+        jsr StatRd
+        tay
+        lda TermTop,y           ; the people's chart starts with a top that holds the goal
+        sta RLO
+        tya
+        asl
+        asl
+        asl
+        sta RHI
+        ldx #S_PTOP
+        lda RLO
+        jsr StatWr
+        ldx #S_GOALL
+.next   ldy RHI
+        lda TermTab,y
+        jsr StatWr
+        inc RHI
+        inx
+        cpx #S_GOALY+1
+        bne .next
+        lda #0                  ; S_NOTED
+        jmp StatWr
 
 ; SeedSay: half X of the line of text.
 SeedSay inc SCNT

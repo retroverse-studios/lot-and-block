@@ -20,6 +20,7 @@ SL_YEARS        = 8             ; the years as they end, and their charts: calle
 SL_CODE         = 9             ; the page that sends the town to a phone: a room of its own
 SL_PACK         = 10            ; and what its code says, which the room goes to by itself
 SL_CITY         = 11            ; and the town itself, packed for codes of its own: the same way
+SL_KEEP         = 12            ; what is kept as the years go by, and the final grade's screens: called from the block's room
         IF SL_YEARS != SL_OFFICE + 1
             ECHO "block.inc takes the slice of the charts to be the one after the office's"
             ERR
@@ -74,7 +75,7 @@ NSTATS          = 11
 S_LEVEL         = 11            ; what the title screen chose: these three outlast a game
 S_PICT          = 12            ; the picture: 0 scanlines, 1 solid
 S_MAGIC         = 13            ; KEPT and KEPT2 once the two above have been set
-S_WON           = 15            ; the year the town became a city, or 0: the goal
+S_WON           = 15            ; the year the town met its goal, or 0
 S_NEWS          = 16            ; 0: the news is the year's. 1 to 64 a fire's: its block, by x 8 + bx, + 1. Then a flood's
 S_PEND          = 17            ; 4 bytes, a service each: the change of rank that waits, an index of SvcFrom
 S_CNT           = 21            ; 12 bytes: this month's count of each service at each rank
@@ -99,7 +100,7 @@ S_LPICK         = 130           ; the land as the title showed it: 0 to NLANDS-1
 S_SNAPN         = 131           ; pictures of the town taken so far: 0 to 2
 S_SNAPX         = 132           ; where the picture being taken has reached: the column strip, and the row
 S_SNAPY         = 133
-S_SLIDE         = 134           ; the final grade's screen: 0 the grade, 1 to 3 the town in years 5, 15 and 25
+S_SLIDE         = 134           ; the final grade's screen: 0 the grade, 1 to 3 the town in the years S_SY1 on
 RAM_SNAP        = 9             ; three RAM banks, a picture of the town each: 768 bytes, a bit a lot
 B_SNAP_TICKS    = 14            ; timer ticks a byte of a picture needs
 FIN_FIRST       = $C0           ; CARD, the final grade's screen: the last picture is taken,
@@ -110,7 +111,7 @@ FIN_DOTS        = $C4           ; or the town's dots,
 FIN_SHOWN       = $C5           ; and it is up
 S_HOLD          = 135           ; frames RESET has been held in the town: at RESET_HOLD, the title screen
 S_SURE          = 136           ; the office's NEW TOWN line: 1 is YES
-S_HISTN         = 137           ; the years kept, 0 to GOAL_YEAR (years.inc)
+S_HISTN         = 137           ; the years kept, 0 to H_YEARS (keep.inc)
 S_FIRES         = 138           ; the fires so far this year
 S_THIS          = 139           ; this year's flood, and its windfall x 4
 S_PTOP          = 140           ; which top the people's plot has, and the money's: of ChPer's
@@ -136,7 +137,19 @@ END_FIRST       = $E0           ; CARD, the end of a bankrupt town (years.inc): 
 END_TEXT        = $E1           ; the lines are drawn,
 END_SHOWN       = $E2           ; and it is up
 END_HOLD        = 60            ; frames before fire starts a new town, so that one pressed already does not
-        IF S_PCOL > 255
+; How long the game is. S_TERM is the title screen's choice, and the seed's
+; room works the others out from it (SeedTerm, TermTab).
+S_TERM          = 150           ; 0 to 3: 10, 25, 50 or 99 years. Kept with the level
+S_GOALL         = 151           ; the goal: so many people, low byte and high,
+S_GOALH         = 152
+S_STEP          = 153           ; the years to a bar of the charts: 1, 1, 2 or 4
+S_NEXTY         = 154           ; the next year to be kept for them. 0: no more
+S_SNAP          = 155           ; the year the next picture of the town is due. 0: no more
+S_SY1           = 156           ; the years the pictures are of: the first, the second,
+S_SY2           = 157
+S_GOALY         = 158           ; and the last, which is the goal's year
+S_NOTED         = 159           ; the last year end YearKeep has seen to
+        IF S_NOTED > 255
             ECHO "the kept numbers have 256 bytes"
             ERR
         ENDIF
@@ -311,9 +324,14 @@ ZPEND   = BLOCKZP_END
         rorg $F000
         include "rooms/city.inc"
 
-        org 12 * $800
+        org SL_KEEP * $800
         rorg $F000
-        ds (SLICES - 13) * $800, $FF
+        include "rooms/keep.inc"
+        ECHO "slice 12, what is kept:", [$F800 - *]d, "bytes free"
+
+        org 13 * $800
+        rorg $F000
+        ds (SLICES - 14) * $800, $FF
 
         SUBROUTINE              ; the kit's first local labels get a scope of their own
         include "kit_fixed.inc"

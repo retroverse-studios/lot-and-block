@@ -1,27 +1,30 @@
-; The years: what each one was like is kept as it ends, and three pages of
-; charts show them, a column a year.
+; The charts: three pages show what each year was like, a bar a year. (The
+; years are kept by keep.inc.)
 ;
-;   PEOPLE     CITY LINE 200        MONEY AT EACH YEAR END        GRADES   TALL: A  LOW: F
+;   PEOPLE     GOAL AT  200         MONEY AT EACH YEAR END        GRADES   TALL: A  LOW: F
 ;   400                             $2000                         MONEY  a strip for each
 ;         a bar a year, and a             a bar a year            SAFE   subject: 8 rows
-;         dotted line at a city                                   HLTH   for an A, 1 for
+;         dotted line at the goal                                 HLTH   for an A, 1 for
 ;        1  5  10  15  20 25              1  5  10  15  20 25     LEARN  an F
 ;   FIRES  a row a fire, to 5       LOSS   a year that lost       FUN
 ;   FLOOD  low, or high if big      LUCK   a grant, boom or fair       1  5  10  15  20 25
 ;   < MORE >      FIRE: BACK        < MORE >      FIRE: BACK      < MORE >      FIRE: BACK
 ;
+; In a game of 50 years a bar is two years and in one of 99 it is four. A game
+; of 10 has bars three times as wide.
+;
 ; Left and right on the report card open them, and go round them and the
 ; card. They also follow the final grade's screens by themselves.
 ;
 ; The town's years are kept after the pictures of the town in two of the
-; RAM banks (RAM_SNAP), 25 years to a kind of number: H_POP on, below.
+; RAM banks (RAM_SNAP), 25 to a kind of number: H_POP on, below.
 ; tools/town.py has the same in Town.hist and chart_dots.
 ;
 ; The block's room calls the slice's start with X = 0 for the stick, 1 for
-; the next piece to draw, 2 when a year may have ended, and 3 for the colours.
+; the next piece to draw, and 3 for the colours.
 ;
 ; What a bankrupt town comes to is here too (EndStep).
-H_YEARS         = GOAL_YEAR
+H_YEARS         = 25            ; the most bars there are
 H_POP           = 0             ; people, shops, works and funds, low byte and high
 H_FUNDS         = 6
 H_BANK2         = 8             ; from here on they are in the second bank:
@@ -39,6 +42,8 @@ CHB     = QX+3                  ; its base,
 CHSTR   = QX+4                  ; and its strip
 CHPG    = QX+5                  ; the page,
 CHTP    = QY                    ; and which top its plot has, in the tables of tops
+CHT     = QY+1                  ; how long the game is, S_TERM: 0 is ten years, with wide bars,
+CHW     = QY+2                  ; drawn as three side by side: which of them this is
 CHV     = WX                    ; a year's number, 2 bytes
         IF Q_SIZE < 6 || WY != WX+1
             ECHO "the charts keep six bytes in the queue, and use WX and WY as a pair"
@@ -50,12 +55,9 @@ YearsEntry
         txa
         beq ChInput
         dex
-        bne .year
+        bne .cols
         jmp ChStep
-.year   dex
-        beq .keep
-        jmp Colours
-.keep   jmp YearKeep
+.cols   jmp Colours
 
 ; ---------------------------------------------------------------- the stick
 ; Carry comes back set when the block is to be drawn again.
@@ -203,7 +205,10 @@ ChStep  lda CARD
         ldx #S_CHART
         jsr StatRd
         sta CHPG
-        tax
+        ldx #S_TERM
+        jsr StatRd
+        sta CHT
+        ldx CHPG
         lda DX
         cmp ChHalves,x
         bcs ChNext
@@ -227,7 +232,11 @@ ChStep  lda CARD
         tay
         inc DX
         lda ChHalf,y
-        asl
+        bpl .same
+        ora CHT                 ; a half that is not the same for every length of game
+        tax
+        lda ChVar-$80,x
+.same   asl
         asl
         sta WX
         asl
@@ -276,6 +285,7 @@ ChNext  lda #0
         sta CHH
         sta CHM1
         sta CHM2
+        sta CHW
         inc CARD
         rts
 .code   lda #CH_SHOWN           ; the code: over to its room, from its first piece
@@ -303,7 +313,11 @@ ChNext  lda #0
         lda ChLinRow,x
         beq ChNext
         bpl .row
-        ldx CHTP                ; the city's line is where the plot puts it
+        ldx CHT                 ; the goal's line is where the plot puts it
+        lda ChGoalAt,x
+        clc
+        adc CHTP
+        tax
         lda ChGoal,x
         ldy #$55
         bne .draw
@@ -350,8 +364,18 @@ ChNext  lda #0
         beq .next               ; nothing to draw
         lda DX                  ; its dots: 20 + 3 x the year
         asl
-        adc DX
-        adc #CHART_X
+        ldx CHT
+        bne .thin
+        asl                     ; or 7 x, and 2 for each of the three side by side
+        asl
+        sec
+        sbc DX
+        clc
+        adc CHW
+        adc CHW
+        bcc .dots
+.thin   adc DX
+.dots   adc #CHART_X
         sta CHSTR
         and #7
         tax
@@ -383,7 +407,15 @@ ChNext  lda #0
         sta CHM2
 .next   lda #0
         sta CHH
-        inc DY                  ; the year's next plot, or the next year
+        lda CHT
+        bne .plot
+        inc CHW
+        lda CHW
+        cmp #3
+        bcc .ret
+        lda #0
+        sta CHW
+.plot   inc DY                  ; the year's next plot, or the next year
         ldx CHPG
         lda DY
         cmp ChPlots,x
@@ -524,128 +556,6 @@ YearRd  tax
         sta lp+1
         jmp LotRd
 
-; ---------------------------------------------------------------- a year ends
-; YearKeep: the block's room asks before each year's first month. If the year
-; that has ended is not kept yet, it is kept now. Carry set: the town goes no
-; further, because it is bankrupt.
-        SUBROUTINE
-YearKeep
-        lda YEAR
-        beq .go
-        cmp #H_YEARS+1
-        bcs .go
-        ldx #S_HISTN
-        jsr StatRd
-        cmp YEAR
-        bcc .keep
-.go     lda DEBT
-        cmp #2
-        rts
-.keep   lda YEAR
-        jsr StatWr
-        lda #H_POP              ; people, shops and works, side by side in the zero page
-        jsr .at
-        lda #0
-        sta tbuf
-.six    ldx tbuf
-        lda POP,x
-        jsr .put
-        inc tbuf
-        lda tbuf
-        cmp #6
-        bne .six
-        lda FUNDS
-        jsr .put
-        lda FUNDS+1
-        jsr .put
-        lda #H_GRADE            ; the second bank: the grade,
-        jsr .at
-        ldx #S_GRADE
-        jsr StatRd
-        jsr .put
-        lda #S_SUBJ             ; the subjects,
-        sta tbuf
-.subj   ldx tbuf
-        jsr StatRd
-        jsr .put
-        inc tbuf
-        lda tbuf
-        cmp #S_SUBJ+4
-        bne .subj
-        ldx #S_FIRES            ; the fires,
-        jsr StatRd
-        jsr .put
-        ldx #S_THIS             ; and what came by chance, with a loss and a debt
-        jsr StatRd
-        ldx NETS
-        beq .gain
-        ora #$10
-.gain   ldx DEBT
-        beq .paid
-        ora #$20
-.paid   jsr .put
-        ldx #S_FIRES
-        lda #0
-        jsr StatWr
-        ldx #S_LUCK             ; the year ahead already has its flood and its luck
-        jsr StatRd
-        asl
-        asl
-        ora FLD
-        ldx #S_THIS
-        jsr StatWr
-        ldx #S_PTOP             ; and does each plot still hold its highest year?
-        jsr StatRd
-        tay
-.ptop   lda ChTopLo,y
-        cmp POP
-        lda ChTopHi,y
-        sbc POP+1
-        bcs .pset
-        iny
-        cpy #PTOPS-1
-        bne .ptop
-.pset   tya
-        ldx #S_PTOP
-        jsr StatWr
-        ldx #S_MTOP
-        jsr StatRd
-        tay
-.mtop   lda ChTopLo+PTOPS,y
-        cmp FUNDS
-        lda ChTopHi+PTOPS,y
-        sbc FUNDS+1
-        bcs .mset
-        iny
-        cpy #MTOPS-1
-        bne .mtop
-.mset   tya
-        ldx #S_MTOP
-        jsr StatWr
-        jmp .go
-
-.at     tax                     ; lp and lb where this year's number A goes
-        ldy #RAM_SNAP
-        cpx #H_BANK2
-        bcc .bank
-        iny
-.bank   sty lb
-        clc
-        lda ChAt,x
-        adc YEAR
-        sec
-        sbc #1
-        sta lp
-        lda #$F3
-        sta lp+1
-        rts
-.put    jsr LotWr               ; A is this year's, and on to the next kind of number
-        clc
-        lda lp
-        adc #H_YEARS
-        sta lp
-        rts
-
 ChAt    .byte 0, H_YEARS, 2*H_YEARS, 3*H_YEARS, 4*H_YEARS, 5*H_YEARS, 6*H_YEARS, 7*H_YEARS
         .byte 0, H_YEARS, 2*H_YEARS, 3*H_YEARS, 4*H_YEARS, 5*H_YEARS, 6*H_YEARS
         IF 8*H_YEARS > 256
@@ -659,7 +569,7 @@ ChBig   .byte H_POP, H_FUNDS
 ChMkBase .byte 60, 68
 ChFlood .byte 0, 2, 5, 5
 ChGrOf  .byte H_GRADE, H_SUBJ+1, H_SUBJ+3, H_SUBJ+2, H_SUBJ
-ChLinAt .byte 0, 1, 2           ; the lines of each page: $FF is the city's. 0 ends them
+ChLinAt .byte 0, 1, 2           ; the lines of each page: $FF is the goal's. 0 ends them
 ChLinRow .byte $FF, PLOT_BASE+1, 0
 ; ---------------------------------------------------------------- the colours
 ; The picture is in the town's colour: its rank's, by its people, and red in

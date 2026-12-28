@@ -907,8 +907,9 @@ SimMonth
 .nozero lda MON                 ; a month into the goal's year, the final grade
         cmp #1
         bne .nofin
-        lda YEAR
-        cmp #GOAL_YEAR
+        ldx #S_GOALY
+        jsr StatRd
+        cmp YEAR
         bne .nofin
         ldy #2
         jsr Sim2Call

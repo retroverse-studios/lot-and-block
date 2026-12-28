@@ -34,11 +34,22 @@ On the title screen, up and down choose a line, left and right change it, and fi
 
 Michael agreed these on 2026-12-13. PICTURE is SOLID, which flickers, or SCANLINES, which do not.
 
-FOCUS is what the game is about. A month into year 25 the town gets a final grade, A to F, and the focus says what for. It has a screen of its own (below, The final grade's screen), the news line shows it too (`FINAL:  B`), and the town plays on.
+YEARS is how long the game is, and the people to have by the end of it.
+
+| Years | The goal | A bar of the charts | The town's pictures |
+| --- | --- | --- | --- |
+| 10 | 80 people | A year | Years 3, 6 and 10 |
+| 25 | 200 people, a city | A year | Years 5, 15 and 25 |
+| 50 | 500 people | Two years | Years 10, 30 and 50 |
+| 99 | 1,000 people | Four years | Years 20, 60 and 99 |
+
+A game starts at 25, as it was before there was a choice. Michael asked for the choice and picked the lengths and goals on 2026-12-28; the last goal came from [simulated games](../SIMULATIONS.md). On NORMAL, 99 years take 50 to 80 minutes.
+
+FOCUS is what the game is about. A month into the goal's year the town gets a final grade, A to F, and the focus says what for. It has a screen of its own (below, The final grade's screen), the news line shows it too (`FINAL:  B`), and the town plays on.
 
 | Focus | The final grade |
 | --- | --- |
-| MONEY | By the funds: A from $8000, B from $6000, C from $4000, D from $2000 |
+| MONEY | By the funds: A from $8000, B from $6000, C from $4000, D from $2000. In a game of 10 years, by what the last year made, its tax less its upkeep: A from $400, B from $300, C from $200, D from $100, and F if the town is in debt |
 | LEARNING | The report card's LEARN grade; F if the town is in debt |
 | LEISURE | The report card's LEISURE grade; F if the town is in debt |
 | ALL ROUND | The worst of MONEY, SAFE, LEARN and LEISURE on the report card |
@@ -62,7 +73,7 @@ No map is stored in the cartridge. It draws each land from a number: clumps of w
 
 **Sound.** The news comes with four notes on the second voice: rising for a year in profit, falling for a loss, low in debt, an alarm for a fire, two low notes when the water is rising, a rumble for a flood and a fanfare for the final grade. A soft tick sounds when a building on the block in view grows, shrinks or burns. The tunes cost no memory: the note is worked out from how long the news has left to show. The test checks which notes reach the sound chip. It cannot hear them, so whether they are pleasant is for Michael's ears.
 
-The focus cannot be changed during a game: a goal you can swap stops being a goal. The four choices are remembered until the console is switched off. The title no longer says FIRE TO START, to make room for the lines.
+The focus cannot be changed during a game: a goal you can swap stops being a goal. The five choices are remembered until the console is switched off. The title no longer says FIRE TO START, to make room for the lines.
 
 In the game:
 
@@ -133,7 +144,7 @@ Up and down move the mark. The top line names the land. On the tax line, left an
 
 ### The final grade's screen
 
-A month into year 25 the block gives way to a screen with the year, YOUR FINAL GRADE, the grade and the focus. After about four seconds it shows the town at the start of year 5, then of year 15, then in year 25, and the grade again, round and round until fire, which puts the block back. Michael asked for the grade to mark the end, and for a slide show of the town early, midway and late, on 2026-12-15.
+A month into the goal's year the block gives way to a screen with the year, YOUR FINAL GRADE, the grade and the focus. After about four seconds it shows the town at the start of year 5, then of year 15, then in year 25 (or the three years in the table above), and the grade again, round and round until fire, which puts the block back. Michael asked for the grade to mark the end, and for a slide show of the town early, midway and late, on 2026-12-15.
 
 The pictures are the survey map's dots, a bit a lot, 768 bytes each, in three RAM banks of their own (9, 10 and 11), so the cartridge now asks for 12K of RAM where it asked for 9K. A picture is taken a few bytes a frame in the time the rules would have had; the town waits for it, about a second and a half.
 
@@ -169,7 +180,7 @@ The rules, each with what it is for. The numbers were first guesses, then tuned 
 | About one year in four has a flood. In its fifth month the news says WATER RISING, and a month later every building on a lot that touches water goes under. One flood in four is a BIG FLOOD, which also reaches buildings two lots from water in a straight line. Rivers and lakes are the same. Roads, parks and bare lots are not harmed | Land by the water has to cost something, and the warning makes it a risk you chose, not a bolt from nowhere |
 | A building under water counts for nothing: no people, no tax. Four months on the water goes by itself and the building is one size smaller. Nothing has to be cleared | Clearing each lot with the cursor would be a chore on a joystick, and would feel the same as fire |
 | A building beside a levee is never flooded, even in a big flood. A levee costs $30 and nothing to keep | The answer you can buy. It leaves three ways to live by water: stay two lots back for free, sit one lot back and take the rare big flood, or pay for levees and build on the bank |
-| The goal: be a city, 200 people, by the end of year 25. The report card shows it, and the news says NOW A CITY! | A game needs an end to aim at. The town plays on after it |
+| The goal: be a city, 200 people, by the end of year 25. The report card shows it, and the news says NOW A CITY! In a game of another length it is a number of people, and the news says GOAL REACHED | A game needs an end to aim at. The town plays on after it |
 | A town that cannot pay its upkeep has $0 and is in debt. In debt at two year ends running, it is bankrupt: the rules stop, and after three seconds of news a screen says so. Left and right there are the report card, the charts and the codes; fire is the title screen. It used to stop where it was, and Michael took it for a game that went on | The way to lose |
 
 The bottom lines show the tool and its cost, the funds, the people (each size of house counts one), what is under the cursor with its size, and what the town needs: H for houses, S for shops, W for works, and PWR for power. At a year's end the bottom left shows the year's news for a few seconds, such as `YR02 +0185 B`: the year, tax less upkeep, and the year's grade.
@@ -180,7 +191,7 @@ Michael asked for one after playing the money build, on 2026-12-13: a short one 
 
 | Line | What it says |
 | --- | --- |
-| The second line | The rank: camp, village from 10 people, town from 40, city from 200. Beside it the goal: CITY BY YR25, then CITY IN and the year once it is one, or MISSED after year 25 |
+| The second line | The rank: camp, village from 10 people, town from 40, city from 200. Beside it the goal: CITY BY YR25, then CITY IN and the year once it is one, or MISSED after year 25. In the other lengths the people take the place of CITY, as in 500 BY YR50 |
 | PEOPLE, SHOPS, WORKS | Each count now, and UP, DOWN or SAME against the last year's end |
 | LAST YEAR TAX, UPKEEP | The last year's books |
 | SAF, HLT, LRN, FUN | A grade for each service: safety, health, schools, parks. It is by the share of the people who live in a block the service does not serve: A up to an eighth, B up to a quarter, C up to a half, D up to three quarters, F beyond. Counted once a year, in the eleventh month, so a new town shows a dash until then |
@@ -202,21 +213,25 @@ A bankrupt town gets F. Bare land with nothing built gets a C: no power and no p
 
 ## The charts of the years
 
-Michael asked for charts of how the town grew, on 2026-12-27. As each year ends the cartridge keeps its numbers, for the 25 years to the final grade. Right and left on the report card show them, and go round: the card, the people, the money, the grades. They also come up by themselves after the final grade's screens.
+Michael asked for charts of how the town grew, on 2026-12-27. As each year ends the cartridge keeps its numbers, up to the final grade. Right and left on the report card show them, and go round: the card, the people, the money, the grades. They also come up by themselves after the final grade's screens.
 
 ![The people, year by year](shots/chart-people.png)
 
 | Page | What it shows |
 | --- | --- |
-| PEOPLE | A bar a year, with a dotted line at 200 people, a city. Under it the year's fires, a dot high for each up to five, and its flood: low for a flood, high for a big one |
+| PEOPLE | A bar a year, with a dotted line at the goal. Under it the year's fires, a dot high for each up to five, and its flood: low for a flood, high for a big one |
 | MONEY | The funds as each year ended. Under it LOSS, a year that paid out more than it took in tax, and LUCK, a grant, a boom year or a fair |
 | GRADES | A row for each subject on the report card, a bar a year: full height for an A, a single dot for an F, and nothing before the first count |
 
-A plot counts to the smallest of a few tops that holds every year: 200, 400, 1,000, 2,000 or 10,000 people, and $1,000, $2,000, $4,000 or $10,000. The top is written at its corner.
+![The people of a game of 99 years, a bar for every four](shots/chart-long.png)
+
+There is room for 25 bars, in the cartridge and in the code for a phone. So a bar is two years in a game of 50 and four in one of 99: the people, the money and the grades as the last of them ended, and the fires, floods, luck and losses of all of them. The 25th bar of 99 years is three. A game of 10 has bars three times as wide.
+
+A plot counts to the smallest of a few tops that holds every year and the goal: 200, 400, 1,000, 2,000, 4,000 or 10,000 people, and $1,000, $2,000, $4,000 or $10,000. The top is written at its corner.
 
 The grades were first to be five bars for the town as it is now. The report card already says that in letters, so they show every year instead.
 
-Fifteen bytes a year are kept: people, shops, works, funds, the money grade, the four subjects, the fires, and a byte of flood, windfall, loss and debt. They sit after the pictures of the town, in two of those RAM banks, so the cartridge still asks for 12K. Shops and works are kept and not yet shown. `src/rooms/years.inc` has all of it.
+Fifteen bytes a year are kept: people, shops, works, funds, the money grade, the four subjects, the fires, and a byte of flood, windfall, loss and debt. They sit after the pictures of the town, in two of those RAM banks, so the cartridge still asks for 12K. Shops and works are kept and not yet shown. `src/rooms/keep.inc` keeps them and `src/rooms/years.inc` draws them.
 
 ## The town on a phone
 
@@ -289,11 +304,11 @@ A month is held to **at least 120 frames, two seconds** (`B_SPEED` in `src/rooms
 
 The rules are written twice, in Python (`tools/town.py`, class `Town`) and in the cartridge's assembly. The Python is used three ways.
 
-**1. To hold the cartridge to the rules.** `make test` runs the cartridge in a model of the 6507 beside the Python town. After every frame the two must agree on every lot, every count and every sum: the tax, the upkeep, the people each service serves, the grades. So each calculation in the game is done twice by different code, and a difference stops the test. It also measures the time each step takes against what the picture leaves over. The test is in twelve parts that run side by side, and `python3 tests/test_grow.py fire flood` runs only the parts named.
+**1. To hold the cartridge to the rules.** `make test` runs the cartridge in a model of the 6507 beside the Python town. After every frame the two must agree on every lot, every count and every sum: the tax, the upkeep, the people each service serves, the grades. So each calculation in the game is done twice by different code, and a difference stops the test. It also measures the time each step takes against what the picture leaves over. The test is in 25 parts that run side by side, about a minute in all, and `python3 tests/test_grow.py fire flood` runs only the parts named.
 
 **2. To make the cartridge's tables.** The costs, the tax and upkeep numbers, the pictures and the lands' numbers are written once, in `town.py`, and `make` writes them into the assembly. A number is changed in one place.
 
-**3. To play the game by the hundred.** `tools/tune.py` plays 25-year games of the Python rules as 18 kinds of simulated player: a planner, a hasty one, a careless one, one with no services, one with only parks, one with only schools, one at each rate of tax, four who change the tax part way, and so on. A game takes about a second.
+**3. To play the game by the hundred.** `tools/tune.py` plays games of the Python rules as 18 kinds of simulated player: a planner, a hasty one, a careless one, one with no services, one with only parks, one with only schools, one at each rate of tax, four who change the tax part way, and so on. [The simulated games](../SIMULATIONS.md) has the results for all four lengths, every game saved, and how to play the same ones again.
 
 ```
 python3 tools/tune.py -n 16 -l NORMAL        16 games of every player, and a table
@@ -328,18 +343,20 @@ The look test, copied, and these additions.
 | File | What |
 | --- | --- |
 | `tools/town.py` | The pictures, the starting world, the costs, and the rules in Python (class `Town`) |
-| `tools/tune.py` | Simulated players, to tune the numbers: plays the Python rules for 25 years in 18 ways and prints what each gets |
+| `tools/tune.py` | Simulated players, to tune the numbers: plays the Python rules for 10, 25, 50 or 99 years in 18 ways, prints what each gets and saves every game |
+| `results/` | The games it saved, a line each, and the tables |
 | `tools/search.py` | Tries sets of numbers with those players and marks each against what is wanted |
 | `src/rooms/sim.inc` | The same rules in 6507 assembly, in a slice of their own. It looks at one lot each time it is called, and does the month's and the year's sums |
 | `src/rooms/title.inc` | The title screen. Its picture is written by `tools/town.py`: big letters over a street of the game's own lots |
 | `src/rooms/text.inc` | The two lines of text |
 | `src/rooms/card.inc` | The report card, in a slice of its own |
-| `src/rooms/years.inc` | The years as they end and their charts, the colours, and the end of a bankrupt town, in a slice of their own |
+| `src/rooms/keep.inc` | The years as they end, the pictures of the town, and the final grade's screens, in a slice of their own |
+| `src/rooms/years.inc` | The charts of the years, the colours, and the end of a bankrupt town, in a slice of their own |
 | `src/rooms/code.inc`, `src/rooms/pack.inc` | The town as a QR code: the page, its kernel and the squares, and in the next slice what the code says |
 | `tools/report.py`, `tools/send.py` | What the report holds, and the same code made in Python, with the tables the cartridge starts from |
 | `tools/city.py` | The town itself, every road and building, packed for the codes after the report's, as `src/rooms/city.inc` packs it. The report page makes a book of it |
 | `tools/chart_shots.py` | Pictures of the charts, the ranks' colours and the end of a bankrupt town, for this page and the manual |
-| `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time. Two parts check the years: 25 of them kept beside the model, and the charts dot for dot, with made-up years of every size. Another compares the QR code square for square, for towns of 0 to 25 years. Another runs 600 month ends in a town that fills the world, because the month's sums are the longest thing the rules do |
+| `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time. Four parts play a game of each length to its end, with every year kept beside the model, its charts dot for dot and its final grade, and another draws the charts of made-up years of every size. Another compares the QR code square for square, for towns of 0 to 25 years. Another runs 600 month ends in a town that fills the world, because the month's sums are the longest thing the rules do |
 
 The console's 128 bytes of memory are full. What the report card needs from the last year's end (the three counts, the tax, the upkeep and the grade) is kept in the cartridge's RAM, after the first bank's lots, and `StatRd` and `StatWr` in `src/cart_fixed.inc` reach it. The rest of the town's numbers can move there the same way.
 
@@ -354,3 +371,7 @@ Opened as a file, the ROM did not start in Stella, though `make run` worked, bec
 ## A fault this found in the kit
 
 The kit reads two small tables, `PlaceP0` and `PlaceP1`, while it places the picture, and counts the cycles. The report card's code moved them so that one lay across the end of a page of memory, where reading it takes a cycle longer, and every other frame of the solid picture sat 3 dots to the right. The test did not see it, because it reads the picture from memory and not from the screen; a screenshot did. `src/main.asm` now stops the build if it happens again. The kit itself (`atari-lab-kit`) should carry that check.
+
+## A dot that a car took with it
+
+A lane has a lit dot at the edge of its lot when the road does not go on. If the next lot was cleared while a car stood on that very place, the car turned the dot off as it left, and the kerb had a hole until the block was drawn again. It was rare, and an old fault: the test came on it on 2026-12-28, when a change elsewhere gave its cars new luck. A car there now looks whether the road still goes on, and is taken away if not.

@@ -122,6 +122,11 @@ PkTown  lda #0
         ora PKM
         asl
         asl
+        sta QT
+        ldx #S_TERM             ; and how long the game is: 0 for 25 years, 1 for 10, 2 for 99 and 3 for 50
+        jsr StatRd
+        eor #1
+        ora QT
         jsr PkPut
         lda POP+1
         jsr PkPut
@@ -151,17 +156,24 @@ PkPut   tax
         txa
         jmp LotWr
 
-; PkGrades: the five grades of year 5, then of year 15, then of the last
-; year, three bits each. 7s for a year that was not reached.
+; PkGrades: the five grades of the fifth bar, then of the fifteenth, then of the
+; last, three bits each. In a game of 10 years they are the third and the sixth.
+; 7s for one that was not reached.
         SUBROUTINE
 PkGrades
         ldx #S_HISTN
         jsr StatRd
         sta PKN
-        ldx QI
+        ldx #S_TERM
+        jsr StatRd
+        cmp #1                  ; carry clear: 10 years
+        lda QI
+        bcs .long
+        adc #3
+.long   tax
         ldy PkStage,x
         bne .y
-        tay                     ; the last
+        ldy PKN                 ; the last
 .y      dey
         sty PKY                 ; ($FF: no year has ended)
         lda #0
@@ -187,7 +199,7 @@ PkGrades
         jsr PkBits
         inc QST                 ; QS_YEARS
 .out    rts
-PkStage .byte 5, 15, 0
+PkStage .byte 5, 15, 0, 3, 6, 0
 PkGrOf  .byte H_GRADE, H_SUBJ+1, H_SUBJ+3, H_SUBJ+2, H_SUBJ       ; money, safety, health, learning, fun
 
 ; PkBits: the low three bits of A to the report.

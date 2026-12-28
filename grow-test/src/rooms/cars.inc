@@ -61,17 +61,26 @@ CarKill lda #0                  ; no car
         jsr CarLot              ; is its lot still a road? If not, the lot has been drawn again
         cmp #K_ROAD
         bne CarKill
-        jsr CarHid
-        beq .turn
-        ldx CARX
-        ldy CARY
-        jsr Unplot
-.turn   lda CARDIR              ; how far along the lot it is
+        lda CARDIR              ; how far along the lot it is
         lsr
         lda CARY
         bcc .al
         lda CARX
 .al     and #7
+        sta tlen                ; (no text is being drawn)
+        tax                     ; where a lane leaves the lot the dot is the kerb's now, if the
+        lda CarEnd,x            ; road next to it has gone: leave it lit
+        bmi .open
+        bcc .ns
+        eor #3                  ; east and west, not north and south
+.ns     jsr CarWay
+        bne CarKill
+.open   jsr CarHid
+        beq .turn
+        ldx CARX
+        ldy CARY
+        jsr Unplot
+.turn   lda tlen
         ldx CARDIR
         cmp CarFirst,x
         beq .first
@@ -220,6 +229,8 @@ CarLot  lda CARX
         adc WY
         sta WY
         jmp SimGet
+
+CarEnd  .byte $FF, $FF, 0, $FF, $FF, 2, $FF, $FF        ; which way out of the lot is next to a dot, for one going north or south
 
 ; CarHid: Z set if the car is on the cursor's lot.
 CarHid  lda CARX

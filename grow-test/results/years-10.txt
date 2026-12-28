@@ -1,0 +1,65 @@
+10 years, the goal 80 people. 540 games.
+python3 tools/tune.py -n 10 -y all -o results
+
+EASY: $3000 to start, with the starter town
+player           80 year  ppl 3  ppl 6 ppl 10 funds  low  tax keep broke  final grade: money learn leisure all   fire sick flood rob
+planner        100%    6     40     89    144   632   54 1298  690    0%                   A     A       A   A      4    8     0   0
+slow planner   100%    7     28     62    116  1010  322  985  578    0%                   B     A       A   A      5   14     0   0
+no services     80%    9     30     54     90  2234 1255  810  472    0%                   B     F       F   F     22    0     0   0
+parks only     100%    8     32     63    102  1764  837  935  526    0%                   A     F       A   F     24    0     0   1
+schools only   100%    7     34     76    123  1534  176 1112  574    0%                   A     A       F   F     24   63     0   2
+careless       100%    6     38     80    126   825   55 1118  686    0%                   A     A       A   B      8    8     0   0
+hasty          100%    5     60     86    120   334    4 1115  626    0%                   A     A       A   A      3   10     0   0
+houses only      0%    0     28     30     31  1757 1757  222  259    0%                   F     C       C   F      8    7     0   0
+late power     100%    6     38     88    142   563   54 1250  680    0%                   A     A       A   B      4    8     0   0
+miser           70%    9     30     54     91  1965 1255  810  468    0%                   B     F       F   F     22    0     0   0
+tax 3           60%    6     38     74     86    88   41  452  411   20%                   F     A       A   D      5   28     0   0
+tax 7           60%    9     22     46     90  1619  606 1043  514    0%                   A     A       A   A      8    0     0   0
+tax 9            0%    0      0      4      2  1064 1064   22  180    0%                   F     F       F   F      0    0     0   0
+low when rich  100%    6     38     86    144  1014   60 1315  708    0%                   A     A       A   A      5    8     0   0
+low at start    90%    6     40     88    118   136   52  630  578   10%                   F     A       A   C      4    8     0   0
+high at start  100%    8     36     64    102  2416  805 1236  626    0%                   A     A       A   A      5    5     0   0
+high when rich  90%    7     22     64    137   658  108 1228  664    0%                   A     A       A   A      6    4     0   0
+idle             0%    0     12     12     12  2660 2660  105  132    0%                   F     F       F   F      4    0     0   0
+
+NORMAL: $2000 to start
+player           80 year  ppl 3  ppl 6 ppl 10 funds  low  tax keep broke  final grade: money learn leisure all   fire sick flood rob
+planner         70%    9     27     52     88   360   52  792  446    0%                   B     A       A   A      6   24     0   0
+slow planner    80%   10     14     45     83   452   62  750  392    0%                   B     A       A   A      4   25     0   0
+no services     20%   10     20     35     64   975   56  580  336    0%                   C     F       F   F     16    0     0   0
+parks only      70%   10     20     44     82   840   56  775  382    0%                   B     F       A   F     18    0     0   0
+schools only    80%    9     23     55     93   670   52  775  420    0%                   B     A       F   F     16   39     0   0
+careless        30%   10     21     45     72   312   53  658  357    0%                   C     A       A   B      6   25     0   0
+hasty           20%   10     31     48     62    75    3  610  381    0%                   C     A       A   F      9   24     0   0
+houses only      0%    0      4      6      5   542  542   28  112    0%                   F     F       F   F      2    0     0   0
+late power      70%    9     27     48     87   380   52  785  436    0%                   B     A       A   B      6   26     0   0
+miser            0%    0     12     12     17  1078  916  155  112    0%                   F     F       F   F      6    0     0   0
+tax 3            0%    0     29     30     32   278  224  183  175    0%                   F     A       A   F     12   12     0   0
+tax 7            0%    0      6     20     54   442   90  612  310    0%                   B     A       A   F      7    0     0   0
+tax 9            0%    0      0      0      1   623  623   18  112    0%                   F     F       F   F      0    0     0   0
+low when rich   70%    9     27     52     88   360   52  792  446    0%                   B     A       A   A      6   24     0   0
+low at start     0%    0     26     29     35   258  224  198  175    0%                   F     A       A   F     11   14     0   0
+high at start    0%    0      6     20     54   442   90  612  310    0%                   B     A       A   F      7    0     0   0
+high when rich  70%    9     27     52     88   360   52  792  446    0%                   B     A       A   A      6   24     0   0
+idle             0%    0      0      0      0  2000 2000    0    0    0%                   F     F       F   F      0    0     0   0
+
+HARD: $1500 to start
+player           80 year  ppl 3  ppl 6 ppl 10 funds  low  tax keep broke  final grade: money learn leisure all   fire sick flood rob
+planner         40%   10     29     32     62   306   52  590  269    0%                   B     A       A   D      6   18     0   0
+slow planner    20%    9     11     31     55   230   54  500  249    0%                   C     A       A   F      7   12     0   0
+no services     20%   10     20     30     48   448   56  462  224    0%                   C     F       F   F     12    0     0   0
+parks only       0%    0     22     30     54   456   54  512  235    0%                   C     F       A   F     14    0     0   0
+schools only    30%    8     21     33     60   454   52  585  234    0%                   B     A       F   F     12   18     0   0
+careless         0%    0     22     31     51   255   54  490  249    0%                   D     A       A   F     11   14     0   0
+hasty            0%    0     20     28     30   156    0  308  175    0%                   D     A       A   F      9   14     0   0
+houses only      0%    0      5      5      5    34   34   30  112    0%                   F     F       F   F      2    0     0   0
+late power      40%    8     29     30     64   343   51  592  269    0%                   B     A       A   D      6   16     0   0
+miser            0%    0      4      4      4  1060 1060   22   48    0%                   F     F       F   F      2    0     0   0
+tax 3            0%    0     24     28     28   216   50  174  169    0%                   F     A       A   F      8    8     0   0
+tax 7            0%    0      8     26     53   274   54  654  290    0%                   B     A       A   F      6    0     0   0
+tax 9            0%    0      0      2      0     0    0    4  112   40%                   F     F       F   F      1    0     0   0
+low when rich   40%   10     29     32     62   306   52  590  269    0%                   B     A       A   D      6   18     0   0
+low at start     0%    0     24     30     28    60   52  176  175   10%                   F     A       A   F     10   10     0   0
+high at start    0%    0      8     26     53   274   54  654  290    0%                   B     A       A   F      6    0     0   0
+high when rich  40%   10     29     32     62   306   52  590  269    0%                   B     A       A   D      6   18     0   0
+idle             0%    0      0      0      0  1500 1500    0    0    0%                   F     F       F   F      0    0     0   0

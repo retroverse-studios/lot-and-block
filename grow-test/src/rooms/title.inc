@@ -1,9 +1,10 @@
 ; Title: the game's name in big letters over a street of its own buildings,
-; and four choices under it.
+; and five choices under it.
 ;
 ;   > LEVEL     NORMAL $2000        easy, normal or hard: the money to start with.
 ;                                   Easy also starts with a small town laid out
-;     FOCUS     MONEY               what the final grade, in year 25, is for:
+;     YEARS     25 GOAL  200        10, 25, 50 or 99 years, and the people to have by then
+;     FOCUS     MONEY               what the final grade, given in that year, is for:
 ;                                   money, learning, leisure or all round
 ;     LAND      RIVER BEND          one of five lands, or RANDOM: a new one each game, or NO. 000 to NO. 255:
 ;                                   right of RANDOM, any land by its number. The last RANDOM land's is there first
@@ -30,43 +31,36 @@ TitleInit
         jsr StatRd
         cmp #KEPT2
         bne .fresh
-        ldx #S_LEVEL
+        lda #TITLE_N-1
+        sta TSEL
+.kept   ldx TSEL
+        lda TitleStat,x
+        tax
         jsr StatRd
-        sta TLEVEL
-        cmp #3
+        ldx TSEL
+        sta TV,x
+        cmp TitleMost,x
         bcs .fresh
-        ldx #S_FOCUS
-        jsr StatRd
-        sta TFOC
-        cmp #4
-        bcs .fresh
+        dec TSEL
+        bpl .kept
         ldx #S_LNUM
         jsr StatRd
         sta TNUM
-        inx                     ; S_LPICK
-        jsr StatRd
-        sta TLAND
-        cmp #NLANDS+1
-        bcs .fresh
-        ldx #S_PICT
-        jsr StatRd
-        sta TPIC
-        cmp #2
-        bcc .set
-.fresh  lda #LEVEL_NORMAL       ; switched on: normal, money, and the solid picture
-        sta TLEVEL
-        lda #0
-        sta TFOC
-        sta TLAND
-        sta TNUM
-        lda #1
-        sta TPIC
+        jmp .set
+.fresh  ldx #TITLE_N-1          ; switched on: normal, 25 years, money, the first land and the solid picture
+.new    lda TitleNew,x
+        sta TV,x
+        dex
+        bpl .new
+        inx
+        stx TNUM
 .set    lda TPIC
         sta flicker
         lda #0
         sta TSEL
-        lda #$FF
+        lda #[1<<TITLE_N]-1
         sta TTD
+        sta TNM
         lda #>TitleSun
         sta TSUN+1
         rts
@@ -91,24 +85,22 @@ TitleWork
         jsr TextCols
         lda btnNew
         bpl .stick
-        ldx #S_LEVEL            ; fire: keep the choices, and lay the world out
-        lda TLEVEL
+        ldx #TITLE_N-1          ; fire: keep the choices, and lay the world out
+.keep   stx TSEL
+        ldy TV,x
+        lda TitleStat,x
+        tax
+        tya
         jsr StatWr
-        ldx #S_PICT
-        lda TPIC
-        jsr StatWr
-        ldx #S_FOCUS
-        lda TFOC
-        jsr StatWr
+        ldx TSEL
+        dex
+        bpl .keep
         lda TLAND               ; a RANDOM land's number is how long the title was up
         cmp #L_RANDOM
         bne .numbd
         lda TRND
         sta TNUM
-.numbd  ldx #S_LPICK
-        lda TLAND
-        jsr StatWr
-        dex                     ; S_LNUM
+.numbd  ldx #S_LNUM
         lda TNUM
         jsr StatWr
         ldx #S_LAND             ; to the room that draws it, a numbered land is a RANDOM one
@@ -138,7 +130,7 @@ TitleWork
         sta nextroom
         rts
 .stick  lda TSEL                ; on a land's number, a stick held runs through the numbers
-        cmp #2
+        cmp #TITLE_LAND
         bne .norpt
         lda TLAND
         cmp #NLANDS
@@ -162,7 +154,7 @@ TitleWork
         and #$20                ; down: the next line
         beq .up
         lda TSEL
-        cmp #3
+        cmp #TITLE_N-1
         bcs .side
         inc TSEL
         bne .marks
@@ -172,24 +164,32 @@ TitleWork
         lda TSEL
         beq .side
         dec TSEL
-.marks  lda TTD                 ; the four lines' names again, with the mark
-        ora #$55
-        sta TTD
+.marks  lda #[1<<TITLE_N]-1     ; the lines' names again, with the mark
+        sta TNM
 .side   lda joyNew
         and #$C0
         beq .units
         ldx TSEL
-        beq .lvl
-        dex
-        beq .focus
-        dex
+        cpx #TITLE_LAND
         beq .land
+        bcc .walk
         lda TPIC                ; the picture: either way is the other one
         eor #1
-        sta TPIC
         sta flicker
-        lda #$80
-        bne .ask
+        bpl .put
+.walk   bit joyNew              ; the level, the years and the focus: right is the next, left the one before
+        bpl .less
+        lda TV,x
+        clc
+        adc #1
+        cmp TitleMost,x
+        bcs .units
+        bcc .put
+.less   lda TV,x
+        beq .units
+        sbc #0                  ; 1 less: carry is clear, from the cpx
+.put    sta TV,x
+        jmp .ask
 .land   bit joyNew              ; the land: RANDOM is the last, and right of it are the numbers
         bpl .lleft
         lda TLAND
@@ -211,36 +211,14 @@ TitleWork
         dec TNUM
         jmp .ldraw
 .ldec   dec TLAND
-.ldraw  lda #$20
-        bne .ask
-.lnone  jmp .units
-.focus  bit joyNew              ; the focus: four of them
-        bpl .fleft
-        lda TFOC
-        cmp #3
-        bcs .units
-        inc TFOC
-        bne .fdraw
-.fleft  lda TFOC
-        beq .units
-        dec TFOC
-.fdraw  lda #$08
-        bne .ask
-.lvl    bit joyNew              ; the level: right is harder, left easier
-        bpl .left
-        lda TLEVEL
-        cmp #2
-        bcs .units
-        inc TLEVEL
-        bne .level
-.left   lda TLEVEL
-        beq .units
-        dec TLEVEL
-.level  lda #$02
-.ask    ora TTD
+.ldraw  ldx #TITLE_LAND
+.ask    lda TitleBit,x
+        ora TTD
         sta TTD
+.lnone
 .units
 .text   lda TTD                 ; the text, a piece a unit
+        ora TNM
         beq .out
         TIME_LEFT T_TEXT_TICKS
         bcc .out
@@ -274,7 +252,7 @@ TitleWork
         sta GRP1                ; 57 / 60
         ENDM
 
-; TitleKernel: rows 0 to 46 from ROM, two dark lines for row 47, and the kit
+; TitleKernel: rows 0 to 45 from ROM, two dark lines for row 46, and the kit
 ; draws the rest. Scanlines or solid, as the kit's own picture is.
         SUBROUTINE
 TitleKernel
@@ -325,62 +303,60 @@ TitleKernel
         stx COLUP0
         stx COLUP1
         sta WSYNC
-        ldy #79-48
+        ldy #78-TITLE_LINES
         jmp HiGo
 
-; TitleText: draw the lowest piece asked for in TTD. Pieces 0, 2, 4 and 6
-; are the four lines' names, with the mark on the stick's line; 1 is the
-; level, 3 the focus, 5 the land and 7 the picture.
+; TitleText: draw the first piece asked for: the lines' names, in TNM, with
+; the mark on the stick's line, and then the choices, in TTD.
         SUBROUTINE
 TitleText
-        ldx #0
+        ldy #0                  ; its column
+        lda TNM
+        bne .which
+        ldy #12
         lda TTD
+.which  sty tcol
+        ldx #0
 .find   lsr
         bcs .got
         inx
         bne .find
-.got    lda TitleBit,x
-        eor #$FF
-        and TTD
-        sta TTD
+.got    lda TitleRow,x
+        sta trow
         lda #12
         sta tlen
-        txa
-        lsr                     ; the line, and carry: the right half
-        tay
-        lda #0
-        bcc .col
-        lda #12
-.col    sta tcol
-        lda TitleRow,y
-        sta trow
-        txa
-        lsr
-        bcs .value
-        tya                     ; a name: line x 2, and 1 with the mark
+        lda TitleBit,x
+        eor #$FF
+        cpy #0
+        bne .value
+        and TNM
+        sta TNM
+        txa                     ; a name: line x 2, and 1 with the mark
         asl
-        cpy TSEL
+        cpx TSEL
         bne .plain
         ora #1
 .plain  tay
+        lda #>TitleNames
+        sta tptr+1
         lda #<TitleNames
-        ldx #>TitleNames
-        bne .twelve
-.value  cpy #1
-        bcc .level
-        beq .focus
-        cpy #2
-        beq .land
-        ldy TPIC
-        lda #<TitlePict
-        ldx #>TitlePict
-        bne .twelve
-.land   ldy TLAND
+        bne .add
+.value  and TTD
+        sta TTD
+        ldy TV,x
+        cpx #TITLE_LAND
+        bne .words
         cpy #NLANDS
         bcs .number
-        lda #<LandNames
-        ldx #>LandNames
-        bne .twelve
+.words  lda TitleHi,x
+        sta tptr+1
+        lda TitleLo,x
+.add    clc                     ; and 12 x Y
+        adc TitleMul12,y
+        sta tptr
+        bcc .draw
+        inc tptr+1
+.draw   jmp DrawStr
 .number ldx #11                 ; NO. and the number, put together in TSTR
         lda #" "
 .space  sta TSTR,x
@@ -414,25 +390,19 @@ TitleText
         lda #0
         sta tptr+1
         jmp DrawStr
-.focus  ldy TFOC
-        lda #<FocusNames
-        ldx #>FocusNames
-        bne .twelve
-.level  ldy TLEVEL              ; the level's name and money
-        lda #<LevelNames
-        ldx #>LevelNames
-.twelve stx tptr+1              ; A and X + 12 x Y
-        clc
-        adc TitleMul12,y
-        sta tptr
-        bcc .draw
-        inc tptr+1
-.draw   jmp DrawStr
 
-TitleBit    .byte 1, 2, 4, 8, 16, 32, 64, 128
-TitleRow    .byte 48, 56, 64, 72
-TitleMul12  .byte 0, 12, 24, 36, 48, 60, 72, 84
+TITLE_N         = 5             ; the lines, and the land's among them
+TITLE_LAND      = 3
+TitleStat   .byte S_LEVEL, S_TERM, S_FOCUS, S_LPICK, S_PICT     ; where each choice is kept,
+TitleMost   .byte 3, 4, 4, NLANDS+1, 2                          ; how many it has,
+TitleNew    .byte LEVEL_NORMAL, TERM_25, 0, 0, 1                ; the first one,
+TitleLo     .byte <LevelNames, <TermNames, <FocusNames, <LandNames, <TitlePict      ; and its words
+TitleHi     .byte >LevelNames, >TermNames, >FocusNames, >LandNames, >TitlePict
+TitleBit    .byte 1, 2, 4, 8, 16
+TitleRow    .byte 47, 53, 59, 65, 72        ; the kit stops for a dark line over rows 64 and 72
+TitleMul12  .byte 0, 12, 24, 36, 48, 60, 72, 84, 96, 108
 TitleNames  .byte "  LEVEL     ", "> LEVEL     "
+            .byte "  YEARS     ", "> YEARS     "
             .byte "  FOCUS     ", "> FOCUS     "
             .byte "  LAND      ", "> LAND      "
             .byte "  PICTURE   ", "> PICTURE   "
