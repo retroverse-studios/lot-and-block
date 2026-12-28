@@ -526,6 +526,10 @@ MONEY           BY YR 25</code></pre>
 <p>The code is the fine one of <a href="qr-test.html"><code>qr-test/</code></a>: 45 squares across, drawn with the two players, three copies of each, a square one dot wide and two TV lines high. It does not flicker, whichever picture the title screen chose. Its squares sit in the RAM of the picture they replace. The loop that draws them has to read that RAM while the beam crosses, when no ROM slice is in reach, so it is copied into the same RAM and runs there. No more RAM is asked for than before.</p>
 <p>The page is a room of its own to the kit, so that it can have its own kernel. The town waits underneath with its variables in place, and the page works in the bytes that are free while a chart is up.</p>
 <p>A number picked by when fire was pressed on the title screen goes with the report, so that the web page knows the same town when it is scanned again. Nothing about the player is in the code.</p>
+<h3 id="the-towns-own-codes">The town's own codes</h3>
+<p>Right of that code are the town's: every road and building, for the page to make a book of. Bare land is not sent, because the page can draw it from the land's number.</p>
+<p><code>src/rooms/city.inc</code> asks a string of yes or no questions about each block that has anything on it: is this lot built on, is it a road, how big is the house. Each question has a chance of a yes, which moves with every answer, and a likely answer takes much less than a bit (an arithmetic coder, as in the VP8 film format). <code>tools/city.py</code> does the same in Python. The ten simulated towns take 19 to 123 bytes, one or two codes of 90. Fourteen codes is the most, about 1,260 bytes, and a world built nearly full does not fit.</p>
+<p>The packing starts as soon as the report's code is whole, while a phone is being pointed at it. For a town of six blocks it takes about four seconds. The packed bytes sit after the lots in five of the world's RAM banks, so the cartridge asks for no more RAM.</p>
 <h2 id="the-colours">The colours</h2>
 <p>The picture has one colour at a time, but the colour may change from one TV line to the next. The bottom two lines of every screen are blue, so that the words stand apart from the map: Michael asked for it on 2026-12-28. The kit stops for one dark line above them and changes the colour there (<code>KIT_TEXT_COLOUR</code>), and the frame's second share of time for the rules is a line shorter.</p>
 <p>The name on the title screen runs from yellow to purple down its rows. The colours are in ROM, a byte a row, and so is the picture, so the title has a kernel of its own that reads both. Nothing is left to draw there but the four choices.</p>
@@ -651,7 +655,7 @@ python3 tools/search.py 120 out.jsonl        try 120 sets of numbers against the
 </tr>
 <tr>
 <td><code>tools/city.py</code></td>
-<td>The town itself, every road and building, packed for one or two more codes. The report page makes a book of it. The cartridge does not make these codes yet</td>
+<td>The town itself, every road and building, packed for the codes after the report's, as <code>src/rooms/city.inc</code> packs it. The report page makes a book of it</td>
 </tr>
 <tr>
 <td><code>tools/chart_shots.py</code></td>

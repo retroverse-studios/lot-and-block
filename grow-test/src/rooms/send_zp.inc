@@ -50,6 +50,41 @@ QS_FIX  = 6                     ; its correction
 QS_WALK = 7                     ; the message's squares, a byte at a time (code.inc)
 QS_DONE = 8
 QS_LEAVE = 9
+; The town's own codes come after the report's (city.inc):
+QS_CITY = 10                    ; the town is packed. The code before stays on show
+QS_PART = 11                    ; one code's share of it is where the report was, and then QS_TEXT
+QS_WORDS = 12                   ; the line of text: the first step of every page but the first
 ; Two RAM banks of the world have room after their lots:
 RAM_MSG = 2                     ; the message, 156 bytes, and its correction, 40
-RAM_REP = 3                     ; the report, 17 bytes and 3 a year
+RAM_REP = 3                     ; the report, 17 bytes and 3 a year, or one of the town's codes, 94 and 1,
+CT_CHANCES = $80                ; and from here on the chances of the town's questions
+RAM_CITY = 4                    ; and five of them the packed town, 256 bytes each
+
+; city.inc's own, over QEC's as pack.inc's are
+CTSTEP  = QEC                   ; the next question's kind
+CTX     = QEC+1                 ; the lot
+CTY     = QEC+2
+CTCOL   = QEC+3                 ; its column in its block
+CTLOT   = QEC+4                 ; what is on it,
+CTK     = QEC+5                 ; its kind,
+CTLEFT  = QEC+6                 ; and what is to the left and above (CtSides)
+CTUP    = QEC+7
+CTNEAR  = QEC+8
+CTLOW   = QEC+9                 ; the coder's low end,
+CTRNG   = QEC+10                ; its range,
+CTACC   = QEC+11                ; and the bits on their way to a byte, after a 1
+CTNLO   = QEC+12                ; the bytes that are out
+CTNHI   = QEC+13
+CTCHK   = QEC+14                ; the check on the lots
+CTFULL  = QEC+15                ; the last eight blocks' answers
+CTQ     = QEC+16                ; the question, and its answer
+CTYES   = QEC+17
+CTCH    = QEC+18                ; its chance
+CTM     = QEC+19
+; and for one code (CtPart), clear of pack.inc's PKP to PKLEN
+CPJ     = QEC+10                ; the bytes written
+CPN     = QEC+11                ; and left
+CPLO    = QEC+12                ; where the next one is
+CPHI    = QEC+13
+CT_WORD_TICKS = 34              ; timer ticks for half the line of text, and for a piece of a code: 30.4 and 21.4 at most, measured
+CT_PART_TICKS = 25

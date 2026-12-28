@@ -262,6 +262,7 @@ PkYear  ldx #S_HISTN
         stx QI
         stx PKJ                 ; and the report is read from its start
         stx PKBITS
+        stx PKP                 ; (no full stop in it)
         asl                     ; the years, x 4, and 25: the letters, with the #
         asl
         adc #25
@@ -324,7 +325,7 @@ PkText  ldx QI
         cpx #PK_HEAD
         bcs .text
         lda PkHead,x
-        bcc .put
+        jmp .put
 .text   txa
         sbc #PK_HEAD            ; carry is set
         bne .notlen
@@ -333,16 +334,20 @@ PkText  ldx QI
 .notlen cmp #2
         bcc .hash
         beq .game
-        cmp PKLEN
+        cmp #3                  ; a code of the town's own has a full stop here
+        bne .long
+        ldy PKP
+        bne .dot
+.long   cmp PKLEN
         beq .bits
         bcc .bits
         sbc #1                  ; carry is set
         cmp PKLEN
         beq .last
-        txa                     ; filler, two bytes by turns
+        sbc PKLEN               ; filler, two bytes by turns: carry is set, and this is 1 for the first
         lsr
         lda #$EC
-        bcc .put
+        bcs .put
         lda #$11
         bne .put
 .last   lda #0                  ; four noughts end it
@@ -350,6 +355,8 @@ PkText  ldx QI
 .hash   lda #"#"
         bne .letter
 .game   lda #"A"
+        bne .letter
+.dot    lda #"."
         bne .letter
 .bits   lda #6                  ; six bits of the report
         sta QCNT

@@ -261,6 +261,11 @@ ChNext  lda #0
         sta CARD
         lda #ROOM_CODE
         sta room
+        ldx #S_CPAGE            ; the report first, and the town is not packed
+        lda #0
+        jsr StatWr
+        inx
+        jsr StatWr
         lda #0
         sta QST
         sta QI

@@ -144,6 +144,8 @@ The newest part began with a question of mine: the fortune machines I had made f
 
 Last the cartridge learned to make the code by itself. A console from 1977 works out the same error correction a phone's software checks, a byte at a time, in the gaps between pictures.
 
+Then I asked for a book of my own town, with a page for each block. That needed the town itself on the phone, and a town is 6,144 lots. The page draws the bare land from its number, as the cartridge does, and the cartridge packs what stands on it into one or two more codes. A Python version came first, so that simulated towns could fill the book while I judged it, and the cartridge was then held to it square for square.
+
 ## What is not done
 
 The game has run in Stella and in the browser. It has still to run from a cartridge on a real console; its cartridge type is untried there. Nothing here has been printed yet, on paper or in plastic. [`TODO.md`](TODO.md) is the list.

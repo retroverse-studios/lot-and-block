@@ -43,6 +43,7 @@ CodeWork
         beq .walk
         cpx #QS_LEAVE
         bcc .out                ; it is all there
+        bne HopTown
         jsr CdLeave
         lda room
         cmp #ROOM_CODE
@@ -52,9 +53,10 @@ CodeWork
         jmp .units
 .walk   jsr CdWalk
         jmp .units
-CdNeed  .byte 28, 0, 0, 0, 0, 0, 0, 33, 0, 17   ; timer ticks for a piece of each kind: 25.0, 30.5 and 14.4 at most, measured
+CdNeed  .byte 28, 0, 0, 0, 0, 0, 0, 33, 0, 17, 0, 0, 0  ; timer ticks for a piece of each kind: 25.0, 30.5 and 14.4 at most, measured
 
 HopPack jmp HopTo               ; to the next slice
+HopTown jmp HopCity             ; and the one after it
 
 ; ---------------------------------------------------------------- the stick
         SUBROUTINE
@@ -86,15 +88,51 @@ CdInput lda #0
         lda joyNew
         and #$C0
         beq .auto
-        asl                     ; carry: right, the report card. Left: the last chart
-        ldx #1
-        bcs .hand
-        inx
-.hand   stx QTO
+        sta QT2
+        ldx QST                 ; not while the kernel is on its way to the RAM
+        beq .ret
         ldx #S_CHFIN            ; the pages turn no more by themselves
         lda #0
         jsr StatWr
-        ldx QTO
+        ldx #S_CPARTS
+        jsr StatRd
+        and #$7F
+        sta QT
+        ldx #S_CPAGE
+        jsr StatRd
+        tax
+        bit QT2
+        bmi .right
+        dex                     ; left: the code before, or the last chart
+        bpl .page
+        ldx #2
+        bne .go
+.right  lda QST                 ; right: the next, when the town is packed
+        cmp #QS_CITY
+        bcc .free
+        bne .ret
+        txa
+        bne .ret
+        inx                     ; it is being packed under the report: that goes on
+        lda QK
+        jmp .turn
+.free   txa
+        beq .next
+        cpx QT
+        bcc .next
+        ldx #1                  ; and after the last the report card
+        bne .go
+.next   inx
+.page   lda #0
+.turn   sta QK
+        txa
+        ldx #S_CPAGE
+        jsr StatWr
+        lda #QS_WORDS
+        sta QST
+        lda #0
+        sta QI
+        rts
 .go     stx QTO
         lda #QS_LEAVE
         sta QST
@@ -188,7 +226,13 @@ CdCopy  ldx QK
         inc QK
         cpx #6
         bcc .out
-        inc QST                 ; QS_MOST
+        inc QST                 ; QS_MOST: the report. A code of the town's own is packed already
+        ldx #S_CPAGE
+        jsr StatRd
+        tax
+        beq .out
+        lda #QS_PART
+        sta QST
 .out    rts
 CdFromLo .byte <QBase0, <QBase1, <QBase2, <QBase3, <QBase4, <QBase5, <CdLoop
 CdFromHi .byte >QBase0, >QBase1, >QBase2, >QBase3, >QBase4, >QBase5, >CdLoop
@@ -196,163 +240,13 @@ CdToLo  .byte <(COL0+QR_Y0), <(COL1+QR_Y0), <(COL2+QR_Y0), <(COL3+QR_Y0), <(COL4
 CdToHi  .byte >(COL0+QR_Y0), >(COL1+QR_Y0), >(COL2+QR_Y0), >(COL3+QR_Y0), >(COL4+QR_Y0), >(COL5+QR_Y0), >CdLoop
 CdLong  .byte QR_N, QR_N, QR_N, QR_N, QR_N, QR_N, 60
 
-; CdWalk: Q_STEPS squares further. Byte QK of the code goes to eight squares:
-; QB has its bits and QCNT is how many are left. The bytes of the message's
-; two blocks take turns, and then those of their correction. The walk goes up
-; the right two columns and down the next two, right square and then left, and
-; steps over the squares that are fixed.
-        SUBROUTINE
-CdWalk  lda #Q_STEPS
-        sta QT
-        lda QK
-        ora QCNT
-        bne .step
-        jsr CdPair              ; the first: pack.inc has set where the walk starts
-.step   lda QCNT
-        bne .square
-        lda QK                  ; the next byte
-        cmp #2*QR_BLOCK
-        bcs .fix
-        lsr                     ; carry: the second block
-        bcc .at
-        adc #QR_BLOCK-1
-        bne .at
-.fix    sbc #2*QR_BLOCK
-        lsr
-        bcc .f1
-        adc #QR_EC-1
-.f1     clc
-        adc #2*QR_BLOCK
-.at     sta lp
-        lda #>STATS
-        sta lp+1
-        lda #RAM_MSG
-        sta lb
-        jsr LotRd
-        sta QB
-        lda #8
-        sta QCNT
-.square ldy QROW
-        lda QS
-        bne .left
-        inc QS
-        lda (QF0),y
-        and QM0
-        bne .more
-        ldx #0
-        jsr CdPut
-        jmp .more
-.left   lda (QF1),y
-        and QM1
-        bne .fixed
-        ldx #2
-        jsr CdPut
-.fixed  dec QS
-        lda QDIR                ; on a row
-        bne .down
-        inc QROW
-        lda QROW
-        cmp #QR_N
-        bcc .more
-        dec QROW
-        bcs .pair
-.down   dec QROW
-        bpl .more
-        inc QROW
-.pair   lda QDIR
-        eor #1
-        sta QDIR
-        dec QC
-        dec QC
-        lda QC
-        cmp #6                  ; the column of the dotted line is no pair's
-        bne .p
-        dec QC
-.p      jsr CdPair
-.more   lda QCNT
-        bne .on
-        inc QK
-        lda QK
-        cmp #2*(QR_BLOCK+QR_EC)
-        bcs .end
-.on     dec QT
-        beq .out
-        jmp .step
-.out    rts
-.end    lda #0
-        sta BLINK
-        sta QTURN
-        inc QST                 ; QS_DONE
-        rts
-
-; The next bit of the byte to the square in row Y, X = 0 for the right column and 2 for the left.
-CdPut   dec QCNT
-        asl QB
-        bcc .same
-        tya
-        adc #QR_Y0-1            ; carry is set
-        tay
-        lda QR0,x
-        sta wp
-        sta lp
-        lda QR0+1,x
-        sta wp+1
-        and #$FB                ; the same bytes where they are read
-        sta lp+1
-        txa
-        lsr
-        tax
-        lda QM0,x
-        sta tbuf
-        ldx #1
-        jmp MapRows
-.same   rts
-
-; CdPair: where columns QC and QC-1 are.
-        SUBROUTINE
-CdPair  ldx #0
-        ldy QC
-        iny                     ; the code starts at dot QR_DOT
-        tya
-        jsr .one
-        ldx #2
-        lda QC
-.one    pha
-        lsr
-        lsr
-        lsr
-        tay
-        lda ColWLo,y
-        sta QR0,x
-        lda ColWHi,y
-        sta QR0+1,x
-        lda CdFixLo,y
-        sta QF0,x
-        lda CdFixHi,y
-        sta QF0+1,x
-        txa
-        lsr
-        tax
-        pla
-        and #7
-        tay
-        lda BitMask,y
-        sta QM0,x
-        rts
-        IF QR_DOT != 1
-            ECHO "CdPair has the code at dot 1"
-            ERR
-        ENDIF
-CdFixLo .byte <QFix0, <QFix1, <QFix2, <QFix3, <QFix4, <QFix5
-CdFixHi .byte >QFix0, >QFix1, >QFix2, >QFix3, >QFix4, >QFix5
-
 ; ---------------------------------------------------------------- the picture
         SUBROUTINE
 CodeKernel
         lda QST
         beq .dark               ; nothing to show yet
         cmp #QS_LEAVE
-        bcc .show
+        bne .show
 .dark   ldx #129                ; the kit's blank line over the text is in it
 .d      sta WSYNC
         dex
@@ -476,13 +370,182 @@ CdOut   sta WSYNC
             ERR
         ENDIF
 
+; CdWalk: Q_STEPS squares further. Byte QK of the code goes to eight squares:
+; QB has its bits and QCNT is how many are left. The bytes of the message's
+; two blocks take turns, and then those of their correction. The walk goes up
+; the right two columns and down the next two, right square and then left, and
+; steps over the squares that are fixed.
+        SUBROUTINE
+CdWalk  lda #Q_STEPS
+        sta QT
+        lda QK
+        ora QCNT
+        bne .step
+        jsr CdPair              ; the first: pack.inc has set where the walk starts
+.step   lda QCNT
+        bne .square
+        lda QK                  ; the next byte
+        cmp #2*QR_BLOCK
+        bcs .fix
+        lsr                     ; carry: the second block
+        bcc .at
+        adc #QR_BLOCK-1
+        bne .at
+.fix    sbc #2*QR_BLOCK
+        lsr
+        bcc .f1
+        adc #QR_EC-1
+.f1     clc
+        adc #2*QR_BLOCK
+.at     sta lp
+        lda #>STATS
+        sta lp+1
+        lda #RAM_MSG
+        sta lb
+        jsr LotRd
+        sta QB
+        lda #8
+        sta QCNT
+.square ldy QROW
+        lda QS
+        bne .left
+        inc QS
+        lda (QF0),y
+        and QM0
+        bne .more
+        ldx #0
+        jsr CdPut
+        jmp .more
+.left   lda (QF1),y
+        and QM1
+        bne .fixed
+        ldx #2
+        jsr CdPut
+.fixed  dec QS
+        lda QDIR                ; on a row
+        bne .down
+        inc QROW
+        lda QROW
+        cmp #QR_N
+        bcc .more
+        dec QROW
+        bcs .pair
+.down   dec QROW
+        bpl .more
+        inc QROW
+.pair   lda QDIR
+        eor #1
+        sta QDIR
+        dec QC
+        dec QC
+        lda QC
+        cmp #6                  ; the column of the dotted line is no pair's
+        bne .p
+        dec QC
+.p      jsr CdPair
+.more   lda QCNT
+        bne .on
+        inc QK
+        lda QK
+        cmp #2*(QR_BLOCK+QR_EC)
+        bcs .end
+.on     dec QT
+        beq .out
+        jmp .step
+.out    rts
+.end    lda #0
+        sta BLINK
+        sta QTURN
+        inc QST                 ; QS_DONE
+        ldx #S_CPAGE            ; the report: the town may be packed while it is on show,
+        jsr StatRd              ; if it is not yet, and the pages do not turn by themselves
+        sta QT
+        inx                     ; S_CPARTS
+        jsr StatRd
+        ora QT
+        sta QT
+        ldx #S_CHFIN
+        jsr StatRd
+        ora QT
+        bne .still
+        sta QI
+        sta QK
+        lda #QS_CITY
+        sta QST
+.still  rts
+
+; The next bit of the byte to the square in row Y, X = 0 for the right column and 2 for the left.
+CdPut   dec QCNT
+        asl QB
+        bcc .same
+        tya
+        adc #QR_Y0-1            ; carry is set
+        tay
+        lda QR0,x
+        sta wp
+        sta lp
+        lda QR0+1,x
+        sta wp+1
+        and #$FB                ; the same bytes where they are read
+        sta lp+1
+        txa
+        lsr
+        tax
+        lda QM0,x
+        sta tbuf
+        ldx #1
+        jmp MapRows
+.same   rts
+
+; CdPair: where columns QC and QC-1 are.
+        SUBROUTINE
+CdPair  ldx #0
+        ldy QC
+        iny                     ; the code starts at dot QR_DOT
+        tya
+        jsr .one
+        ldx #2
+        lda QC
+.one    pha
+        lsr
+        lsr
+        lsr
+        tay
+        lda ColWLo,y
+        sta QR0,x
+        lda ColWHi,y
+        sta QR0+1,x
+        lda CdFixLo,y
+        sta QF0,x
+        lda CdFixHi,y
+        sta QF0+1,x
+        txa
+        lsr
+        tax
+        pla
+        and #7
+        tay
+        lda BitMask,y
+        sta QM0,x
+        rts
+        IF QR_DOT != 1
+            ECHO "CdPair has the code at dot 1"
+            ERR
+        ENDIF
+CdFixLo .byte <QFix0, <QFix1, <QFix2, <QFix3, <QFix4, <QFix5
+CdFixHi .byte >QFix0, >QFix1, >QFix2, >QFix3, >QFix4, >QFix5
+
         QR_BASE_TABLE
         QR_FIXED_TABLE
 
 ; HopTo: to the next slice, or back: the same bytes are at this address in
 ; both. The write changes the slice, and the jmp is read from the other.
-        ECHO "slice 9, the code's page:", [$F7F7 - *]d, "bytes free"
-        ds [$F7F7 - *], $FF
+        ECHO "slice 9, the code's page:", [$F7EE - *]d, "bytes free"
+        ds [$F7EE - *], $FF
+HopCity lda #SL_CITY
+        sta curslice
+        sta $3F
+        jmp CityWork
 HopTo   lda #SL_PACK
         sta curslice
         sta $3F

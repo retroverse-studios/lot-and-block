@@ -19,6 +19,7 @@ SL_OFFICE       = 7             ; the stick, while the office, the card or the m
 SL_YEARS        = 8             ; the years as they end, and their charts: called from the block's room
 SL_CODE         = 9             ; the page that sends the town to a phone: a room of its own
 SL_PACK         = 10            ; and what its code says, which the room goes to by itself
+SL_CITY         = 11            ; and the town itself, packed for codes of its own: the same way
         IF SL_YEARS != SL_OFFICE + 1
             ECHO "block.inc takes the slice of the charts to be the one after the office's"
             ERR
@@ -126,7 +127,11 @@ CH_OPEN         = $D6           ; the report card asks for the last page, and wi
 S_CHANCE        = 144           ; a number picked by chance on the title screen, so that a phone knows a town again
 RESET_HOLD      = 120
 NO_FRAMES       = 90            ; frames the reason for a press that did nothing shows: too few for the news' tunes
-        IF S_CHANCE > 255
+S_CPAGE         = 145           ; the code shown: 0 the report, then the town's own
+S_CPARTS        = 146           ; how many those are. 0: the town is not packed yet. $80: too many
+S_CLAST         = 147           ; the bytes in the last
+S_CCHECK        = 148           ; and the check on the lots
+        IF S_CCHECK > 255
             ECHO "the kept numbers have 256 bytes"
             ERR
         ENDIF
@@ -282,9 +287,13 @@ ZPEND   = BLOCKZP_END
         rorg $F000
         include "rooms/pack.inc"
 
-        org 11 * $800
+        org SL_CITY * $800
         rorg $F000
-        ds (SLICES - 12) * $800, $FF
+        include "rooms/city.inc"
+
+        org 12 * $800
+        rorg $F000
+        ds (SLICES - 13) * $800, $FF
 
         SUBROUTINE              ; the kit's first local labels get a scope of their own
         include "kit_fixed.inc"

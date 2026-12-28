@@ -26,6 +26,7 @@ from labtest import Lab, report     # noqa: E402
 import vcs                          # noqa: E402
 from make_font import G             # noqa: E402
 import town                         # noqa: E402
+import city as city_codes           # noqa: E402
 import report as letters            # noqa: E402
 import send                         # noqa: E402
 
@@ -466,7 +467,8 @@ def report_of(lab):
 def code_wait(lab):
     """Frames until the town's code is whole. -> how many"""
     first = lab.n
-    while not (lab.z("room") == lab.sym["ROOM_CODE"] and lab.z("QST") == lab.sym["QS_DONE"]):
+    page = lambda: lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_CPAGE"]]
+    while not (lab.z("room") == lab.sym["ROOM_CODE"] and (lab.z("QST") == lab.sym["QS_DONE"] or lab.z("QST") == lab.sym["QS_CITY"] and page() == 0)):
         lab.frame()
         if lab.n - first > 900:
             raise SystemExit(f"the code was never made: room {lab.z('room')}, step {lab.z('QST')}")
@@ -502,8 +504,10 @@ def sends(r):
     text = letters.pack(report_of(lab))
     r.append((code_ok(lab, text) and lab.text(64, G) == "POINT YOUR PHONE AT THIS" and len(text) == 24,
               f"left on the report card is the town as a code, square for square the model's, before a year has ended ({len(text)} letters, {took} frames)"))
+    lab.press("R"); lab.frames(600)
+    said = lab.text(64, G).strip()
     lab.press("R"); lab.frames(60)
-    r.append((lab.z("room") == 2 and lab.text(0, G) == top, "right of it is the report card again"))
+    r.append((said == "THE MAP: CODE 1 OF 1" and lab.z("room") == 2 and lab.text(0, G) == top, "right of it is the town's map as a code (map_codes), and then the report card again"))
     lab.press("L"); code_wait(lab)
     lab.press("L"); chart_wait(lab)
     r.append((S("S_CHART") == 2 and chart_ok(lab, 2, []), "and left of it the last chart, dot for dot"))
@@ -537,8 +541,8 @@ def sends(r):
         lab.frames(3)
         if not code_ok(lab, text) or kept() != was or ram_world(lab) != w:
             wrong.append((n, most, code_ok(lab, text), kept() == was))
-        lab.press("R")
-        lab.frames(20)
+        lab.press("L")
+        chart_wait(lab)
     r.append((not wrong and max(lengths) == 124, f"twelve made-up towns of 1 to 25 years, {min(lengths)} to {max(lengths)} letters, each square for square, and the town untouched" + (f"; NOT: {wrong}" if wrong else "")))
     r.append((max(times) < 240, f"a code is whole {min(times)} to {max(times)} frames after the stick is pushed"))
 
@@ -561,6 +565,119 @@ def sends(r):
     lab.frames(60)
     r.append((title_text(lab)[0][:7] == TITLE[0][:7], "and the title is drawn whole"))
     lab.finish(r)
+
+
+def made_up(rng, base, blocks, share):
+    """The land with a share of the lots of some blocks built on, by chance."""
+    w = [list(row) for row in base]
+    for b in blocks:
+        for y in range(b // 8 * 8, b // 8 * 8 + 8):
+            for x in range(b % 8 * 12, b % 8 * 12 + 12):
+                if w[y][x] != town.WATER and rng.random() < share:
+                    k = rng.choice([town.ROAD] * 6 + [town.HOUSE] * 6 + [town.SHOP, town.SHOP, town.WORKS, town.WORKS, town.POWER, town.PARK, town.FIRE, town.LEVEE, town.SCHOOL, town.HEALTH])
+                    if k not in (town.ROAD, town.POWER, town.LEVEE):
+                        k |= rng.randrange(4 if k <= town.WORKS else 3) << 4
+                        k |= (town.VIEW if k & 15 == town.HOUSE and rng.random() < .5 else 0) | (0x40 if rng.random() < .1 else 0)
+                    w[y][x] = k
+    return w
+
+
+def map_codes(r, cases):
+    """The codes after the report's: the town itself. cases: names of the worlds below."""
+    lab = Lab(ROM, SYM)
+    start(lab)
+    lab.frames(60)
+    rng = random.Random(5)
+    base = ram_world(lab)
+    S = lambda n: lab.m.e3ram[RAM_WORLD][STATS + lab.sym[n]]
+    z = lambda n: lab.sym[n] & 0x7F
+    kept = lambda: [lab.m.ram[a] for a in list(range(z("TOOL"), z("CARD"))) + list(range(z("SLOT"), z("SIMZP_END"))) + [z("SPEED")]]
+    corners = [list(row) for row in base]
+    corners[0][0] = corners[63][95] = town.ROAD
+    sea = [[town.WATER] * town.WW for _ in range(town.WH)]
+    sea[8][12] = town.HOUSE | 0x30
+    worlds = {"bare land": lambda: base, "a road in two far corners": lambda: corners, "one house in the sea": lambda: sea,
+              "8 whole blocks": lambda: made_up(rng, base, range(20, 28), 1), "a third of 40 blocks": lambda: made_up(rng, base, range(24, 64), .3),
+              "every lot of the world": lambda: made_up(rng, base, range(64), 1)}
+
+    def report_code():
+        lab.m.ram[z("CARD")] = 1
+        while lab.z("CARD") <= lab.sym["CARD_PIECES"]:
+            lab.frame()
+        lab.press("L")
+        code_wait(lab)
+
+    def turn(way):
+        """The stick to one side, and frames until that code is whole."""
+        first = lab.n
+        lab.press(way)
+        while lab.z("room") != lab.sym["ROOM_CODE"] or lab.z("QST") != lab.sym["QS_DONE"]:
+            lab.frame()
+            if lab.n - first > 5000:
+                raise SystemExit(f"no code: room {lab.z('room')}, card {lab.z('CARD')}, step {lab.z('QST')}, page {S('S_CPAGE')} of {S('S_CPARTS')}")
+        return lab.n - first
+
+    for name in cases:
+        w = worlds[name]()
+        poke_world(lab, w)
+        lab.m.e3ram[RAM_WORLD][STATS + lab.sym["S_CHANCE"]] = rng.randrange(256)
+        lab.m.ram[z("YEAR")] = rng.randrange(100)
+        was = kept()
+        report_code()
+        size = len(city_codes.pack(w))
+        if size > city_codes.PART * city_codes.PARTS:
+            turn("R")
+            said = lab.text(64, G).strip()
+            lab.press("R"); lab.frames(60)
+            r.append((said == "THE TOWN IS TOO BIG" and lab.text(0, G)[:11] == "REPORT CARD" and ram_world(lab) == w and kept() == was, f"{name}: {size} bytes are more than the codes hold, and the page says {said!r}"))
+        else:
+            want = city_codes.codes(w, S("S_CHANCE"), lab.z("YEAR"))
+            took, wrong = [], []
+            for i, text in enumerate(want):
+                took.append(turn("R"))
+                if not code_ok(lab, text) or lab.text(64, G).strip() != f"THE MAP: CODE {i + 1} OF {len(want)}":
+                    wrong.append(i + 1)
+            lab.press("R"); lab.frames(60)
+            r.append((not wrong and lab.text(0, G)[:11] == "REPORT CARD" and ram_world(lab) == w and kept() == was,
+                      f"{name}: {size} bytes in {len(want)} code{'s' * (len(want) > 1)}, square for square the model's, the first in {took[0]} frames, then the report card, and the town untouched" + (f"; NOT {wrong}" if wrong else "")))
+        lab.press(fire=True); lab.frames(60)
+
+    if "8 whole blocks" in cases:                               # the stick, at any moment
+        w = ram_world(lab)
+        want = city_codes.codes(w, S("S_CHANCE"), lab.z("YEAR"))
+        report_code()
+        text = letters.pack(report_of(lab))
+        lab.frames(700)                                         # packed under the report
+        ok = lab.z("QST") == lab.sym["QS_DONE"] and code_ok(lab, text)
+        quick = turn("R")
+        r.append((ok and code_ok(lab, want[0]) and quick < 140, f"the town is packed while the report is on show, and its first code then takes {quick} frames"))
+        turn("R")
+        two = code_ok(lab, want[1])
+        turn("L")
+        one = code_ok(lab, want[0])
+        lab.press("L"); code_wait(lab)
+        zero = code_ok(lab, text)
+        lab.press("L"); chart_wait(lab)
+        r.append((two and one and zero and S("S_CHART") == 2, "left goes back a code at a time, to the report and the last chart"))
+        lab.press(fire=True); lab.frames(60)
+        report_code()
+        text = letters.pack(report_of(lab))                     # (the town has gone on)
+        lab.press("R"); lab.frames(20)
+        said = lab.text(64, G).strip()
+        lab.press("L"); code_wait(lab)
+        zero = code_ok(lab, text)
+        lab.press("R"); lab.frames(30)
+        lab.press(fire=True); lab.frames(150)
+        r.append((said == "PACKING THE TOWN'S MAP" and zero and lab.z("room") == lab.sym["ROOM_BLOCK"] and lab.z("CARD") == 0 and lab.text(72, G) != town.CHART_HINT, f"while it is being packed the page says {said!r}, left is the report again ({zero}) and fire the block ({lab.text(72, G)!r})"))
+    lab.finish(r)
+
+
+def maps_small(r):
+    map_codes(r, ["bare land", "a road in two far corners", "one house in the sea", "8 whole blocks"])
+
+
+def maps_large(r):
+    map_codes(r, ["a third of 40 blocks", "every lot of the world"])
 
 
 def the_town(r):
@@ -1862,7 +1979,7 @@ def presses(r):
 
 
 # The parts, longest first. Each has a cartridge of its own, so they run side by side.
-PARTS = [the_town, services_and_final, city, years, charts, sends, windfalls, month_ends, fire, flood, lands, cars, memories, presses, finished_town, switched_on, second_stick]
+PARTS = [the_town, maps_small, maps_large, services_and_final, city, years, charts, sends, windfalls, month_ends, fire, flood, lands, cars, memories, presses, finished_town, switched_on, second_stick]
 
 
 def run(name):

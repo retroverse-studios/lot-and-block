@@ -22,7 +22,7 @@ $(GEN)/tiles.inc: tools/town.py
 	@mkdir -p $(GEN)
 	$(PY) tools/town.py $(GEN)
 
-$(GEN)/send.inc: tools/send.py tools/report.py ../qr-test/tools/qr.py
+$(GEN)/send.inc: tools/send.py tools/report.py tools/city.py ../qr-test/tools/qr.py
 	@mkdir -p $(GEN)
 	$(PY) tools/send.py $(GEN)
 

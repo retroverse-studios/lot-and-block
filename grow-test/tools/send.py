@@ -12,6 +12,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "qr-test", "tools"))
+import city     # noqa: E402
 import qr       # noqa: E402
 import report   # noqa: E402
 
@@ -93,6 +94,13 @@ def main(out):
         f.write("        ENDM\n        MAC PK_TABLE\n")
         rows_of(f, "PkHead", head)
         f.write(f'PkSafe  .byte "{report.SAFE[:32]}"\n        .byte "{report.SAFE[32:]}"\n        ENDM\n')
+        lines = [(0, "POINT YOUR PHONE AT THIS"), (1, "PACKING THE TOWN'S MAP"), (2, "THE MAP: CODE"), (3, "THE TOWN IS TOO BIG")]     # the third's end is the console's
+        f.write(f"CT_NQ = {city.NQ}\nCT_PART = {city.PART}\nCT_PARTS = {city.PARTS}\n        MAC CT_TABLE\n")
+        rows_of(f, "CtChance", city.START)
+        f.write("CtLine  .byte " + ", ".join(f"<(CtText+{24 * i})" for i, _ in lines) + "\n        ALIGN 128\nCtText\n")
+        for _, line in lines:
+            f.write(f'        .byte "{line[:12]:<12}", "{line[12:]:<12}"\n')
+        f.write("        ENDM\n")
 
 
 if __name__ == "__main__":

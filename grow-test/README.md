@@ -237,6 +237,14 @@ The page is a room of its own to the kit, so that it can have its own kernel. Th
 
 A number picked by when fire was pressed on the title screen goes with the report, so that the web page knows the same town when it is scanned again. Nothing about the player is in the code.
 
+### The town's own codes
+
+Right of that code are the town's: every road and building, for the page to make a book of. Bare land is not sent, because the page can draw it from the land's number.
+
+`src/rooms/city.inc` asks a string of yes or no questions about each block that has anything on it: is this lot built on, is it a road, how big is the house. Each question has a chance of a yes, which moves with every answer, and a likely answer takes much less than a bit (an arithmetic coder, as in the VP8 film format). `tools/city.py` does the same in Python. The ten simulated towns take 19 to 123 bytes, one or two codes of 90. Fourteen codes is the most, about 1,260 bytes, and a world built nearly full does not fit.
+
+The packing starts as soon as the report's code is whole, while a phone is being pointed at it. For a town of six blocks it takes about four seconds. The packed bytes sit after the lots in five of the world's RAM banks, so the cartridge asks for no more RAM.
+
 ## The colours
 
 The picture has one colour at a time, but the colour may change from one TV line to the next. The bottom two lines of every screen are blue, so that the words stand apart from the map: Michael asked for it on 2026-12-28. The kit stops for one dark line above them and changes the colour there (`KIT_TEXT_COLOUR`), and the frame's second share of time for the rules is a line shorter.
@@ -316,7 +324,7 @@ The look test, copied, and these additions.
 | `src/rooms/years.inc` | The years as they end, and their charts, in a slice of their own |
 | `src/rooms/code.inc`, `src/rooms/pack.inc` | The town as a QR code: the page, its kernel and the squares, and in the next slice what the code says |
 | `tools/report.py`, `tools/send.py` | What the report holds, and the same code made in Python, with the tables the cartridge starts from |
-| `tools/city.py` | The town itself, every road and building, packed for one or two more codes. The report page makes a book of it. The cartridge does not make these codes yet |
+| `tools/city.py` | The town itself, every road and building, packed for the codes after the report's, as `src/rooms/city.inc` packs it. The report page makes a book of it |
 | `tools/chart_shots.py` | Pictures of the charts for this page and the manual |
 | `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time. Two parts check the years: 25 of them kept beside the model, and the charts dot for dot, with made-up years of every size. Another compares the QR code square for square, for towns of 0 to 25 years. Another runs 600 month ends in a town that fills the world, because the month's sums are the longest thing the rules do |
 
