@@ -73,7 +73,7 @@ In the game:
 | Fire held, with left or right | Chooses the tool |
 | SELECT | The next tool |
 | RESET, held for two seconds | Back to the title screen. A touch only says HOLD RESET, so one slip does not lose a town |
-| TV type switch | Colour: a yellow picture with its last two lines in blue, and a title like a sunset. Black and white: greens |
+| TV type switch | Colour: the picture in the town's colour, its last two lines in blue and white, and a title like a sunset. Black and white: greens, and white |
 
 **A second stick (2026-12-20).** A joystick in the right port is a short way to what the first stick and the office already do. It is never needed: the whole game plays on one stick, as before.
 
@@ -170,7 +170,7 @@ The rules, each with what it is for. The numbers were first guesses, then tuned 
 | A building under water counts for nothing: no people, no tax. Four months on the water goes by itself and the building is one size smaller. Nothing has to be cleared | Clearing each lot with the cursor would be a chore on a joystick, and would feel the same as fire |
 | A building beside a levee is never flooded, even in a big flood. A levee costs $30 and nothing to keep | The answer you can buy. It leaves three ways to live by water: stay two lots back for free, sit one lot back and take the rare big flood, or pay for levees and build on the bank |
 | The goal: be a city, 200 people, by the end of year 25. The report card shows it, and the news says NOW A CITY! | A game needs an end to aim at. The town plays on after it |
-| A town that cannot pay its upkeep has $0 and is in debt. In debt at two year ends running, it is bankrupt: the rules stop and nothing can be built | The way to lose |
+| A town that cannot pay its upkeep has $0 and is in debt. In debt at two year ends running, it is bankrupt: the rules stop, and after three seconds of news a screen says so. Left and right there are the report card, the charts and the codes; fire is the title screen. It used to stop where it was, and Michael took it for a game that went on | The way to lose |
 
 The bottom lines show the tool and its cost, the funds, the people (each size of house counts one), what is under the cursor with its size, and what the town needs: H for houses, S for shops, W for works, and PWR for power. At a year's end the bottom left shows the year's news for a few seconds, such as `YR02 +0185 B`: the year, tax less upkeep, and the year's grade.
 
@@ -247,7 +247,20 @@ The packing starts as soon as the report's code is whole, while a phone is being
 
 ## The colours
 
-The picture has one colour at a time, but the colour may change from one TV line to the next. The bottom two lines of every screen are blue, so that the words stand apart from the map: Michael asked for it on 2026-12-28. The kit stops for one dark line above them and changes the colour there (`KIT_TEXT_COLOUR`), and the frame's second share of time for the rules is a line shorter.
+Michael's idea of 2026-12-28: a colour for what the stick and fire will do, a colour for what there is to know, and a colour for the town that changes as it grows.
+
+| Colour | For |
+| --- | --- |
+| Light blue | What the stick and fire will do: the tool's line, and the bottom line of the maps, charts and codes |
+| White | What there is to know: the lot, the news, the needs |
+| Brown, yellow, green, violet | The town, by its rank: a camp, a village from 10 people, a town from 40, a city from 200 |
+| Red | The town, in debt or bankrupt |
+
+![The same block as a camp, a village, a town and a city](shots/ranks.png)
+
+The colour follows the size and not the focus, which never changes in a game, nor the money's grade, which is A or B nearly every year of a town that does well. Of 27 simulated games two fell back a rank, for a month or a few, as they passed 40.
+
+The picture has one colour at a time, but the colour may change from one TV line to the next. The kit stops for one dark line above each of the two lines of text and changes the colour there (`KIT_TEXT_COLOUR`), and the frame's second share of time for the rules is two lines shorter. The three colours are worked out every eighth frame (`Colours` in `src/rooms/years.inc`). That line is felt only when nearly all of the 6,144 lots are built on: a month there takes 14.0 seconds and took 12.6. A simulated city of 330 people works its month out in 100 frames, inside the 120 a month is held to.
 
 The name on the title screen runs from yellow to purple down its rows. The colours are in ROM, a byte a row, and so is the picture, so the title has a kernel of its own that reads both. Nothing is left to draw there but the four choices.
 
@@ -321,11 +334,11 @@ The look test, copied, and these additions.
 | `src/rooms/title.inc` | The title screen. Its picture is written by `tools/town.py`: big letters over a street of the game's own lots |
 | `src/rooms/text.inc` | The two lines of text |
 | `src/rooms/card.inc` | The report card, in a slice of its own |
-| `src/rooms/years.inc` | The years as they end, and their charts, in a slice of their own |
+| `src/rooms/years.inc` | The years as they end and their charts, the colours, and the end of a bankrupt town, in a slice of their own |
 | `src/rooms/code.inc`, `src/rooms/pack.inc` | The town as a QR code: the page, its kernel and the squares, and in the next slice what the code says |
 | `tools/report.py`, `tools/send.py` | What the report holds, and the same code made in Python, with the tables the cartridge starts from |
 | `tools/city.py` | The town itself, every road and building, packed for the codes after the report's, as `src/rooms/city.inc` packs it. The report page makes a book of it |
-| `tools/chart_shots.py` | Pictures of the charts for this page and the manual |
+| `tools/chart_shots.py` | Pictures of the charts, the ranks' colours and the end of a bankrupt town, for this page and the manual |
 | `tests/test_grow.py` | Runs the cartridge and the Python rules side by side. It founds a town on bare land, lets it grow, puts the tax up, then spends everything until the town is bankrupt. After every frame the two must agree: all 6,144 lots, the counts, the needs, the money and the numbers kept for the report card. It asks for the card five times and reads every line of it, and checks the survey map dot for dot. It also runs a city that covers the whole world for two years beside the model, as the worst case for time. Two parts check the years: 25 of them kept beside the model, and the charts dot for dot, with made-up years of every size. Another compares the QR code square for square, for towns of 0 to 25 years. Another runs 600 month ends in a town that fills the world, because the month's sums are the longest thing the rules do |
 
 The console's 128 bytes of memory are full. What the report card needs from the last year's end (the three counts, the tax, the upkeep and the grade) is kept in the cartridge's RAM, after the first bank's lots, and `StatRd` and `StatWr` in `src/cart_fixed.inc` reach it. The rest of the town's numbers can move there the same way.

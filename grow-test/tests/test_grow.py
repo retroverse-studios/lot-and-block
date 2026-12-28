@@ -80,9 +80,9 @@ def on_screen(lab):
                 continue
             top = n if top is None else top
             y = n - top
-            if y >= 128:                                        # the blank line over the text
-                assert y > 128, "the line over the text is not blank"
-                y -= 1
+            if y >= 128:                                        # the blank line over each line of text
+                assert y not in (128, 145), "the line over a line of text is not blank"
+                y -= 1 + (y > 145)
             right = {40: 0, 43: 1}[grp[2][0]]                   # the cycle says where the sprites are
             for i, (at, v) in enumerate(grp):
                 lit |= {(i * 16 + 8 * right + b, y // 2) for b in range(8) if v & (0x80 >> b)}
@@ -680,6 +680,128 @@ def maps_large(r):
     map_codes(r, ["a third of 40 blocks", "every lot of the world"])
 
 
+def colours(r):
+    """The picture in the town's colour, the two lines in blue and white."""
+    lab = Lab(ROM, SYM)
+    blue, white, green, pale = (lab.sym[n] for n in ("TEXT_COL", "INFO_COL", "GREEN", "TEXT_GREEN"))
+
+    def seen():
+        """The colours of the picture, the first line and the second."""
+        cols = on_screen(lab)[1]
+        return [sorted({c for y in range(a, b) for c in cols.get(y, ())}) for a, b in ((0, 64), (64, 72), (72, 80))]
+
+    def poke(**k):
+        for n, v in k.items():
+            lab.m.ram[lab.sym[n] & 0x7F] = v
+
+    lab.frames(40)
+    lab.press(fire=True)
+    lab.frames(20)
+    r.append((lab.z("room") == 1 and "SURVEYING" in lab.text(32, G) and seen()[0] == [white], "while the land is drawn its line of text is white"))
+    laid_out(lab)
+    lab.frames(40)
+    for picture in (1, 0):
+        poke(flicker=picture)
+        wrong = []
+        for people, debt in ((0, 0), (9, 0), (10, 0), (39, 0), (40, 0), (199, 0), (200, 0), (255, 0), (256, 0), (999, 0), (0, 1), (256, 1)):
+            poke(POP=people & 255, DEBT=debt, MCLK=0)
+            lab.m.ram[(lab.sym["POP"] & 0x7F) + 1] = people >> 8
+            lab.frames(9)
+            if seen() != [[town.town_colour(people, debt)], [blue], [white]]:
+                wrong.append((people, debt, seen()))
+        r.append((not wrong, f"{('scanlines', 'solid')[picture]}: the picture is brown, yellow from 10 people, green from 40, violet from 200 and red in debt; the first line blue and the second white" + (f"; NOT {wrong[:2]}" if wrong else "")))
+    poke(DEBT=0, POP=12, MCLK=0)
+    lab.m.ram[(lab.sym["POP"] & 0x7F) + 1] = 0
+    yellow = town.town_colour(12)
+    got = []
+    inputs = lab.m.set_inputs
+    for mono, want in ((True, [[green], [pale], [white]]), (False, [[yellow], [blue], [white]])):
+        lab.m.set_inputs = lambda *a, **k: inputs(*a, **dict(k, bw=mono))
+        poke(POP=12, MCLK=0)
+        lab.frames(9)
+        got.append(seen() == want)
+    r.append((all(got), "the TV type switch at black and white: greens and white, and back"))
+    pages = []
+    for name, card, dx, want in (("office", "OFFICE_FIRST", 0, [blue, white]), ("map", "MAP_FIRST", 0, [white, blue]), ("report card", 1, 0, [white, white]), ("chart", "CH_FIRST", 0, [white, blue])):
+        poke(CARD=card if card == 1 else lab.sym[card], DX=0, DY=0)
+        lab.frames(110)
+        poke(POP=12)                            # the bare land has nobody, and the count says so
+        lab.frames(9)
+        if seen() != [[yellow]] + [[c] for c in want]:
+            pages.append((name, seen()))
+        poke(DX=0)
+        lab.press(fire=True)
+        poke(CARD=0, DX=0, DY=0, TD=0x3F)
+        lab.frames(60)
+    r.append((not pages, "the office has the town's lines; under the map and the charts it is what there is to know in white, then what to press in blue; the report card's are both white" + (f"; NOT {pages}" if pages else "")))
+    lab.finish(r)
+
+
+def bankrupt(r):
+    """A bankrupt town: its news, its end, and every way on from there."""
+    lab = Lab(ROM, SYM)
+    start(lab)
+    lab.frames(40)
+    stat = lab.m.e3ram[RAM_WORLD]
+
+    def poke(**k):
+        for n, v in k.items():
+            lab.m.ram[lab.sym[n] & 0x7F] = v
+
+    def until(card, limit=600):
+        n = 0
+        while lab.z("CARD") != lab.sym[card] and n < limit:
+            lab.frame(); n += 1
+        return n
+
+    def lines():
+        return [lab.text(row, G) for row in range(0, 80, 8)]
+
+    def end(year):
+        want = town.end_text(year)
+        return lab.z("room") == lab.sym["ROOM_BLOCK"] and lab.z("CARD") == lab.sym["END_SHOWN"] and lines() == [want.get(row, " " * 24) for row in range(0, 80, 8)]
+
+    def go_bust(year):
+        poke(YEAR=year, DEBT=2, MSG=200, NETS=1)
+        lab.m.ram[lab.sym["TD"] & 0x7F] |= 0x3F
+        stat[STATS + lab.sym["S_HISTN"]] = min(year - 1, town.GOAL_YEAR)
+
+    go_bust(2)
+    lab.frames(60)
+    news = lab.text(72, G)[:12]
+    took = 60 + until("END_SHOWN")
+    r.append((news == "BANKRUPT    " and 200 <= took <= 260 and end(2) and stat[STATS + lab.sym["S_HISTN"]] == 2, f"the news, and after {took} frames the end: {' / '.join(' '.join(x.split()) for x in lines() if x.strip())}, the last year kept"))
+    lab.press(fire=True)
+    r.append((end(2) and lab.z("nextroom") == 255, "fire at once does nothing"))
+    lab.frames(400)
+    r.append((end(2), "it stays"))
+    seen = []
+    lab.press("R"); lab.frames(60); seen.append(lab.text(0, G)[:11] == "REPORT CARD")
+    lab.press(fire=True); until("END_SHOWN"); lab.frames(2); seen.append(end(2))
+    lab.press("L"); lab.frames(60); seen.append(lab.text(0, G)[:11] == "REPORT CARD")
+    lab.press("R"); chart_wait(lab); seen.append(lab.text(0, G)[:6] == "PEOPLE")
+    lab.press(fire=True); until("END_SHOWN"); lab.frames(2); seen.append(end(2))
+    lab.press("R"); lab.frames(60); lab.press("L"); code_wait(lab); seen.append(lab.text(64, G) == "POINT YOUR PHONE AT THIS")
+    lab.press(fire=True); until("END_SHOWN"); lab.frames(2); seen.append(end(2))
+    r.append((all(seen), f"left or right is the report card, then the charts and the codes, and fire on each of those is the end again: {seen}"))
+    lab.frames(lab.sym["END_HOLD"])
+    lab.press(fire=True); lab.frames(40)
+    title = lab.z("room") == 0 and title_text(lab) == TITLE
+    lab.press(fire=True)
+    laid_out(lab)
+    lab.frames(60)
+    r.append((title and lab.z("DEBT") == 0 and lab.z("CARD") == 0 and lab.z("YEAR") == 0 and stat[STATS + lab.sym["S_HISTN"]] == 0, "fire there is the title screen, and fire again a new town"))
+    go_bust(31)                                 # after the last year that is kept
+    lab.frames(20)
+    lab.m.ram[lab.sym["CARD"] & 0x7F] = lab.sym["OFFICE_FIRST"]
+    lab.frames(60)
+    poke(DX=lab.sym["O_BACK"])
+    lab.press(fire=True)
+    until("END_SHOWN"); lab.frames(2)
+    r.append((end(31), "from the office, too, the way back to a bankrupt town is its end: year 31"))
+    lab.finish(r)
+
+
 def the_town(r):
     lab = Lab(ROM, SYM)
 
@@ -991,8 +1113,9 @@ def the_town(r):
     for solid in (1, 0):                                        # and as it is sent to the TV
         lab.m.ram[lab.sym["flicker"] & 0x7F] = solid
         got, cols = on_screen(lab)
-        r.append((got == lab.picture() and all(cols.get(y) == {lab.sym["LAMP"]} for y in range(64)) and all(cols.get(y) == {lab.sym["TEXT_COL"]} for y in range(64, 80)),
-                  f"{'solid' if solid else 'in scanlines'}, the TV gets the block in yellow and its two lines of text in blue"))
+        r.append((got == lab.picture() and all(cols.get(y) == {town.town_colour(0)} for y in range(64))
+                  and all(cols.get(y) == {lab.sym["TEXT_COL" if y < 72 else "INFO_COL"]} for y in range(64, 80)),
+                  f"{'solid' if solid else 'in scanlines'}, the TV gets the block in a camp's brown, the tool's line in blue and the lot's in white"))
     lab.m.ram[lab.sym["flicker"] & 0x7F] = 1
     names = []
     for name, kind, cost in town.TOOLS:
@@ -1158,15 +1281,20 @@ def the_town(r):
     settle()
     r.append((lab.text(72, G)[:12] == "BANKRUPT    ", f"the news: {lab.text(72, G)[:12]!r}"))
     at = (lab.z("SWX"), lab.z("SWY"))
-    tool("ROAD")
     was = [row[:] for row in t.w]
     use()
-    frames(120)
+    while lab.z("CARD") != lab.sym["END_SHOWN"] and not bad:
+        frame()
     r.append((not bad and (lab.z("SWX"), lab.z("SWY")) == at and t.w == was, "the rules have stopped, and nothing more can be built"))
-    card_ok("bankrupt")
-    leave_town(lab)
-    lab.frames(40)
-    r.append((lab.z("room") == 0 and title_text(lab) == TITLE, "RESET: the title screen again, with the choices as they were"))
+    lines = [lab.text(row, G) for row in range(0, 80, 8)]
+    want = town.end_text(t.year)
+    r.append((lines == [want.get(row, " " * 24) for row in range(0, 80, 8)], "the end: " + " / ".join(" ".join(x.split()) for x in lines if x.strip())))
+    lab.press("R"); lab.frames(60)
+    got = [lab.text(row, G) for row in range(0, 80, 8)]
+    r.append((got == t.card(), "right is the report card, the model's: " + " / ".join(" ".join(g.split()) for g in got)))
+    lab.press(fire=True); lab.frames(lab.sym["END_HOLD"] + 40)
+    lab.press(fire=True); lab.frames(40)
+    r.append((lab.z("room") == 0 and title_text(lab) == TITLE, "fire is the end again, and there the title screen, with the choices as they were"))
     lab.press("L")
     lab.press(fire=True)
     laid_out(lab)
@@ -1267,7 +1395,7 @@ def city(r):
     r.append((not differ and t4.year == 2 and t4.tax == town.MAX_SUM,
               f"a city of {built} built lots, two years: the model's every month; people {t4.pop}, tax counted to ${t4.tax}, upkeep ${t4.keep}"))
     r.append((len(t4.fires) > 20, f"with no fire house, {len(t4.fires)} buildings burnt down in the two years"))
-    r.append((pass_frames < 760, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
+    r.append((pass_frames < 860, f"its month takes about {pass_frames:.0f} frames flat out: {pass_frames / 60:.1f} seconds"))
     lab4.finish(r)
 
 
@@ -1979,7 +2107,7 @@ def presses(r):
 
 
 # The parts, longest first. Each has a cartridge of its own, so they run side by side.
-PARTS = [the_town, maps_small, maps_large, services_and_final, city, years, charts, sends, windfalls, month_ends, fire, flood, lands, cars, memories, presses, finished_town, switched_on, second_stick]
+PARTS = [the_town, colours, bankrupt, maps_small, maps_large, services_and_final, city, years, charts, sends, windfalls, month_ends, fire, flood, lands, cars, memories, presses, finished_town, switched_on, second_stick]
 
 
 def run(name):

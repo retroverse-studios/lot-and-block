@@ -29,7 +29,7 @@ KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
 KIT_NO_HELP         = 1
 KIT_KEEP_SELECT     = 1         ; SELECT is the next tool
-KIT_TEXT_COLOUR     = 1         ; the two lines of text have a colour of their own: TEXT_COLOUR
+KIT_TEXT_COLOUR     = 1         ; each of the two lines of text has a colour of its own: TEXT_COLOUR
 KIT_DISPLAY_SWITCH  = 1         ; the title screen chooses scanlines or flicker
 
         include "kit_defs.inc"
@@ -131,7 +131,12 @@ S_CPAGE         = 145           ; the code shown: 0 the report, then the town's 
 S_CPARTS        = 146           ; how many those are. 0: the town is not packed yet. $80: too many
 S_CLAST         = 147           ; the bytes in the last
 S_CCHECK        = 148           ; and the check on the lots
-        IF S_CCHECK > 255
+S_PCOL          = 149           ; the picture's colour, by the town's rank (years.inc, Colours)
+END_FIRST       = $E0           ; CARD, the end of a bankrupt town (years.inc): the picture is darkened,
+END_TEXT        = $E1           ; the lines are drawn,
+END_SHOWN       = $E2           ; and it is up
+END_HOLD        = 60            ; frames before fire starts a new town, so that one pressed already does not
+        IF S_PCOL > 255
             ECHO "the kept numbers have 256 bytes"
             ERR
         ENDIF
@@ -147,14 +152,29 @@ NO_GRADE        = 5
             ERR
         ENDIF
 
-LAMP            = $FE           ; the picture's colour, with the TV type switch at colour
-GREEN           = CELL_COL      ; and with it at black and white: the kit's green
-TEXT_COL        = $9C           ; the text's colour, light blue, so that it stands apart from the map
-TEXT_GREEN      = $CE           ; and with the switch at black and white: a paler green
+GREEN           = CELL_COL      ; the picture's colour with the TV type switch at black and white: the kit's green
+TEXT_COL        = $9C           ; what the stick and fire will do: light blue,
+TEXT_GREEN      = $CE           ; and with the switch at black and white a paler green
+INFO_COL        = $0E           ; what there is to know: white
+; The picture's colour is the town's, by its rank (RankCol, written by
+; tools/town.py). years.inc works the three out every 8 frames (Colours).
+TEXTCOL         = $F2F4         ; the colour of the first line of text, and 8 bytes on the second's: in the
+                                ; picture's RAM bank, in bytes that are not shown
+        IF TEXTCOL < COL8 + 80 || TEXTCOL + 8 > $F2FF
+            ECHO "the text's colours lie over the picture"
+            ERR
+        ENDIF
 
-; TEXT_COLOUR: X = the text's colour. The kit uses it over the two lines of
-; text, and the title and the code's page in their own kernels.
+; TEXT_COLOUR: X = the colour of a line of text. The kit uses it over each:
+; A is 8 for the first and 16 for the second.
         MAC TEXT_COLOUR
+        tax
+        lda TEXTCOL-8,x
+        tax
+        ENDM
+
+; ACTION_COLOUR: X = the colour of what the stick and fire will do.
+        MAC ACTION_COLOUR
         ldx #TEXT_COL
         lda SWCHB
         and #$08

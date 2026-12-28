@@ -34,6 +34,11 @@ SeedInit
 
         SUBROUTINE
 SeedWork
+        lda #INFO_COL           ; its line of text, and the block's until that has its own
+        sta COLUP0
+        sta COLUP1
+        tax
+        jsr TextCols
 .again  lda SBANKS
         bmi .quit               ; done
         cmp #$40

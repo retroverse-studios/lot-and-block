@@ -85,6 +85,14 @@ FIRE_R2 = 0x2B              # and a works on this too: twice as often
 FIRE_R = 0x5D               # a building catches fire when chance gives this: one visit in 255
 GOAL_YEAR = 25              # the goal: a city, 200 people, by the end of this year
 RANKS = [(200, "CITY"), (40, "TOWN"), (10, "VILLAGE"), (0, "CAMP")]     # a town's rank, by its people
+RANK_COLOURS = {"CAMP": 0x28, "VILLAGE": 0xFE, "TOWN": 0xCA, "CITY": 0x6C}      # and the colour its picture has:
+DEBT_COLOUR = 0x48                                                              # brown, yellow, green, violet, and red in debt
+
+
+def town_colour(pop, debt=0):
+    return DEBT_COLOUR if debt else RANK_COLOURS[next(name for least, name in RANKS if pop >= least)]
+
+
 GRADES = "ABCDF"            # a year's grade: A, and one lower for each thing wrong
 
 ROAD_BASE = 16              # tiles 16 to 31: a road, by which neighbours are road
@@ -495,6 +503,16 @@ FIN_FIRE = "   FIRE: BACK TO TOWN   "
 FIN_SLIDES = [[(8, f"{'YEAR ' + str(GOAL_YEAR):^24}"), (24, f"{'YOUR FINAL GRADE':^24}"), (48, "    FOCUS:              "),
                (64, " " * 24), (72, FIN_FIRE)]] + [
               [(64, f"{'THE TOWN IN YEAR ' + str(y):^24}"), (72, FIN_FIRE)] for y in SNAP_YEARS + (GOAL_YEAR,)]
+
+
+# What a bankrupt town comes to: rows and lines. The year goes in after its word.
+END_LINES = [(16, "        YEAR            "), (32, f"{'BANKRUPT':^24}"), (64, " TWO YEAR ENDS IN DEBT  "), (72, "< MORE >  FIRE: NEW TOWN")]
+
+
+def end_text(year):
+    out = dict(END_LINES)
+    out[16] = f"{'YEAR ' + str(year):>{13 + len(str(year))}}".ljust(24)
+    return out
 
 
 def final_text(slide, grade, focus):
@@ -1319,6 +1337,10 @@ def main(out):
         f.write("ChHalves .byte " + ", ".join(str(2 * len(p)) for p in CHART_TEXT) + "\n")
         f.write("ChRows  .byte " + ", ".join(str(row) for row, _ in lines) + "\n")
         kinds = list(dict.fromkeys(line[h:h + 12] for _, line in lines for h in (0, 12)))       # many halves are the same
+        f.write("EndText\n" + "".join(f'        .byte "{line}"\n' for _, line in END_LINES))
+        for i, (least, name) in enumerate(reversed(RANKS)):
+            f.write((f"RANK_{i} = {least}\n" if i else "") + f"RANK_COL{i} = ${RANK_COLOURS[name]:02X}\n")
+        f.write(f"DEBT_COL = ${DEBT_COLOUR:02X}\n")
         f.write("ChHalf  .byte " + ", ".join(str(kinds.index(line[h:h + 12])) for _, line in lines for h in (0, 12)) + "\nChText\n")
         assert len(kinds) <= 31
         for half in kinds:

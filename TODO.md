@@ -85,7 +85,10 @@ Michael's idea: see how the town went, in the game as charts, and on a phone or 
 5. [x] The city's codes, and the book: the survey map and a page for each built block. The book is on the report page since 2026-12-28, with [simulated towns](https://reports.retroverse.studio/lot-and-block/samples.html), and `grow-test/tools/city.py` says how a town is packed: 50 to 150 bytes, one or two codes. The cartridge makes those codes since later the same day (`grow-test/src/rooms/city.inc`). Still to do: scan them with a phone.
 6. [ ] The same report from the browser player, the manual and the page.
 7. [x] Ten Towns, a book of finished towns to study: `site/towns.html` and a PDF, linked from the landing page. Asked for and made 2026-12-28.
-8. [x] The bottom two lines of every screen in blue, to stand apart from the map, and the title in colours like a sunset. Asked for and made 2026-12-28. The slot of ROM that is always in reach has 4 bytes left.
+8. [x] The bottom two lines of every screen in a colour of their own, to stand apart from the map, and the title in colours like a sunset. Asked for and made 2026-12-28.
+9. [x] Blue for what the stick and fire will do, white for what there is to know, and the town's colour by its rank, red in debt. Asked for and made 2026-12-28. The slot of ROM that is always in reach has 6 bytes left, and the block's own 5.
+10. [x] An end for a bankrupt town, with the way to a new one. Michael found that the game seemed to go on. Made 2026-12-28.
+11. [ ] Districts in the book: the parts of a town that no road joins, each with its own colour and its own count of people. The manual has the word since 2026-12-28.
 
 Michael's ideas of 2026-12-28, to settle:
 

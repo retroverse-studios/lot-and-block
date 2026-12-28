@@ -13,7 +13,7 @@
 ; is never needed. A port with nothing in it reads as a stick nobody pushes.
 
 B_DRAW_TICKS    = 19            ; drawing one lot: 16.4 ticks at most, measured by run_rom.py, and 2 to spare
-B_STEP_TICKS    = 27            ; one step of the rules: about 19 ticks at most (17.4 measured, and 1.7 for what serves the block),
+B_STEP_TICKS    = 27            ; one step of the rules (with 25 a full world ran frames long, so do not trim it): about 19 ticks at most (17.4 measured, and 1.7 for what serves the block),
                                 ; and 3 more at the end of a row of blocks, when what the services serve is turned over
 B_FLOOD_TICKS   = 33            ; and in the month of a big flood, when a building looks two lots off: about 6 more (at 22 a frame ran long)
 B_SIM_TICKS     = 40            ; the month's sums and the year's, a step of their own after the world's last lot: 34.3 ticks at most, measured
@@ -67,6 +67,7 @@ BlockInit
         sta FUNDS+1
         lda #START_RATE
         sta RATE
+        jsr BlockColours
 ; BlockFlip: draw the whole block again, and its text.
 BlockFlip
         lda #0
@@ -215,7 +216,7 @@ BlockWork
         ldx #2
         lda #SL_YEARS
         jsr FarCall
-        bcs .out                ; bankrupt: no further
+        bcs .bust               ; bankrupt: no further
         lda MCLK
         cmp SPEED
         bcc .out
@@ -252,6 +253,10 @@ BlockWork
         bpl .nocar
         jmp .car
 .nocar  rts
+.bust   lda MSG                 ; the news stays a while, and then comes the end (years.inc)
+        bne .out
+        lda #END_FIRST
+        jmp BlockOpen
 ; As years 5 and 15 start a picture of the town is taken, for the final
 ; grade's screen: the town waits about a second. (It is asked at a step, in
 ; the step's own time: asked before the time was looked at, a city's year end
@@ -269,18 +274,23 @@ BlockWork
         sta MCLK
         bne .out
 
-; The TV type switch: colour is lamp yellow on black, black and white is
-; the kit's green.
+; The picture's colour, every frame, since the text has changed it. What it
+; is, and what the lines of text have, is worked out every 8 frames.
         SUBROUTINE
 BlockSwitches
-        ldx #LAMP
-        lda SWCHB
-        and #$08
-        bne .set
-        ldx #GREEN
-.set    stx COLUP0
-        stx COLUP1
+        lda frame
+        and #7
+        bne .pict
+        jsr BlockColours
+.pict   ldx #S_PCOL
+        jsr StatRd
+        sta COLUP0
+        sta COLUP1
         rts
+BlockColours
+        ldx #3
+        lda #SL_YEARS
+        jmp FarCall
 
 ; The cursor blinks, and a sound ends.
         SUBROUTINE
@@ -295,11 +305,8 @@ BlockTick
         ldx CX
         ldy CY
         jsr BlockQueue
-.snd    lda MSG                 ; the year's news goes after a while. A bankrupt town's stays
+.snd    lda MSG                 ; the year's news goes after a while
         beq .nomsg
-        lda DEBT
-        cmp #2
-        bcs .nomsg
         dec MSG
         beq .gone
         lda MSG                 ; every 8 frames, the news' tune's next note

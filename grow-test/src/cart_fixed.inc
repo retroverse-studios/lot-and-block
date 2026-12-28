@@ -49,12 +49,10 @@ LotWr   tax
         txa
         ldy #0
         sta (lp),y
-        lda lp+1
+LotBack lda lp+1
         and #$FB
         sta lp+1
-        lda curslice
-        sta $3F
-        rts
+        jmp SliceA
 
 ; LotSkip: Y = how many lots of bare land or road there are from lp in RAM
 ; bank lb, X at most. The roads among them are counted into CROAD.
@@ -73,9 +71,7 @@ LotSkip stx tbuf
 .on     iny
         cpy tbuf
         bne .lot
-.done   lda curslice
-        sta $3F
-        rts
+.done   jmp SliceA
 
 ; LotFill: the 8 bytes in tbuf, 2 bits a lot and the first lot in a byte's
 ; top bits, to the 32 lots from lp in RAM bank lb. The world starts so.
@@ -102,10 +98,7 @@ LotFill lda lp+1
         inx
         cpx #8
         bne .byte
-        lda lp+1
-        and #$FB
-        sta lp+1
-        jmp SliceA
+        jmp LotBack
 
 ; MapByte: 8 dots of the survey map, a dot a lot: the 8 lots from lp in RAM
 ; bank lb, which are in row WY of the world, to row WY of the picture's
@@ -136,9 +129,7 @@ MapByte lda lb
         tay
         lda tbuf
         sta (wp),y
-        lda curslice
-        sta $3F
-        rts
+        jmp SliceA
 MapDotF .byte 0, 0, $40, $80, $80, $80, $80, $80, $80, $80, $80, $80, 0, 0, 0, 0
 
 ; MapXor: turn over the dots of mask A in the 8 rows of block row BY, in
@@ -181,7 +172,7 @@ FarCall sta curslice
         sta $3F
         jsr $F000
         lda #SL_BLOCK
-        sta curslice
+SliceTo sta curslice
         sta $3F
         rts
 
@@ -192,9 +183,7 @@ FarCall sta curslice
 StatRd  ldy #RAM_WORLD
         sty $3E
         lda STATS,x
-        ldy curslice
-        sty $3F
-        rts
+        jmp SliceY
 
 StatWr  ldy #RAM_WORLD
         sty $3E
@@ -202,6 +191,15 @@ StatWr  ldy #RAM_WORLD
 SliceY  ldy curslice
         sty $3F
         rts
+
+; TextCols: the first line of text is to have colour A, and the second X.
+        SUBROUTINE
+TextCols
+        ldy #RAM_PIC
+        sty $3E
+        sta TEXTCOL+$400
+        stx TEXTCOL+$400+8
+        jmp SliceY
 
 ; ColClear: darken rows 0 to 63 of column strip X (0-11) of the picture.
 ; A line of text is 6 rows of each 8, so text laid over a block would leave
@@ -365,6 +363,4 @@ Sim2Call
         sta $3F
         jsr Sim2
         lda #SL_SIM
-        sta curslice
-        sta $3F
-        rts
+        jmp SliceTo

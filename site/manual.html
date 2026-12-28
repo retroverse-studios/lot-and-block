@@ -191,6 +191,14 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
     <tr><td>Bottom line, left</td><td>ON ROAD</td><td>What is under the cursor. A building also shows its size, 1 to 3</td></tr>
     <tr><td>Bottom line, right</td><td>NEED HSW</td><td>What the town wants: H for houses, S for shops, W for works, PWR for power</td></tr>
   </table>
+  <h3>The colours</h3>
+  <table>
+    <tr><th>Colour</th><th>What it is for</th></tr>
+    <tr><td>Blue</td><td>What the button and the stick will do. In the town that is the tool in your hand, with the money and the people beside it. On the maps, the charts and the codes it is the bottom line</td></tr>
+    <tr><td>White</td><td>What there is to know: the lot under the cursor, the news, what the town needs</td></tr>
+    <tr><td>The town's colour</td><td>Everything else. It says how big the town is, and it changes as the town grows: brown, yellow, green, then violet. <a href="#grow">Page 6</a> has the steps. Red means the town is in debt</td></tr>
+  </table>
+  <p>With the TV type switch at black and white the picture is green and stays green.</p>
   <p>At the end of each year the bottom left shows the year's news for a few seconds, such as <b>YR02 +0185 B</b>: the year, what the town made or lost, and a grade for the year.</p>
   <p>A marked lot that nobody has built on yet is four pegs and a sign. Once people move in, small dots drive the roads. They are cars, and they are only there to look at.</p>
 </section>
@@ -228,14 +236,20 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
     <tr><td>A view</td><td>A house with water, woods or a park on one of its four sides has a view. It reads <b>HOUSE +2</b>, and it pays double tax</td></tr>
     <tr><td>Time</td><td>A month is about two seconds and a year about 24. Each lot is looked at about one month in four, so a street fills a house at a time</td></tr>
   </table>
-  <h3>Rank</h3>
+  <h3 style="break-before:page">Rank</h3>
   <table>
-    <tr><th>People</th><th>The town is a</th></tr>
-    <tr><td>Under 10</td><td>CAMP</td></tr>
-    <tr><td>10</td><td>VILLAGE</td></tr>
-    <tr><td>40</td><td>TOWN</td></tr>
-    <tr><td>200</td><td>CITY. The news says NOW A CITY!</td></tr>
+    <tr><th>People</th><th>The town is a</th><th>Its colour</th></tr>
+    <tr><td>Under 10</td><td>CAMP</td><td>Brown</td></tr>
+    <tr><td>10</td><td>VILLAGE</td><td>Yellow</td></tr>
+    <tr><td>40</td><td>TOWN</td><td>Green</td></tr>
+    <tr><td>200</td><td>CITY. The news says NOW A CITY!</td><td>Violet</td></tr>
   </table>
+  <p>If people leave, the rank and the colour go back.</p>
+  <figure><img style="max-width:15rem" src="assets/ranks.png" alt="The same block four times: a few brown houses on one road, more houses in yellow on two roads, a full block in green, and larger services in violet"><figcaption>One block of a simulated game, in years 2, 3, 13 and 24.</figcaption></figure>
+  <h3>Districts</h3>
+  <p>You can build anywhere on the map, so a town may have parts that no road joins. Call them districts. Lay a main road out from the middle and a small place at the far end of it is a country town of its own. The road between is for the look of it: the people do not need it. All of it is still one town to the game.</p>
+  <p><b>Shared by every district:</b> the money, the tax rate, the report card and the power. One station serves lots anywhere, and works in one place give work to houses in another.</p>
+  <p><b>Each district needs its own:</b> roads, one beside every lot, and parks, safety, schools and health, which serve the blocks near them.</p>
 </section>
 
 <section class="page" id="money">
@@ -251,7 +265,12 @@ footer { max-width:780px; margin:0 auto; padding:1.4rem 1.25rem 2.5rem; font-siz
     <tr><td>8 or 9</td><td>Hardly anybody new comes. Now and then people leave, and a building shrinks</td></tr>
   </table>
   <h3>Debt</h3>
-  <div class="memo">A town that cannot pay its upkeep has $0 and is <b>in debt</b>. In debt at two year ends running, it is <b>bankrupt</b>: the town stops and nothing more can be built.</div>
+  <div class="memo">A town that cannot pay its upkeep has $0 and is <b>in debt</b>. In debt at two year ends running, it is <b>bankrupt</b>, and that is the end of the town.</div>
+  <p>The town turns red in the first year of debt. That is your warning: you have until the next year's end. Put the tax rate up, though not past 7, and build nothing you do not need. Money left at the year's end clears the debt.</p>
+  <figure><img src="assets/bankrupt.png" alt="A black screen: YEAR 16 and BANKRUPT in red, TWO YEAR ENDS IN DEBT in white, and MORE and FIRE: NEW TOWN in blue"><figcaption>The end of a town.</figcaption></figure>
+  <p>There is no way back from bankrupt. The news shows for a few seconds and then this screen comes up. Left or right opens the report card, with the charts and the codes for your phone, so you can see how it went and keep the town's report. The button starts again from the title.</p>
+  <h3>Starting again</h3>
+  <p>At any time, choose NEW TOWN in the <a href="#office">town office</a>, or hold RESET (<kbd>F2</kbd>) for two seconds. The town is lost, and the title remembers your choices.</p>
   <p>The money counter stops at $9,999.</p>
 </section>
 

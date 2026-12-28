@@ -18,7 +18,9 @@
 ; tools/town.py has the same in Town.hist and chart_dots.
 ;
 ; The block's room calls the slice's start with X = 0 for the stick, 1 for
-; the next piece to draw, and 2 when a year may have ended.
+; the next piece to draw, 2 when a year may have ended, and 3 for the colours.
+;
+; What a bankrupt town comes to is here too (EndStep).
 H_YEARS         = GOAL_YEAR
 H_POP           = 0             ; people, shops, works and funds, low byte and high
 H_FUNDS         = 6
@@ -50,22 +52,38 @@ YearsEntry
         dex
         bne .year
         jmp ChStep
-.year   jmp YearKeep
+.year   dex
+        beq .keep
+        jmp Colours
+.keep   jmp YearKeep
 
 ; ---------------------------------------------------------------- the stick
 ; Carry comes back set when the block is to be drawn again.
         SUBROUTINE
 ChInput sta AUDV1               ; no tune while the town waits
         lda CARD
+        cmp #END_FIRST
+        bcc .charts0
+        jmp EndInput
+.charts0
         cmp #CH_FIRST
         bcs .fire
         cmp #FIN_SHOWN          ; the final grade's screens: nothing until one is up
         bne .stay
 .fire   lda btnNew
         bpl .nofire
-        lda #0                  ; fire: back to the town
+        lda DEBT                ; fire: back to the town, or to a bankrupt one's end
+        cmp #2
+        bcs .end
+        lda #0
         sta CARD
         sec
+        rts
+.end    lda #0
+        sta DX
+        lda #END_FIRST
+        sta CARD
+        clc
         rts
 .nofire lda CARD
         cmp #FIN_SHOWN
@@ -147,7 +165,7 @@ ChOpen  ldx #S_CHART
         sta DX
         lda #CH_FIRST
         sta CARD
-        rts
+        jmp Colours             ; now, so that the code's page has them too
 
 ; ---------------------------------------------------------------- the pieces
 ; CARD: CH_FIRST darkens the block or the page before, a column strip a
@@ -157,7 +175,10 @@ ChOpen  ldx #S_CHART
 ; up to three pieces.
         SUBROUTINE
 ChStep  lda CARD
-        cmp #CH_TEXT
+        cmp #END_FIRST
+        bcc .chart
+        jmp EndStep
+.chart  cmp #CH_TEXT
         bcc .wipe
         cmp #CH_OPEN
         bcc .text
@@ -640,4 +661,158 @@ ChFlood .byte 0, 2, 5, 5
 ChGrOf  .byte H_GRADE, H_SUBJ+1, H_SUBJ+3, H_SUBJ+2, H_SUBJ
 ChLinAt .byte 0, 1, 2           ; the lines of each page: $FF is the city's. 0 ends them
 ChLinRow .byte $FF, PLOT_BASE+1, 0
+; ---------------------------------------------------------------- the colours
+; The picture is in the town's colour: its rank's, by its people, and red in
+; debt or bankrupt. What the stick and fire will do is light blue and what
+; there is to know is white. In the town, and in the office, that is the tool
+; and then the lot or the news. The other pages have it the other way about,
+; and the report card's two lines are both to be read.
+        SUBROUTINE
+Colours lda SWCHB               ; the TV type switch
+        and #$08
+        bne .colour
+        lda #GREEN
+        ldy #TEXT_GREEN
+        bne .set
+.colour ldx #4
+        lda DEBT
+        bne .got
+        dex
+        lda POP+1
+        bne .got
+        lda POP
+.rank   cmp RankFrom-1,x
+        bcs .got
+        dex
+        bne .rank
+.got    lda RankCol,x
+        ldy #TEXT_COL
+.set    sty r1
+        ldx #S_PCOL
+        jsr StatWr
+        ldx r1
+        lda CARD
+        beq .town
+        bmi .page
+        cmp #OFFICE_FIRST
+        bcs .town
+        ldx #INFO_COL           ; the report card
+.page   lda #INFO_COL
+        jmp TextCols
+.town   txa
+        ldx #INFO_COL
+        jmp TextCols
+RankFrom .byte RANK_1, RANK_2, RANK_3
+RankCol .byte RANK_COL0, RANK_COL1, RANK_COL2, RANK_COL3, DEBT_COL
+
+; ---------------------------------------------------------------- the end of a bankrupt town
+; It used to stay on the screen, stopped, as if the game went on. Now the
+; news shows for three seconds, and then this comes up and stays:
+;
+;           YEAR 16
+;          BANKRUPT
+;    TWO YEAR ENDS IN DEBT
+;   < MORE >  FIRE: NEW TOWN
+;
+; Left or right is the report card, with the charts and the codes round it,
+; and fire on any of those comes back here. Fire here is the title screen.
+        SUBROUTINE
+EndInput
+        cmp #END_SHOWN
+        bne .stay
+        lda BLINK
+        cmp #END_HOLD
+        bcs .ready
+        inc BLINK
+        bcc .stick
+.ready  bit btnNew
+        bpl .stick
+        lda #ROOM_TITLE
+        sta nextroom
+.stay   clc
+        rts
+.stick  lda joyNew
+        and #$C0
+        beq .stay
+        lda #0
+        sta DX
+        sta DY
+        lda #1
+        sta CARD
+        clc
+        rts
+
+        SUBROUTINE
+EndStep cmp #END_TEXT
+        beq .text
+        bcs .ret
+        ldx DX
+        inc DX
+        cpx #11
+        bcc .dark
+        jsr ChNext
+        sta BLINK
+        ldx #11
+.dark   jmp ColClear
+.ret    rts
+.text   lda DX
+        inc DX
+        cmp #8
+        bcs .year
+        lsr
+        tay
+        lda EndRow,y
+        sta trow
+        lda #0
+        bcc .left
+        lda #12
+.left   sta tcol
+        sta tptr                ; the line x 24, and the half
+        tya
+        asl
+        asl
+        asl
+        sta tptr+1
+        asl
+        adc tptr+1              ; carry is clear
+        adc tptr
+        adc #<EndText
+        sta tptr
+        lda #>EndText
+        adc #0
+        sta tptr+1
+        lda #12
+        sta tlen
+        jmp DrawStr
+.year   jsr ChNext
+        lda #" "
+        sta DIG
+        sta DIG+3
+        ldx #"0"
+        lda YEAR
+.ten    cmp #10
+        bcc .units
+        sbc #10
+        inx
+        bne .ten
+.units  ora #"0"
+        cpx #"0"
+        bne .two
+        sta DIG+1               ; one figure
+        lda #" "
+        bne .last
+.two    stx DIG+1
+.last   sta DIG+2
+        lda #16
+        sta trow
+        lda #12
+        sta tcol
+        lda #4
+        sta tlen
+        lda #DIG
+        sta tptr
+        lda #0
+        sta tptr+1
+        jmp DrawStr
+EndRow  .byte 16, 32, ST_ROW, KN_ROW
         include "charts.inc"

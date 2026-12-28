@@ -34,9 +34,16 @@ CardInput
         bcs .office
         lda btnNew
         bpl .turn
-.back   lda #0
-        sta CARD
-        sec
+.back   lda DEBT                ; the town again, or a bankrupt one's end
+        cmp #2
+        lda #0
+        bcc .town
+        sta DX
+        lda #END_FIRST
+        clc
+        bcc .put
+.town   sec
+.put    sta CARD
         rts
 .turn   lda joyNew              ; right and left on the report card: the charts, whose slice
         and #$C0                ; sees to the rest (years.inc)

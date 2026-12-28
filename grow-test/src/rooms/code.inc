@@ -185,7 +185,12 @@ CdGo    ldx #0                  ; what these bytes were for in the block's room
         jsr StatWr
         ldx #2
 .card   lda CdCards,x
-        sta CARD
+        bne .to
+        ldx DEBT                ; from a bankrupt town's code fire is the way to its end
+        cpx #2
+        bcc .to
+        lda #END_FIRST
+.to     sta CARD
         lda #ROOM_BLOCK
         sta room
         rts
@@ -341,12 +346,8 @@ CdOut   sta WSYNC
         lda #6
         sta NUSIZ0
         sta NUSIZ1
-        ldy #TEXT_COL           ; the text's colour, by the TV type switch
-        lda SWCHB
-        and #$08
-        bne .col
-        ldy #TEXT_GREEN
-.col    sty COLUP0
+        ldy #INFO_COL           ; the first line of text is to be read. The kit sees to the second
+        sty COLUP0
         sty COLUP1
         sta WSYNC
         lda PlaceP0,x           ; 4: to the cycle as the kit's Frame has it

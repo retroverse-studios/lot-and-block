@@ -146,6 +146,8 @@ Last the cartridge learned to make the code by itself. A console from 1977 works
 
 Then I asked for a book of my own town, with a page for each block. That needed the town itself on the phone, and a town is 6,144 lots. The page draws the bare land from its number, as the cartridge does, and the cartridge packs what stands on it into one or two more codes. A Python version came first, so that simulated towns could fill the book while I judged it, and the cartridge was then held to it square for square.
 
+Playing it showed me two more things. The words under the picture were hard to tell from the map, so I asked for a colour for what the stick will do, another for what there is to know, and a third for the town that changes as it grows. I was not sure what the third should follow. The models ran simulated games to find out: the focus never changes and the money grade hardly moves, but the size steps up three times in a good game. The other thing was that a bankrupt town just stopped, with the word at the bottom of the screen, and I could not see how to start again. Now it has an ending.
+
 ## What is not done
 
 The game has run in Stella and in the browser. It has still to run from a cartridge on a real console; its cartridge type is untried there. Nothing here has been printed yet, on paper or in plastic. [`TODO.md`](TODO.md) is the list.

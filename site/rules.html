@@ -173,7 +173,7 @@ make site     copy the ROM and screenshots to the web page</code></pre>
 </tr>
 <tr>
 <td>TV type switch</td>
-<td>Colour: a yellow picture with its last two lines in blue, and a title like a sunset. Black and white: greens</td>
+<td>Colour: the picture in the town's colour, its last two lines in blue and white, and a title like a sunset. Black and white: greens, and white</td>
 </tr>
 </tbody>
 </table>
@@ -414,7 +414,7 @@ MONEY           BY YR 25</code></pre>
 <td>A game needs an end to aim at. The town plays on after it</td>
 </tr>
 <tr>
-<td>A town that cannot pay its upkeep has $0 and is in debt. In debt at two year ends running, it is bankrupt: the rules stop and nothing can be built</td>
+<td>A town that cannot pay its upkeep has $0 and is in debt. In debt at two year ends running, it is bankrupt: the rules stop, and after three seconds of news a screen says so. Left and right there are the report card, the charts and the codes; fire is the title screen. It used to stop where it was, and Michael took it for a game that went on</td>
 <td>The way to lose</td>
 </tr>
 </tbody>
@@ -531,7 +531,36 @@ MONEY           BY YR 25</code></pre>
 <p><code>src/rooms/city.inc</code> asks a string of yes or no questions about each block that has anything on it: is this lot built on, is it a road, how big is the house. Each question has a chance of a yes, which moves with every answer, and a likely answer takes much less than a bit (an arithmetic coder, as in the VP8 film format). <code>tools/city.py</code> does the same in Python. The ten simulated towns take 19 to 123 bytes, one or two codes of 90. Fourteen codes is the most, about 1,260 bytes, and a world built nearly full does not fit.</p>
 <p>The packing starts as soon as the report's code is whole, while a phone is being pointed at it. For a town of six blocks it takes about four seconds. The packed bytes sit after the lots in five of the world's RAM banks, so the cartridge asks for no more RAM.</p>
 <h2 id="the-colours">The colours</h2>
-<p>The picture has one colour at a time, but the colour may change from one TV line to the next. The bottom two lines of every screen are blue, so that the words stand apart from the map: Michael asked for it on 2026-12-28. The kit stops for one dark line above them and changes the colour there (<code>KIT_TEXT_COLOUR</code>), and the frame's second share of time for the rules is a line shorter.</p>
+<p>Michael's idea of 2026-12-28: a colour for what the stick and fire will do, a colour for what there is to know, and a colour for the town that changes as it grows.</p>
+<table>
+<thead>
+<tr>
+<th>Colour</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Light blue</td>
+<td>What the stick and fire will do: the tool's line, and the bottom line of the maps, charts and codes</td>
+</tr>
+<tr>
+<td>White</td>
+<td>What there is to know: the lot, the news, the needs</td>
+</tr>
+<tr>
+<td>Brown, yellow, green, violet</td>
+<td>The town, by its rank: a camp, a village from 10 people, a town from 40, a city from 200</td>
+</tr>
+<tr>
+<td>Red</td>
+<td>The town, in debt or bankrupt</td>
+</tr>
+</tbody>
+</table>
+<p><img src="assets/pages/grow-test-shots-ranks.png" alt="The same block as a camp, a village, a town and a city" /></p>
+<p>The colour follows the size and not the focus, which never changes in a game, nor the money's grade, which is A or B nearly every year of a town that does well. Of 27 simulated games two fell back a rank, for a month or a few, as they passed 40.</p>
+<p>The picture has one colour at a time, but the colour may change from one TV line to the next. The kit stops for one dark line above each of the two lines of text and changes the colour there (<code>KIT_TEXT_COLOUR</code>), and the frame's second share of time for the rules is two lines shorter. The three colours are worked out every eighth frame (<code>Colours</code> in <code>src/rooms/years.inc</code>). That line is felt only when nearly all of the 6,144 lots are built on: a month there takes 14.0 seconds and took 12.6. A simulated city of 330 people works its month out in 100 frames, inside the 120 a month is held to.</p>
 <p>The name on the title screen runs from yellow to purple down its rows. The colours are in ROM, a byte a row, and so is the picture, so the title has a kernel of its own that reads both. Nothing is left to draw there but the four choices.</p>
 <h2 id="the-survey-map">The survey map</h2>
 <p>The world is 96 lots by 64, and the picture is 96 dots by 64, so the map is one dot a lot with nothing left over. Roads and everything built are lit, water is every other dot, and land and woods are dark. Under it is the name of the block marked: columns A to H, rows 1 to 8. It takes about a second to draw.</p>
@@ -643,7 +672,7 @@ python3 tools/search.py 120 out.jsonl        try 120 sets of numbers against the
 </tr>
 <tr>
 <td><code>src/rooms/years.inc</code></td>
-<td>The years as they end, and their charts, in a slice of their own</td>
+<td>The years as they end and their charts, the colours, and the end of a bankrupt town, in a slice of their own</td>
 </tr>
 <tr>
 <td><code>src/rooms/code.inc</code>, <code>src/rooms/pack.inc</code></td>
@@ -659,7 +688,7 @@ python3 tools/search.py 120 out.jsonl        try 120 sets of numbers against the
 </tr>
 <tr>
 <td><code>tools/chart_shots.py</code></td>
-<td>Pictures of the charts for this page and the manual</td>
+<td>Pictures of the charts, the ranks' colours and the end of a bankrupt town, for this page and the manual</td>
 </tr>
 <tr>
 <td><code>tests/test_grow.py</code></td>

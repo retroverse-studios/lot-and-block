@@ -86,6 +86,9 @@ TitleWork
         bne .col
         ldx #<TitleGrn
 .col    stx TSUN
+        ACTION_COLOUR           ; the choices are all for the stick
+        txa
+        jsr TextCols
         lda btnNew
         bpl .stick
         ldx #S_LEVEL            ; fire: keep the choices, and lay the world out
@@ -318,7 +321,7 @@ TitleKernel
 .last   lda #0
         sta GRP0
         sta GRP1
-        TEXT_COLOUR             ; the choices are in the text's colour
+        ACTION_COLOUR           ; the choices
         stx COLUP0
         stx COLUP1
         sta WSYNC
