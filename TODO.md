@@ -85,6 +85,7 @@ Michael's idea: see how the town went, in the game as charts, and on a phone or 
 5. [ ] The city's codes, and the book: the survey map and a page for each built block. The book is on the report page since 2026-12-28, with [simulated towns](https://reports.retroverse.studio/lot-and-block/samples.html), and `grow-test/tools/city.py` says how a town is packed: 50 to 150 bytes, one or two codes. Still to do: the cartridge makes those codes.
 6. [ ] The same report from the browser player, the manual and the page.
 7. [x] Ten Towns, a book of finished towns to study: `site/towns.html` and a PDF, linked from the landing page. Asked for and made 2026-12-28.
+8. [x] The bottom two lines of every screen in blue, to stand apart from the map, and the title in colours like a sunset. Asked for and made 2026-12-28. The slot of ROM that is always in reach has 4 bytes left.
 
 Michael's ideas of 2026-12-28, to settle:
 

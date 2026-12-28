@@ -51,6 +51,44 @@ def poke_world(lab, w):
         lab.m.e3ram[RAM_WORLD + y // town.BH][at:at + town.WW] = bytes(w[y])
 
 
+W = vcs.TIA_REG
+
+
+def on_screen(lab):
+    """What two frames send to the TV: {(column, row)} of lit dots, and the
+    colours of each row. Read from the writes to the sprites and their colours."""
+    lab.m.writes = []
+    lab.m.logging = True
+    lab.frames(3)                                               # two whole ones: the first starts after its VSYNC
+    lab.m.logging = False
+    starts = sorted({line for line, at, reg, v, pc in lab.m.writes if reg == W["VSYNC"] and v & 2})
+    lit, colours, col = set(), {}, {}
+    for first in starts[:2]:
+        lines, top = {}, None
+        for line, at, reg, v, pc in lab.m.writes:
+            if first <= line < first + 262:
+                lines.setdefault(line - first, []).append((at, reg, v))
+        for n in range(262):
+            grp = []
+            for at, reg, v in lines.get(n, []):
+                if reg in (W["COLUP0"], W["COLUP1"]):
+                    col[reg] = v
+                elif reg in (W["GRP0"], W["GRP1"]):
+                    grp.append((at, v))
+            if len(grp) != 6:
+                continue
+            top = n if top is None else top
+            y = n - top
+            if y >= 128:                                        # the blank line over the text
+                assert y > 128, "the line over the text is not blank"
+                y -= 1
+            right = {40: 0, 43: 1}[grp[2][0]]                   # the cycle says where the sprites are
+            for i, (at, v) in enumerate(grp):
+                lit |= {(i * 16 + 8 * right + b, y // 2) for b in range(8) if v & (0x80 >> b)}
+            colours.setdefault(y // 2, set()).update(col.values())
+    return lit, colours
+
+
 TITLE = ["> LEVEL     NORMAL $2000", "  FOCUS     MONEY       ", "  LAND      RIVER BEND  ", "  PICTURE   SOLID       "]
 
 
@@ -530,8 +568,17 @@ def the_town(r):
 
     # the title screen
     lab.frames(40)
-    got = {d for d in lab.picture() if d[1] < town.TITLE_ROWS}
-    r.append((lab.z("room") == 0 and got == town.title_dots(), "the title: the name over a street, dot for dot"))
+    got, cols = on_screen(lab)
+    text = {d for d in lab.picture() if d[1] >= town.TITLE_ROWS}
+    r.append((lab.z("room") == 0 and got == town.title_dots() | text, "the title: the name over a street, dot for dot as it is sent to the TV"))
+    sun = town.sunset(town.SUNSET)
+    r.append((all(cols.get(y) == {c} for y, c in enumerate(sun)) and all(cols[y] == {lab.sym["TEXT_COL"]} for y in range(48, 80)),
+              f"each row of it in its own colour, {len(set(sun))} of them, and the choices in the text's"))
+    lab.press("D"); lab.press("D"); lab.press("D"); lab.press("R"); lab.frames(6)
+    got, cols2 = on_screen(lab)
+    text = {d for d in lab.picture() if d[1] >= town.TITLE_ROWS}
+    r.append((lab.z("flicker") == 0 and got == town.title_dots() | text and cols2 == cols, "and the same in scanlines"))
+    lab.press("R"); lab.press("U"); lab.press("U"); lab.press("U"); lab.frames(6)
     r.append((title_text(lab) == TITLE and lab.z("flicker") == 1, f"under it: {' / '.join(' '.join(x.split()) for x in title_text(lab))}"))
     lab.press("R"); lab.frames(6)
     hard = lab.text(48, G)
@@ -824,6 +871,12 @@ def the_town(r):
     r.append((lab.z("room") == 2 and not bad and t.w == town.world(), "it starts on bare land, RIVER BEND as the model draws it: a river, a lake and woods, nothing built"))
     r.append((t.funds == town.START_FUNDS and lab.text(64, G) == "ROAD     $10 $2000 P0000", f"with $2000: {lab.text(64, G)!r}"))
     picture_ok("at the start")
+    for solid in (1, 0):                                        # and as it is sent to the TV
+        lab.m.ram[lab.sym["flicker"] & 0x7F] = solid
+        got, cols = on_screen(lab)
+        r.append((got == lab.picture() and all(cols.get(y) == {lab.sym["LAMP"]} for y in range(64)) and all(cols.get(y) == {lab.sym["TEXT_COL"]} for y in range(64, 80)),
+                  f"{'solid' if solid else 'in scanlines'}, the TV gets the block in yellow and its two lines of text in blue"))
+    lab.m.ram[lab.sym["flicker"] & 0x7F] = 1
     names = []
     for name, kind, cost in town.TOOLS:
         tool(name)

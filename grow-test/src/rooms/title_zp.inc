@@ -6,9 +6,7 @@ TRND    ds 2                    ; frames the title has been up: the number a RAN
 TFOC    ds 1                    ; the focus chosen: 0 money, 1 learning, 2 leisure, 3 all round
 TSEL    ds 1                    ; the line the stick is on: 0 the level, 1 the focus, 2 the land, 3 the picture
 TTD     ds 1                    ; text to draw, a bit a piece
-TX      ds 1                    ; the next tile of the picture to draw. TY = TITLE_TILE_ROWS: done
-TY      ds 1
-TSRC    ds 2                    ; and where it is in ROM
+TSUN    ds 2                    ; where the picture's colours are in ROM: a row each
 TNUM    ds 1                    ; the land's number, 0 to 255, when TLAND is NLANDS
 TRPT    ds 1                    ; frames the stick has been held on the number: it runs when held
 TSTR    ds 12                   ; the number's line of text

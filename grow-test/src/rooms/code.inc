@@ -353,7 +353,7 @@ CodeKernel
         beq .dark               ; nothing to show yet
         cmp #QS_LEAVE
         bcc .show
-.dark   ldx #128
+.dark   ldx #129                ; the kit's blank line over the text is in it
 .d      sta WSYNC
         dex
         bne .d
@@ -431,7 +431,7 @@ CdOut   sta WSYNC
         sta GRP0
         sta VDELP0
         sta VDELP1
-        ldx #QR_BELOW-1
+        ldx #QR_BELOW           ; one more, the kit's blank line over the text
 .below  sta WSYNC
         dex
         bne .below
@@ -447,11 +447,11 @@ CdOut   sta WSYNC
         lda #6
         sta NUSIZ0
         sta NUSIZ1
-        ldy #LAMP               ; the TV type switch: yellow, or green
+        ldy #TEXT_COL           ; the text's colour, by the TV type switch
         lda SWCHB
         and #$08
         bne .col
-        ldy #GREEN
+        ldy #TEXT_GREEN
 .col    sty COLUP0
         sty COLUP1
         sta WSYNC

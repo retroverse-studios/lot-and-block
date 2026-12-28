@@ -34,7 +34,8 @@ lab.frames(60)
 def save(name):
     im = Image.new("RGB", (640, 424))                             # as the other screenshots: a dot is 4 by 4, from 128, 32
     for x, y in lab.picture():
-        im.paste((252, 224, 112), (128 + 4 * x, 32 + 4 * y, 132 + 4 * x, 36 + 4 * y))
+        low = y >= 64                                             # the two lines of text are blue, a TV line further down
+        im.paste((117, 181, 239) if low else (252, 224, 112), (128 + 4 * x, 32 + 4 * y + 2 * low, 132 + 4 * x, 36 + 4 * y + 2 * low))
     im.save(os.path.join(ROOT, "shots", name + ".png"))
 
 

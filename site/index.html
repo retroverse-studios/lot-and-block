@@ -59,15 +59,15 @@
         <div class="switches" role="group" aria-label="Console switches">
           <button class="btn" id="select" type="button" disabled>SELECT</button>
           <button class="btn" id="reset" type="button" disabled>RESET</button>
-          <button class="btn" id="colour" type="button" disabled>Yellow / green</button>
+          <button class="btn" id="colour" type="button" disabled>Colour / green</button>
           <button class="btn" id="sound" type="button">Sound on</button>
         </div>
         <p class="small"><a href="lot-and-block.bin" download>Download the ROM</a> (32K) to play in Stella. <a href="manual.html">The manual</a>. <a href="rules.html">The rules, each with its reason</a>. A gamepad works too.</p>
       </div>
     </div>
     <div class="shots" style="grid-template-columns:repeat(4,1fr)">
-      <figure><img src="assets/title.png" alt="The title screen: LOT &amp; BLOCK in big yellow letters over a row of small buildings, with LEVEL NORMAL $2000 and PICTURE SOLID under it" loading="lazy"><figcaption>The title. Easy, normal or hard.</figcaption></figure>
-      <figure><img src="assets/card.png" alt="Ten lines of yellow text: report card, rank, people, shops, works, last year's tax, upkeep and gain, funds, and a grade" loading="lazy"><figcaption>The report card, with a grade for the year.</figcaption></figure>
+      <figure><img src="assets/title.png" alt="The title screen: LOT &amp; BLOCK in big letters that run from yellow to purple, over a row of small buildings, with four choices in blue under it" loading="lazy"><figcaption>The title. Easy, normal or hard.</figcaption></figure>
+      <figure><img src="assets/card.png" alt="Eight lines of yellow text and two of blue: report card, rank, people, shops, works, last year's tax, upkeep and gain, funds, and a grade" loading="lazy"><figcaption>The report card, with a grade for the year.</figcaption></figure>
       <figure><img src="assets/chart-people.png" alt="A chart with a bar for each of 25 years, rising past a dotted line marked as the city line, with rows for fires and floods under it" loading="lazy"><figcaption>The people, a bar a year. The dotted line is a city.</figcaption></figure>
       <figure><img src="assets/map.png" alt="A black screen with a winding dotted river, a dotted lake and one short line of road" loading="lazy"><figcaption>The survey map: the whole world, a dot a lot.</figcaption></figure>
     </div>
@@ -242,7 +242,7 @@ One lot, one block, one more day</p></details>
   }
   hold(select, function (on) { player.select(on); });
   hold(reset, function (on) { player.reset(on); });
-  // The Colour/B&W switch stays where it is put: yellow, or green.
+  // The Colour/B&W switch stays where it is put: colour, or green.
   var flipped = false;
   colour.addEventListener('click', function () {
     flipped = !flipped;

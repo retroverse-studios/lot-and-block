@@ -176,11 +176,20 @@ HiS     HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
         lda COL3,y              ; 14
         sta GRP1                ; 17
         ldx COL9,y              ; 21
+    IFCONST KIT_TEXT_COLOUR
+        nop                     ; 23: the ball is as the top line left it
+        nop                     ; 25
+        sta HMCLR               ; 28: the players' 0 for the late HMOVE
+        lda #$80                ; 30: which moves the ball 8 left of this,
+        sta HMBL                ; 33: so not at all
+        bit frame               ; 36
+    ELSE
         cpy cur                 ; 24: is this the cursor's row?
         php                     ; 27
         pla                     ; 31
         lda #$80                ; 33: the late HMOVE moves the ball 8 left of this,
         sta HMBL                ; 36: so not at all
+    ENDIF
         lda COL5,y              ; 40
         sta GRP0                ; 43
         lda COL7,y              ; 47
@@ -188,9 +197,16 @@ HiS     HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
         stx GRP0                ; 53
         lda COL11,y             ; 57
         sta GRP1                ; 60
+    IFCONST KIT_TEXT_COLOUR
+        cpy #16                 ; 62: row 63, the last over the text?
+        beq .gap                ; 64
+        nop                     ; 66
+        nop                     ; 68
+    ELSE
         lda #0                  ; 62
         sta HMP0                ; 65
         sta HMP1                ; 68
+    ENDIF
         dey                     ; 70
         sta HMOVE               ; 73: late, so 0 is 8 dots left
         bpl HiS                 ; 76, the next line's 0
@@ -199,6 +215,12 @@ HiS     HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
         ERR
       ENDIF
         jmp HiOff               ; 2 of the line after the picture, as after HiEnd's WSYNC
+      IFCONST KIT_TEXT_COLOUR
+.gap    nop                     ; 67
+        bit frame               ; 70
+        sta HMOVE               ; 73
+        jmp HiGapIn             ; 76, the blank line's 0
+      ENDIF
     ENDIF
     IF KIT_FLICK
 HiFlick lda frame
@@ -208,6 +230,10 @@ HiA     sta WSYNC
         HLINE COL0,COL2,COL4,COL6,COL8,COL10,0
         sta WSYNC
         HLINE COL0,COL2,COL4,COL6,COL8,COL10,0
+      IFCONST KIT_TEXT_COLOUR
+        cpy #16                 ; row 63, the last over the text?
+        beq HiGap
+      ENDIF
         dey
         bpl HiA
         bmi HiEnd
@@ -216,8 +242,28 @@ HiB     sta WSYNC
         HLINE COL1,COL3,COL5,COL7,COL9,COL11,1
         sta WSYNC
         HLINE COL1,COL3,COL5,COL7,COL9,COL11,1
+      IFCONST KIT_TEXT_COLOUR
+        cpy #16
+        beq HiGap
+      ENDIF
         dey
         bpl HiB
+    ENDIF
+    IFCONST KIT_TEXT_COLOUR
+      IF KIT_FLICK
+        bmi HiEnd
+      ENDIF
+; The two lines of text have a colour of their own (KIT.md): one blank line
+; after row 63, to change it in.
+HiGap   sta WSYNC
+HiGapIn lda #0
+        sta GRP0
+        sta GRP1
+        sta ENABL               ; a cursor on row 63 ends there
+        TEXT_COLOUR             ; the cartridge's macro: X = the colour
+        stx COLUP0
+        stx COLUP1
+        jmp HiTail
     ENDIF
 HiEnd   sta WSYNC
 HiOff   lda #0

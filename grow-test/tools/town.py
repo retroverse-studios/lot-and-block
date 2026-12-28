@@ -1199,16 +1199,21 @@ def title_dots():
     return lit
 
 
+# The colours down the title: (the row each starts at, the TIA's colour).
+SUNSET = [(0, 0x1E), (4, 0x1C), (7, 0x2C), (11, 0x2A), (18, 0x3A), (21, 0x38), (25, 0x48), (28, 0x46), (31, 0x56),
+          (35, 0xFE), (45, 0xC8)]                       # then the street, and the ground
+SUNSET_GREEN = [(0, 0xCE), (7, 0xCC), (15, 0xCA), (24, 0xC8), (32, 0xC6), (35, 0xCA)]
+
+
+def sunset(steps):
+    return [[c for at, c in steps if at <= y][-1] for y in range(TITLE_ROWS - 1)]
+
+
 def main(out):
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "title.inc"), "w") as f:
         lit = title_dots()
-        f.write("; Written by tools/town.py. The title's picture as rows of 12 tiles, 8 rows each, top row first.\n")
-        f.write(f"TITLE_TILE_ROWS = {TITLE_ROWS // 8}\nTitlePic\n")
-        for ty in range(TITLE_ROWS // 8):
-            for tx in range(BW):
-                rows = [sum(0x80 >> x for x in range(8) if (tx * 8 + x, ty * 8 + y) in lit) for y in range(8)]
-                f.write("        .byte " + ",".join(f"${b:02X}" for b in rows) + "\n")
+        f.write("; Written by tools/town.py. The names of the title screen's choices.\n")
         f.write("; A level's line on the title screen, 12 characters.\nLevelNames\n")
         for name, funds, _ in LEVELS:
             f.write(f'        .byte "{name:<7}${funds:<4}"\n')
@@ -1218,6 +1223,21 @@ def main(out):
         f.write("FocusNames\n")
         for name in FOCUS:
             f.write(f'        .byte "{name:<12}"\n')
+    with open(os.path.join(out, "titlepic.inc"), "w") as f:
+        n = TITLE_ROWS - 1
+        assert all(y < n for _, y in lit)
+        f.write("; Written by tools/town.py. The title's picture, a column strip at a time, bottom row first, and its colours.\n"
+                f"; It is read a cycle at a time: no table may cross a page.\nTITLE_LINES = {n}\n")
+        def table(name, data):
+            f.write(name + "\n")
+            for i in range(0, n, 16):
+                f.write("        .byte " + ",".join(f"${b:02X}" for b in data[i:i + 16]) + "\n")
+        for tx in range(BW):
+            if tx in (5, 10):
+                f.write("        ALIGN 256\n")
+            table(f"TC{tx}", [sum(0x80 >> x for x in range(8) if (tx * 8 + x, y) in lit) for y in reversed(range(n))])
+        table("TitleSun", list(reversed(sunset(SUNSET))))
+        table("TitleGrn", list(reversed(sunset(SUNSET_GREEN))))
     with open(os.path.join(out, "tiles.inc"), "w") as f:
         f.write("; Written by tools/town.py. 32 tiles of 8 rows, top row first: one page.\nTiles\n")
         for i, rows in enumerate(tiles()):

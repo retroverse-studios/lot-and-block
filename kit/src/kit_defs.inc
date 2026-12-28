@@ -50,7 +50,11 @@ RAM_PIC         = 0             ; the RAM bank that holds the picture
 ROOM_MENU       = 0             ; room 0 is always the menu
 
 VB_TIM          = 62            ; picture off from line 3 to line 55
+    IFCONST KIT_TEXT_COLOUR
+OS_TIM          = 51            ; and from line 218: the blank line over the text (KIT.md) is one more
+    ELSE
 OS_TIM          = 52            ; and from line 217 to line 261
+    ENDIF
 CLEAR_UNITS     = 8             ; clearing the picture: 8 units of 128 bytes
 CELL_COL        = $CA           ; the picture's colour, B3/S23's green
 CURSOR_COL      = $0E           ; the cursor's: white

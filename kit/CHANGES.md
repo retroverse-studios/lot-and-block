@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what a cartridge must do when it copies this kit in.
 
+## 2026-12-28: the two lines of text may have their own colour (KIT_TEXT_COLOUR)
+
+A cartridge may define `KIT_TEXT_COLOUR` and a macro `TEXT_COLOUR`, and rows 64 to 79 are drawn in the colour the macro gives, after one blank line. Asked for by Lot & Block, whose text ran into its map. `KIT.md`, "A colour for the text", has the rules: a room sets its own colour every frame, and a kernel of a room's own draws 129 lines.
+
+A cartridge has nothing to change: without it the kit builds byte for byte as before.
+
 ## 2026-12-02: the dots and the help pages may be left out (KIT_NO_DOTS, KIT_NO_HELP)
 
 A cartridge may define `KIT_NO_DOTS`, and `Plot`, `Unplot`, `FlipDot` and `ClearCol` are left out of the fixed slice: about 165 bytes. It may define `KIT_NO_HELP`, and `HelpStep` and its table are left out, about 57 bytes, and it needs no `HelpLo` or `HelpHi`. Asked for by Please Go On, which draws only text and whole pictures, and needed 160 bytes of the fixed slice for a font of 96 characters. `KIT.md`, "Room for more rooms". The map plots dots, so `KIT_MAP` with `KIT_NO_DOTS` stops the build. The example uses all of them, so no test of the example defines either; Please Go On builds with both and runs its tests.

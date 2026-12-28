@@ -13,8 +13,11 @@
 ; choices are kept in the cartridge's RAM, so RESET in the game comes back
 ; here with them as they were. The picture is solid, which flickers, or
 ; scanlines, which do not: the kit draws both.
+;
+; The name and the street are drawn from ROM by a kernel of the room's own,
+; TitleKernel, so that each row can have its own colour: a sunset. The kit
+; draws the choices.
 
-T_TILE_TICKS    = 8             ; a tile of the picture: 5.8 ticks at most, measured by run_rom.py, and 2 to spare
 T_TEXT_TICKS    = TEXT_TICKS+10        ; the number's line is put together first
 
         SUBROUTINE
@@ -62,14 +65,10 @@ TitleInit
         sta flicker
         lda #0
         sta TSEL
-        sta TX
-        sta TY
         lda #$FF
         sta TTD
-        lda #<TitlePic
-        sta TSRC
-        lda #>TitlePic
-        sta TSRC+1
+        lda #>TitleSun
+        sta TSUN+1
         rts
 
 ; Called twice a frame. A = 0 the first time: read the controls then.
@@ -81,13 +80,12 @@ TitleWork
 .first  inc TRND                ; how long the title has been up
         bne .lamp
         inc TRND+1
-.lamp   ldx #LAMP               ; the TV type switch: yellow, or green
+.lamp   ldx #<TitleSun          ; the TV type switch: the sunset, or greens
         lda SWCHB
         and #$08
         bne .col
-        ldx #GREEN
-.col    stx COLUP0
-        stx COLUP1
+        ldx #<TitleGrn
+.col    stx TSUN
         lda btnNew
         bpl .stick
         ldx #S_LEVEL            ; fire: keep the choices, and lay the world out
@@ -238,14 +236,8 @@ TitleWork
 .level  lda #$02
 .ask    ora TTD
         sta TTD
-.units  lda TY                  ; the picture first, a tile a unit
-        cmp #TITLE_TILE_ROWS
-        bcs .text
-        TIME_LEFT T_TILE_TICKS
-        bcc .out
-        jsr TitleTile
-        jmp .units
-.text   lda TTD                 ; then the text, a piece a unit
+.units
+.text   lda TTD                 ; the text, a piece a unit
         beq .out
         TIME_LEFT T_TEXT_TICKS
         bcc .out
@@ -253,30 +245,85 @@ TitleWork
         jmp .text
 .out    rts
 
+; TLINE: one line of the title's picture, as the kit's HLINE has it, with the
+; row's colour first, before the beam reaches the picture. {1}-{6}: the six
+; columns. {7}: 1 when the sprites sit 8 dots further right.
+        MAC TLINE
+        lda (TSUN),y            ; 5
+        sta COLUP0              ; 8
+        sta COLUP1              ; 11
+        lda {1},y               ; 15
+        sta GRP0                ; 18
+        lda {2},y               ; 22
+        sta GRP1                ; 25
+        ldx {5},y               ; 29
+        nop
+        nop                     ; 33
+        IF {7}
+        bit frame               ; 36
+        ENDIF
+        lda {3},y               ; 37 / 40
+        sta GRP0                ; 40 / 43
+        lda {4},y               ; 44 / 47
+        sta GRP1                ; 47 / 50
+        stx GRP0                ; 50 / 53
+        lda {6},y               ; 54 / 57
+        sta GRP1                ; 57 / 60
+        ENDM
+
+; TitleKernel: rows 0 to 46 from ROM, two dark lines for row 47, and the kit
+; draws the rest. Scanlines or solid, as the kit's own picture is.
         SUBROUTINE
-TitleTile
-        ldy #7
-.copy   lda (TSRC),y
-        sta tbuf,y
+TitleKernel
+        ldy #TITLE_LINES-1
+        lda flicker
+        bne .solid
+        sta WSYNC
+.s      TLINE TC0,TC2,TC4,TC6,TC8,TC10,0
+        lda #$80                ; 59: right 8 at the next line's start
+        sta HMP0                ; 62
+        sta HMP1                ; 65
+        sta WSYNC
+        sta HMOVE               ; 3
+        TLINE TC1,TC3,TC5,TC7,TC9,TC11,0        ; 60
+        sta HMCLR               ; 63
+        nop                     ; 65
+        bit frame               ; 68
+        dey                     ; 70
+        sta HMOVE               ; 73: late, so 0 is 8 dots left
+        bpl .s                  ; 76, the next line's 0
+        IF (>.s) != (>*)
+            ECHO "the title's scanline loop crosses a page"
+            ERR
+        ENDIF
+        jmp .last
+.solid  lda frame
+        lsr
+        bcc .a
+        jmp .b
+.a      sta WSYNC
+        TLINE TC0,TC2,TC4,TC6,TC8,TC10,0
+        sta WSYNC
+        TLINE TC0,TC2,TC4,TC6,TC8,TC10,0
         dey
-        bpl .copy
-        clc
-        lda TSRC
-        adc #8
-        sta TSRC
-        bcc .put
-        inc TSRC+1
-.put    ldx TX
-        ldy TY
-        jsr PutTile
-        inc TX
-        lda TX
-        cmp #12
-        bcc .out
-        lda #0
-        sta TX
-        inc TY
-.out    rts
+        bpl .a
+        bmi .end
+.b      sta WSYNC
+        TLINE TC1,TC3,TC5,TC7,TC9,TC11,1
+        sta WSYNC
+        TLINE TC1,TC3,TC5,TC7,TC9,TC11,1
+        dey
+        bpl .b
+.end    sta WSYNC
+.last   lda #0
+        sta GRP0
+        sta GRP1
+        TEXT_COLOUR             ; the choices are in the text's colour
+        stx COLUP0
+        stx COLUP1
+        sta WSYNC
+        ldy #79-48
+        jmp HiGo
 
 ; TitleText: draw the lowest piece asked for in TTD. Pieces 0, 2, 4 and 6
 ; are the four lines' names, with the mark on the stick's line; 1 is the

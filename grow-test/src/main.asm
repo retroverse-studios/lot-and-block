@@ -28,6 +28,7 @@ KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
 KIT_NO_HELP         = 1
 KIT_KEEP_SELECT     = 1         ; SELECT is the next tool
+KIT_TEXT_COLOUR     = 1         ; the two lines of text have a colour of their own: TEXT_COLOUR
 KIT_DISPLAY_SWITCH  = 1         ; the title screen chooses scanlines or flicker
 
         include "kit_defs.inc"
@@ -143,6 +144,19 @@ NO_GRADE        = 5
 
 LAMP            = $FE           ; the picture's colour, with the TV type switch at colour
 GREEN           = CELL_COL      ; and with it at black and white: the kit's green
+TEXT_COL        = $9C           ; the text's colour, light blue, so that it stands apart from the map
+TEXT_GREEN      = $CE           ; and with the switch at black and white: a paler green
+
+; TEXT_COLOUR: X = the text's colour. The kit uses it over the two lines of
+; text, and the title and the code's page in their own kernels.
+        MAC TEXT_COLOUR
+        ldx #TEXT_COL
+        lda SWCHB
+        and #$08
+        bne .set
+        ldx #TEXT_GREEN
+.set
+        ENDM
 
 ; Variables. The first few are used by the routines in the fixed slice, so
 ; both rooms have them in the same place.
@@ -175,6 +189,7 @@ ZPEND   = BLOCKZP_END
 
         org SL_MENU * $800
         rorg $F000
+        include "titlepic.inc"          ; first: its tables may not cross a page
         include "rooms/title.inc"
         include "title.inc"
         ECHO "slice 0, the title:", [$F800 - *]d, "bytes free"

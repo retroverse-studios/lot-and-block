@@ -73,7 +73,7 @@ In the game:
 | Fire held, with left or right | Chooses the tool |
 | SELECT | The next tool |
 | RESET, held for two seconds | Back to the title screen. A touch only says HOLD RESET, so one slip does not lose a town |
-| TV type switch | Colour: yellow. Black and white: green |
+| TV type switch | Colour: a yellow picture with its last two lines in blue, and a title like a sunset. Black and white: greens |
 
 **A second stick (2026-12-20).** A joystick in the right port is a short way to what the first stick and the office already do. It is never needed: the whole game plays on one stick, as before.
 
@@ -236,6 +236,12 @@ The code is the fine one of [`qr-test/`](../qr-test/README.md): 45 squares acros
 The page is a room of its own to the kit, so that it can have its own kernel. The town waits underneath with its variables in place, and the page works in the bytes that are free while a chart is up.
 
 A number picked by when fire was pressed on the title screen goes with the report, so that the web page knows the same town when it is scanned again. Nothing about the player is in the code.
+
+## The colours
+
+The picture has one colour at a time, but the colour may change from one TV line to the next. The bottom two lines of every screen are blue, so that the words stand apart from the map: Michael asked for it on 2026-12-28. The kit stops for one dark line above them and changes the colour there (`KIT_TEXT_COLOUR`), and the frame's second share of time for the rules is a line shorter.
+
+The name on the title screen runs from yellow to purple down its rows. The colours are in ROM, a byte a row, and so is the picture, so the title has a kernel of its own that reads both. Nothing is left to draw there but the four choices.
 
 ## The survey map
 

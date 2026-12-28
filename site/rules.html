@@ -32,7 +32,7 @@
 </div></header>
 
 <main class="wrap doc-wrap has-toc">
-  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#play-it">Play it</a></li><li class="l2"><a href="#what-happens">What happens</a></li><li class="l2"><a href="#the-report-card">The report card</a></li><li class="l2"><a href="#the-charts-of-the-years">The charts of the years</a></li><li class="l2"><a href="#the-town-on-a-phone">The town on a phone</a></li><li class="l2"><a href="#the-survey-map">The survey map</a></li><li class="l2"><a href="#what-it-measured">What it measured</a></li><li class="l2"><a href="#how-the-numbers-were-checked-and-tuned">How the numbers were checked and tuned</a></li><li class="l2"><a href="#limits-known">Limits known</a></li><li class="l2"><a href="#how-it-is-made">How it is made</a></li><li class="l2"><a href="#a-long-frame-at-a-months-end">A long frame at a month's end</a></li><li class="l2"><a href="#a-file-stella-would-not-start">A file Stella would not start</a></li><li class="l2"><a href="#a-fault-this-found-in-the-kit">A fault this found in the kit</a></li></ol></nav>
+  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#play-it">Play it</a></li><li class="l2"><a href="#what-happens">What happens</a></li><li class="l2"><a href="#the-report-card">The report card</a></li><li class="l2"><a href="#the-charts-of-the-years">The charts of the years</a></li><li class="l2"><a href="#the-town-on-a-phone">The town on a phone</a></li><li class="l2"><a href="#the-colours">The colours</a></li><li class="l2"><a href="#the-survey-map">The survey map</a></li><li class="l2"><a href="#what-it-measured">What it measured</a></li><li class="l2"><a href="#how-the-numbers-were-checked-and-tuned">How the numbers were checked and tuned</a></li><li class="l2"><a href="#limits-known">Limits known</a></li><li class="l2"><a href="#how-it-is-made">How it is made</a></li><li class="l2"><a href="#a-long-frame-at-a-months-end">A long frame at a month's end</a></li><li class="l2"><a href="#a-file-stella-would-not-start">A file Stella would not start</a></li><li class="l2"><a href="#a-fault-this-found-in-the-kit">A fault this found in the kit</a></li></ol></nav>
   <article class="doc">
 <p>The second ROM. The look test's block of lots, with a town that grows by itself, money to found it with, tax, upkeep, a way to lose, a report card and a survey map of the whole world. It is where the game's rules are tried.</p>
 <p><img src="assets/pages/grow-test-shots-title.png" alt="The title screen" /></p>
@@ -173,7 +173,7 @@ make site     copy the ROM and screenshots to the web page</code></pre>
 </tr>
 <tr>
 <td>TV type switch</td>
-<td>Colour: yellow. Black and white: green</td>
+<td>Colour: a yellow picture with its last two lines in blue, and a title like a sunset. Black and white: greens</td>
 </tr>
 </tbody>
 </table>
@@ -526,6 +526,9 @@ MONEY           BY YR 25</code></pre>
 <p>The code is the fine one of <a href="qr-test.html"><code>qr-test/</code></a>: 45 squares across, drawn with the two players, three copies of each, a square one dot wide and two TV lines high. It does not flicker, whichever picture the title screen chose. Its squares sit in the RAM of the picture they replace. The loop that draws them has to read that RAM while the beam crosses, when no ROM slice is in reach, so it is copied into the same RAM and runs there. No more RAM is asked for than before.</p>
 <p>The page is a room of its own to the kit, so that it can have its own kernel. The town waits underneath with its variables in place, and the page works in the bytes that are free while a chart is up.</p>
 <p>A number picked by when fire was pressed on the title screen goes with the report, so that the web page knows the same town when it is scanned again. Nothing about the player is in the code.</p>
+<h2 id="the-colours">The colours</h2>
+<p>The picture has one colour at a time, but the colour may change from one TV line to the next. The bottom two lines of every screen are blue, so that the words stand apart from the map: Michael asked for it on 2026-12-28. The kit stops for one dark line above them and changes the colour there (<code>KIT_TEXT_COLOUR</code>), and the frame's second share of time for the rules is a line shorter.</p>
+<p>The name on the title screen runs from yellow to purple down its rows. The colours are in ROM, a byte a row, and so is the picture, so the title has a kernel of its own that reads both. Nothing is left to draw there but the four choices.</p>
 <h2 id="the-survey-map">The survey map</h2>
 <p>The world is 96 lots by 64, and the picture is 96 dots by 64, so the map is one dot a lot with nothing left over. Roads and everything built are lit, water is every other dot, and land and woods are dark. Under it is the name of the block marked: columns A to H, rows 1 to 8. It takes about a second to draw.</p>
 <p>The map is a tool because every button is taken. It is also the quick way across the world: 8 blocks by stick is 96 pushes.</p>

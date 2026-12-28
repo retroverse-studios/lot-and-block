@@ -25,7 +25,7 @@ PutTile lda ColWLo,x
         inx
         cpx #8
         bne .row
-        lda curslice
+SliceA  lda curslice
         sta $3F
         rts
 
@@ -105,9 +105,7 @@ LotFill lda lp+1
         lda lp+1
         and #$FB
         sta lp+1
-        lda curslice
-        sta $3F
-        rts
+        jmp SliceA
 
 ; MapByte: 8 dots of the survey map, a dot a lot: the 8 lots from lp in RAM
 ; bank lb, which are in row WY of the world, to row WY of the picture's
@@ -173,9 +171,7 @@ MapRows lda #RAM_PIC
         dey
         dex
         bne .row
-        lda curslice
-        sta $3F
-        rts
+        jmp SliceA
 
 ; FarCall: the block's room calls the routine at the start of slice A, and
 ; gets its own slice back: the rules (SimLot), the text (BlockText), the
@@ -203,7 +199,7 @@ StatRd  ldy #RAM_WORLD
 StatWr  ldy #RAM_WORLD
         sty $3E
         sta STATS+$400,x
-        ldy curslice
+SliceY  ldy curslice
         sty $3F
         rts
 
@@ -224,9 +220,7 @@ ColClear
         dey
         cpy #16
         bcs .row
-        lda curslice
-        sta $3F
-        rts
+        jmp SliceA
 
 ; SimGet: A = the lot at WX, WY, with lp on it. Off the world is 0.
         SUBROUTINE
@@ -281,9 +275,7 @@ CoverSet
         sty $3E
         ora STATS+S_NEXT,x
         sta STATS+$400+S_NEXT,x
-        ldy curslice
-        sty $3F
-        rts
+        jmp SliceY
 CoverTurn
         ldy #RAM_WORLD
         sty $3E
@@ -298,9 +290,7 @@ CoverTurn
         tax
         dey
         bne .turn
-        ldy curslice
-        sty $3F
-        rts
+        jmp SliceY
 
 ; CoverRd3: the blocks served in row of blocks X, to tbuf: the parks', the
 ; fire houses', the schools'.
@@ -315,9 +305,7 @@ CoverRd3
         sta tbuf+2
         lda STATS+S_COVER+24,x
         sta tbuf+3
-        ldy curslice
-        sty $3F
-        rts
+        jmp SliceY
 
 ; StatInc: kept number X is one more, to 255 and no further.
         SUBROUTINE
@@ -328,9 +316,7 @@ StatInc ldy #RAM_WORLD
         adc #1
         bcs .full
         sta STATS+$400,x
-.full   ldy curslice
-        sty $3F
-        rts
+.full   jmp SliceY
 
 ; StatZero: kept numbers X to Y-1 are 0.
         SUBROUTINE
@@ -343,9 +329,7 @@ StatZero
         inx
         cpx t0
         bne .zero
-        ldy curslice
-        sty $3F
-        rts
+        jmp SliceY
 
 ; ServedAdd: A, a house's size, is added to the people each service serves,
 ; for the services that serve its block: tbuf has them (CoverRd3) and DIG
@@ -372,9 +356,7 @@ ServedAdd
         dey
         dex
         bpl .s
-        ldy curslice
-        sty $3F
-        rts
+        jmp SliceY
 
 ; Sim2Call: the rules call their once-a-month sums, in another slice.
 Sim2Call
