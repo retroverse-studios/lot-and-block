@@ -39,12 +39,15 @@
     <h2>Play the early build</h2>
     <p>This is an early test build, running in a 2600 emulator in your browser. <a href="manual.html">The founder's handbook</a> is its manual.</p>
     <div class="player">
-      <div class="screen" id="screen" tabindex="0" aria-label="The game screen. Click it, then use the arrow keys and Space.">
-        <canvas id="tv"></canvas>
-        <div class="cover" id="cover">
-          <button class="btn go" id="power" type="button">Switch on</button>
-          <span class="small" id="status">Click the screen to use the keys.</span>
+      <div>
+        <div class="screen" id="screen" tabindex="0" aria-label="The game screen. Click it, then use the arrow keys and Space.">
+          <canvas id="tv"></canvas>
+          <div class="cover" id="cover">
+            <button class="btn go" id="power" type="button">Switch on</button>
+            <span class="small" id="status">Click the screen to use the keys.</span>
+          </div>
         </div>
+        <div id="ready" role="status" hidden></div>
       </div>
       <div>
         <h3>Controls</h3>
@@ -89,7 +92,7 @@
     <div class="shots" style="grid-template-columns:minmax(0,22rem) minmax(0,1fr);align-items:center">
       <figure><img src="assets/code.png" alt="A square QR code on a pale ground, with POINT YOUR PHONE AT THIS under it" loading="lazy"><figcaption>Drawn by the Atari itself.</figcaption></figure>
       <div><h3>Take your town with you</h3>
-      <p>The last page of the report card is a code. Point your phone at the television and your town opens as a charter to name and print, with its years as charts and its grades. The codes after it bring the map, and the page makes a book of your own town, with a page for every block, to print and keep. The page keeps a list of your towns in your own browser. <a href="https://reports.retroverse.studio/lot-and-block/samples.html">See a finished town</a>.</p></div>
+      <p>The last page of the report card is a code. Point your phone at the television and your town opens as a charter to name and print, with its years as charts and its grades. The codes after it bring the map, and the page makes a book of your own town, with a page for every block, to print and keep. The page keeps a list of your towns in your own browser. If you play on this page you do not need a phone: when the final grade or the charts are up, an Open my report button appears under the screen. <a href="https://reports.retroverse.studio/lot-and-block/samples.html">See a finished town</a>.</p></div>
     </div>
     <figure style="max-width:33rem;margin:1.5rem auto"><img src="assets/ranks.png" alt="The same block four times: a few brown houses on one road, more houses in yellow on two roads, a full block in green, and larger services in violet" loading="lazy"><figcaption>One block, from a camp in year 2 to a city in year 24.</figcaption></figure>
     <p>Build one tight city, or a middle with roads out to country towns in the corners. The map is 64 screens, with one purse for all of it.</p>
@@ -191,6 +194,7 @@ One lot, one block, one more day</p></details>
 </div></footer>
 
 <script src="player/player.js"></script>
+<script src="player/report-button.js"></script>
 <script>
 (function () {
   'use strict';
@@ -210,7 +214,7 @@ One lot, one block, one more day</p></details>
   var player = window.LotBlockPlayer.mount({
     canvas: document.getElementById('tv'),
     rom: 'lot-and-block.bin',
-    worker: 'player/worker.js',
+    worker: 'player/report-worker.js',
     keys: screen
   });
   power.addEventListener('click', function () {
@@ -218,6 +222,7 @@ One lot, one block, one more day</p></details>
     note.textContent = 'Loading...';
     player.start().then(function () {
       cover.hidden = true;
+      player.report(document.getElementById('ready'), 'btn go');
       select.disabled = reset.disabled = colour.disabled = false;
       screen.focus();
     }).catch(function (e) {
